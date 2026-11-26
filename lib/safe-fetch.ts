@@ -2,15 +2,42 @@ import "server-only";
 import dns from "node:dns/promises";
 import net from "node:net";
 
-/** Loopback, private, link-local and carrier-grade NAT addresses (IPv4 and IPv6). */
+/** An IPv6 address as its 8 groups (a dotted IPv4 tail becomes two groups), or null. */
+function ipv6Groups(ip: string): number[] | null {
+  let s = ip.toLowerCase().split("%")[0];
+  const v4 = /(\d+\.\d+\.\d+\.\d+)$/.exec(s);
+  if (v4) {
+    if (!net.isIPv4(v4[1])) return null;
+    const [a, b, c, d] = v4[1].split(".").map(Number);
+    s = `${s.slice(0, -v4[1].length)}${((a << 8) | b).toString(16)}:${((c << 8) | d).toString(16)}`;
+  }
+  const halves = s.split("::");
+  if (halves.length > 2) return null;
+  const head = halves[0] ? halves[0].split(":") : [];
+  const tail = halves.length === 2 && halves[1] ? halves[1].split(":") : [];
+  const fill = halves.length === 2 ? 8 - head.length - tail.length : 0;
+  if (fill < 0 || (halves.length === 1 && head.length !== 8)) return null;
+  const groups = [...head, ...Array(fill).fill("0"), ...tail].map((g) => (/^[0-9a-f]{1,4}$/.test(g) ? parseInt(g, 16) : NaN));
+  return groups.length === 8 && groups.every((g) => !Number.isNaN(g)) ? groups : null;
+}
+
+const v4From = (hi: number, lo: number) => `${hi >> 8}.${hi & 255}.${lo >> 8}.${lo & 255}`;
+
+/** Loopback, private, link-local and carrier-grade NAT addresses (IPv4 and IPv6, including IPv4 hidden in IPv6). */
 export function isPrivateIp(ip: string): boolean {
-  const lower = ip.toLowerCase();
-  if (lower.startsWith("::ffff:") && net.isIPv4(lower.slice(7))) return isPrivateIp(lower.slice(7));
   if (net.isIPv4(ip)) {
     const [a, b] = ip.split(".").map(Number);
-    return a === 0 || a === 10 || a === 127 || (a === 100 && b >= 64 && b <= 127) || (a === 169 && b === 254) || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168);
+    return a === 0 || a === 10 || a === 127 || (a === 100 && b >= 64 && b <= 127) || (a === 169 && b === 254) || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168) || a >= 224;
   }
-  return lower === "::1" || lower === "::" || lower.startsWith("fc") || lower.startsWith("fd") || lower.startsWith("fe80");
+  const g = ipv6Groups(ip);
+  if (!g) return true; // can't read it: treat as private
+  const zero = (from: number, to: number) => g.slice(from, to).every((x) => x === 0);
+  // ::ffff:a.b.c.d (mapped), ::a.b.c.d (compatible, also :: and ::1), 64:ff9b::a.b.c.d (NAT64), 2002:AABB:CCDD:: (6to4)
+  if (zero(0, 5) && (g[5] === 0xffff || g[5] === 0)) return zero(0, 8) || isPrivateIp(v4From(g[6], g[7]));
+  if (g[0] === 0x64 && g[1] === 0xff9b && zero(2, 6)) return isPrivateIp(v4From(g[6], g[7]));
+  if (g[0] === 0x2002) return isPrivateIp(v4From(g[1], g[2]));
+  const first = g[0];
+  return (first & 0xfe00) === 0xfc00 || (first & 0xffc0) === 0xfe80 || (first & 0xffc0) === 0xfec0 || (first & 0xff00) === 0xff00;
 }
 
 const sizeText = (bytes: number) => `${Math.round(bytes / 1024 / 1024)} MB`;
