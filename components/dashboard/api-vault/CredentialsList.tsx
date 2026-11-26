@@ -181,10 +181,28 @@ export default function CredentialsList({
     );
   }
 
+  const isPaid = (service: string) => Boolean(API_SERVICE_PRESETS.find((p) => p.value === service)?.paid);
+  const groups = [
+    { title: "Paid APIs", hint: "Charged per call or message.", items: credentials.filter((c) => isPaid(c.service)) },
+    { title: "Free APIs", hint: "No charge for the API calls themselves.", items: credentials.filter((c) => !isPaid(c.service)) },
+  ].filter((g) => g.items.length > 0);
+
   return (
-    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-      {credentials.map((cred) => (
-        <CredentialCard key={cred.id} cred={cred} onChanged={onChanged} />
+    <div className="space-y-8">
+      {groups.map((group) => (
+        <section key={group.title} aria-label={group.title}>
+          <div className="flex items-baseline gap-3 mb-3">
+            <h3 className="font-medium">
+              {group.title} <span className="text-ink-subtle font-normal">({group.items.length})</span>
+            </h3>
+            <p className="text-small text-ink-subtle">{group.hint}</p>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {group.items.map((cred) => (
+              <CredentialCard key={cred.id} cred={cred} onChanged={onChanged} />
+            ))}
+          </div>
+        </section>
       ))}
     </div>
   );

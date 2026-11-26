@@ -7,6 +7,7 @@ import { getGoogleAccessToken } from "./google-oauth-token";
 import { metaMarketingRequest, listMetaAdAccounts } from "./meta-marketing-client";
 import { registerGbpTools } from "./mcp-gbp-tools";
 import { runPageSpeed } from "./pagespeed";
+import { registerDataForSeoTools } from "./mcp-dataforseo-tools";
 
 /**
  * Full-functionality marketing-API tools: Google Ads (audit/edit/create),
@@ -452,6 +453,9 @@ Args:
       }
     }
   );
+
+  // ── DataForSEO (login + password from the vault, paid per call) ──────
+  registerDataForSeoTools(server);
 
   // ── Google Search Console ────────────────────────────────────────────
   server.registerTool(

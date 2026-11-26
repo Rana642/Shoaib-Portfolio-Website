@@ -4,6 +4,11 @@ Newest first. Short notes so work can continue on any machine. The full
 context (decisions, gotchas, rules) is in the second-brain vault:
 `Obsidian-my-2nd-Brain/03-Projects/Shoaib-Nabi-Noor/memory/MEMORY.md`.
 
+## 2026-11-26 — DataForSEO on the admin MCP; API Vault split into Paid / Free
+- **DataForSEO:** new API Vault option `dataforseo` (fields `login`, `password`, from app.dataforseo.com → API Access). Admin MCP tools `dataforseo_balance` (free) and `dataforseo_request` (any v3 endpoint, path checked, answer cut at 60k characters). Shoaib chose no spend limit: every answer starts with its cost in USD (`lib/dataforseo.ts`, `lib/mcp-dataforseo-tools.ts`).
+- **API Vault** lists credentials under "Paid APIs" (DataForSEO, WhatsApp Cloud API: charged per call or message) and "Free APIs" (everything else); presets carry `paid: true`.
+- **Pending:** Shoaib adds the DataForSEO login and password in the vault after deploy; the stdio MCP (`mcp/tools/marketing.js`) gets the tools on its next build.
+
 ## 2026-11-26 — User MCP "planner" group (first user: Serge Abi)
 - **Serge on the user MCP:** sabihaidar@gmail.com (his portal Owner email, a Gmail, so Google sign-in works), projects Aya Business Hub + CLIF, group `kb_read`. Link: https://adsbyshoaib.com/api/mcp-user.
 - **New group `planner`** (`lib/mcp-user-planner-tools.ts`): the person gets exactly their client-portal Planner access (same email in `client_portal_users`, login still active and of that client), re-derived on every call, so switching a portal feature off stops the MCP at once. Projects = MCP grant ∩ the client's ∩ the portal login's. Tools: planner_access, planner_list_posts, planner_upload_graphic, planner_add_post, planner_change_caption / _time / _image, planner_delete_post, planner_publish_now. Delete and publish need confirm=true; 30 changes and 5 publishes an hour; changes show in Shoaib's activity report as "(via Claude/ChatGPT)", deletes emailed at once.
