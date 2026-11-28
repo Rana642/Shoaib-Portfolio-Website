@@ -15,6 +15,8 @@ Use this API to back up your app into a Google Drive folder from a cron job or a
   - `502`: Google Drive refused; try again later
   - `503`: service down; try again later
 
+The full guide is `Drive-Backup-API-Guide.pdf`, next to this file. It adds Python examples, restore steps and troubleshooting.
+
 ## Endpoints
 
 ### Check the key
@@ -83,7 +85,7 @@ UPLOAD_URL=$(curl -fsS -X POST "$API/files" \
   -H "Authorization: Bearer $KEY" -H "Content-Type: application/json" \
   -d "{\"name\":\"$NAME\",\"size\":$SIZE,\"mime_type\":\"application/gzip\"}" | jq -r .upload_url)
 
-curl -fsS -X PUT "$UPLOAD_URL" -H "Content-Type: application/gzip" --data-binary @"$FILE" > /dev/null
+curl -fsS -T "$FILE" -H "Content-Type: application/gzip" "$UPLOAD_URL" > /dev/null
 rm -f "$FILE"
 
 # Keep the newest $KEEP files, trash the rest.
