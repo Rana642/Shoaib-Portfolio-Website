@@ -69,3 +69,25 @@ describe("folder and paging", () => {
     assert.equal(pageSizeOf("abc"), 50);
   });
 });
+
+describe("connect state", async () => {
+  const { connectState, readConnectState, grantedDriveFile } = await import("./core");
+  const KEY = "3f2a1b4c-5d6e-4f70-8a9b-0c1d2e3f4a5b";
+  const NOW = Date.UTC(2026, 10, 28, 12);
+  it("reads back only our own, unexpired state", () => {
+    const state = connectState(KEY, NOW, "s1");
+    assert.equal(readConnectState(state, NOW + 60_000, "s1"), KEY);
+    assert.equal(readConnectState(state, NOW + 31 * 60_000, "s1"), null, "expired after 30 minutes");
+    assert.equal(readConnectState(state, NOW, "other secret"), null);
+    assert.equal(readConnectState(state.replace(KEY, "3f2a1b4c-5d6e-4f70-8a9b-0c1d2e3f4a5c"), NOW, "s1"), null, "another key id");
+    assert.equal(readConnectState(state.replace(/\.(\d+)\./, (_m, e) => `.${Number(e) + 9999}.`), NOW, "s1"), null, "a stretched expiry");
+    assert.equal(readConnectState("yt:" + KEY, NOW, "s1"), null);
+    assert.equal(readConnectState("bk:not-a-uuid.1.x", NOW, "s1"), null);
+  });
+
+  it("needs the drive.file scope to have been granted", () => {
+    assert.equal(grantedDriveFile("openid https://www.googleapis.com/auth/drive.file email"), true);
+    assert.equal(grantedDriveFile("openid email"), false);
+    assert.equal(grantedDriveFile(undefined), false);
+  });
+});

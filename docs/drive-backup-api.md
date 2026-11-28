@@ -17,6 +17,15 @@ Use this API to back up your app into a Google Drive folder from a cron job or a
 
 The full guide is `Drive-Backup-API-Guide.pdf`, next to this file. It adds Python examples, restore steps and troubleshooting.
 
+## Connect your Google Drive (one time)
+Backups go to your own Google Drive and use your storage.
+
+1. `POST /connect` (with your key) returns `{ "connect_url": "…", "expires_in": "30 minutes" }`.
+2. Open `connect_url` in a browser. Sign in with the Google account that should hold the backups, tick Google Drive, and click Allow. The consent screen may show "Socially Snap", the app that runs this API.
+3. The API makes the folder "Backups — <key label>" in that Drive.
+   - It can only see files it creates itself (Google's `drive.file` permission), nothing else in your Drive.
+   - Until you connect, every other call answers `409`.
+
 ## Endpoints
 
 ### Check the key

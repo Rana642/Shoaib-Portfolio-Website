@@ -1896,3 +1896,9 @@ create table if not exists drive_backup_keys (
   revoked_at timestamptz
 );
 alter table drive_backup_keys enable row level security;
+-- Own-drive keys (2026-11-28): the client's developer connects their own Google account (scope drive.file),
+-- so backups use their storage. own_drive keys refuse to work until connected.
+alter table drive_backup_keys add column if not exists own_drive boolean not null default false;
+alter table drive_backup_keys add column if not exists google_refresh_token_enc text;   -- AES-256-GCM (lib/social-crypto.ts)
+alter table drive_backup_keys add column if not exists google_email text;
+alter table drive_backup_keys add column if not exists connected_at timestamptz;

@@ -4,6 +4,8 @@ import { getAdminUser } from "@/lib/dashboard/auth";
 import { db } from "@/lib/dashboard/db";
 import { discoverLocations, emailFromIdToken, exchangeCode, saveConnection } from "@/lib/gbp";
 import { YOUTUBE_STATE_PREFIX, myYouTubeChannel, saveYouTubeAccount } from "@/lib/social-youtube";
+import { BACKUP_STATE_PREFIX } from "@/lib/drive-backup/core";
+import { backupCallback } from "@/lib/drive-backup/connect";
 
 /**
  * Google's redirect target for the Business Profile connect — registered as
@@ -16,6 +18,11 @@ import { YOUTUBE_STATE_PREFIX, myYouTubeChannel, saveYouTubeAccount } from "@/li
  * id>", and it saves the channel, then opens the Connections page.
  */
 export async function GET(request: Request) {
+  // A client developer connecting their own Drive for backups (lib/drive-backup/connect.ts). Not an admin,
+  // so this is checked before the admin gate; the signed state is the authorisation.
+  const early = new URL(request.url);
+  if ((early.searchParams.get("state") ?? "").startsWith(BACKUP_STATE_PREFIX)) return backupCallback(early);
+
   const user = await getAdminUser();
   if (!user) return NextResponse.json({ error: "Unauthorized — log into /dashboard first, then retry the connect link." }, { status: 401 });
 

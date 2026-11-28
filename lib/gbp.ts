@@ -47,7 +47,7 @@ export type GbpReview = {
 
 export const STARS: Record<GbpReview["starRating"], number> = { ONE: 1, TWO: 2, THREE: 3, FOUR: 4, FIVE: 5, STAR_RATING_UNSPECIFIED: 0 };
 
-async function appCredentials() {
+export async function appCredentials() {
   const cred = await getVaultCredential("gmb");
   if (!cred.client_id || !cred.client_secret) throw new Error("The 'gmb' credential in the API Vault needs client_id and client_secret (Socially Snap OAuth client).");
   return { clientId: cred.client_id, clientSecret: cred.client_secret };
@@ -68,7 +68,7 @@ export async function authorizeUrl(origin: string, projectId: string): Promise<s
   return u.toString();
 }
 
-type TokenResponse = { access_token: string; refresh_token?: string; id_token?: string; error?: string; error_description?: string };
+type TokenResponse = { access_token: string; refresh_token?: string; id_token?: string; scope?: string; error?: string; error_description?: string };
 
 async function tokenRequest(params: Record<string, string>): Promise<TokenResponse> {
   const res = await fetch("https://oauth2.googleapis.com/token", {
@@ -87,7 +87,7 @@ export async function exchangeCode(code: string, origin: string) {
   return tokenRequest({ code, client_id: clientId, client_secret: clientSecret, redirect_uri: origin + GBP_CALLBACK_PATH, grant_type: "authorization_code" });
 }
 
-async function refreshAccessToken(refreshToken: string): Promise<string> {
+export async function refreshAccessToken(refreshToken: string): Promise<string> {
   const { clientId, clientSecret } = await appCredentials();
   const json = await tokenRequest({ refresh_token: refreshToken, client_id: clientId, client_secret: clientSecret, grant_type: "refresh_token" });
   return json.access_token;

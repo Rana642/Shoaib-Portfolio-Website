@@ -1,4 +1,4 @@
-import { createHash, randomBytes } from "node:crypto";
+import { createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 
 // Pure helpers for the client Drive backup API (app/api/backup/v1). No server-only
 // import, so the tests can load them.
@@ -56,4 +56,36 @@ export function inFolder(parents: unknown, folderId: string): boolean {
 export function pageSizeOf(raw: string | null): number {
   const n = Number(raw ?? 50);
   return Number.isInteger(n) && n >= 1 && n <= 100 ? n : 50;
+}
+
+// The OAuth state for "connect your own Google Drive": bk:<key id>.<expiry seconds>.<hmac>.
+// It shares Google's redirect with GBP and YouTube, so the prefix routes it.
+export const BACKUP_STATE_PREFIX = "bk:";
+const CONNECT_TTL_SECONDS = 30 * 60;
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+
+function connectSig(keyId: string, exp: number, secret: string): string {
+  return createHmac("sha256", secret).update(`drive-backup-connect:${keyId}:${exp}`).digest("base64url");
+}
+
+export function connectState(keyId: string, nowMs: number, secret: string): string {
+  const exp = Math.floor(nowMs / 1000) + CONNECT_TTL_SECONDS;
+  return `${BACKUP_STATE_PREFIX}${keyId}.${exp}.${connectSig(keyId, exp, secret)}`;
+}
+
+/** The key id, only for a state we signed that has not expired. */
+export function readConnectState(state: string, nowMs: number, secret: string): string | null {
+  if (!state.startsWith(BACKUP_STATE_PREFIX)) return null;
+  const [keyId = "", expRaw = "", sig = ""] = state.slice(BACKUP_STATE_PREFIX.length).split(".");
+  const exp = Number(expRaw);
+  if (!UUID.test(keyId) || !Number.isInteger(exp) || exp * 1000 < nowMs) return null;
+  const expected = Buffer.from(connectSig(keyId, exp, secret));
+  const got = Buffer.from(sig);
+  return expected.length === got.length && timingSafeEqual(expected, got) ? keyId : null;
+}
+
+export const DRIVE_FILE_SCOPE = "https://www.googleapis.com/auth/drive.file";
+
+export function grantedDriveFile(scope: string | undefined): boolean {
+  return (scope ?? "").split(" ").includes(DRIVE_FILE_SCOPE);
 }
