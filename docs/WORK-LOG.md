@@ -8,7 +8,8 @@ context (decisions, gotchas, rules) is in the second-brain vault:
 - **What:** `/api/backup/v1` gives a client developer a key (`absbk_…`, only its SHA-256 is kept in `drive_backup_keys`) that works in ONE Drive folder. Endpoints: `GET /` check, `GET /files` list, `POST /files` start a resumable upload (bytes go straight to Google), `GET /files/{id}` download (5 min max), `DELETE /files/{id}` trash. Every file is checked against the key folder; 60 requests/min per key; 5 GB per file by default.
 - **Admin MCP:** `drive_backup_key_create` (makes the folder "Backup — <label>" if no folder_id; key shown once), `drive_backup_key_list`, `drive_backup_key_revoke`. Writes need confirm=true.
 - **Client guide:** `docs/drive-backup-api.md` (endpoints, errors, a bash cron script that keeps the newest 14).
-- **Pending:** create the table `drive_backup_keys` in Supabase (SQL at the end of `supabase/dashboard-schema.sql`; this PC has no SUPABASE_DB_URL). Then make the first key and try one upload, list, download and delete.
+- **Live (2026-11-28):** table made in Supabase; first key "Client App" points to the Drive folder "Client App Backups (API)" in the ABS Google account. Tested live: check, upload, list, download (same bytes), a file outside the folder gives 404, delete moves to trash. PDF guide: `docs/Drive-Backup-API-Guide.pdf`.
+- **Pending:** set the real client name and file limit on the key when Shoaib gives them. The key tools on the admin MCP appear after the connector reloads.
 - **Gotcha:** `next build` crashes on this PC (Turbopack cannot start a PostCSS process, 0xc0000142); typecheck and tests pass, Vercel builds on Linux.
 
 ## 2026-11-26 — DataForSEO on the admin MCP; API Vault split into Paid / Free
