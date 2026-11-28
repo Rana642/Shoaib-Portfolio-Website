@@ -9,7 +9,8 @@ context (decisions, gotchas, rules) is in the second-brain vault:
 - **Admin MCP:** `drive_backup_key_create` (makes the folder "Backup — <label>" if no folder_id; key shown once), `drive_backup_key_list`, `drive_backup_key_revoke`. Writes need confirm=true.
 - **Client guide:** `docs/drive-backup-api.md` (endpoints, errors, a bash cron script that keeps the newest 14).
 - **Live (2026-11-28):** table made in Supabase; first key "Client App" points to the Drive folder "Client App Backups (API)" in the ABS Google account. Tested live: check, upload, list, download (same bytes), a file outside the folder gives 404, delete moves to trash. PDF guide: `docs/Drive-Backup-API-Guide.pdf`.
-- **Pending:** set the real client name and file limit on the key when Shoaib gives them. The key tools on the admin MCP appear after the connector reloads.
+- **Own Drive (2026-11-28):** the developer connects their own Google account once (`POST /connect` → Google consent, Socially Snap OAuth client, scope `drive.file`, through `/api/gbp/callback` with a signed `bk:` state). The refresh token is stored encrypted on the key and a folder "Backups — <label>" is made in their Drive, so backups use their storage. `own_drive` keys answer 409 until connected. Tested live with a test Gmail: upload, list, download, delete; the file was not in the ABS Drive. Drive API enabled on GCP project 875327223530.
+- **Pending:** the real client connects with their own Gmail (a new `POST /connect`); the ABS folder "Client App Backups (API)" can be deleted. Set the real client name and file limit on the key when Shoaib gives them. The key tools on the admin MCP appear after the connector reloads.
 - **Gotcha:** `next build` crashes on this PC (Turbopack cannot start a PostCSS process, 0xc0000142); typecheck and tests pass, Vercel builds on Linux.
 
 ## 2026-11-26 — DataForSEO on the admin MCP; API Vault split into Paid / Free
