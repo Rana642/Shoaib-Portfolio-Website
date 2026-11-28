@@ -1880,3 +1880,19 @@ create table if not exists wa_bot_sessions (
 create index if not exists wa_bot_sessions_hold_idx on wa_bot_sessions (hold_until) where hold_until is not null;
 create index if not exists wa_bot_sessions_ref_idx on wa_bot_sessions (booking_ref) where booking_ref is not null;
 alter table wa_bot_sessions enable row level security;
+
+-- ── Drive backup API keys (2026-11-28) ───────────────────────────────
+-- Keys for /api/backup/v1: a client's cron job backs up into ONE Drive folder without ever
+-- holding the Google token. Only the SHA-256 of a key is kept. Service role only (no policies).
+create table if not exists drive_backup_keys (
+  id uuid primary key default gen_random_uuid(),
+  label text not null,
+  key_hash text not null unique,
+  key_hint text not null,
+  folder_id text not null,
+  max_file_bytes bigint not null default 5368709120,
+  created_at timestamptz not null default now(),
+  last_used_at timestamptz,
+  revoked_at timestamptz
+);
+alter table drive_backup_keys enable row level security;

@@ -7,6 +7,7 @@ import { registerMarketingTools } from "@/lib/mcp-marketing-tools";
 import { registerKnowledgeTools, KB_SERVER_INSTRUCTIONS } from "@/lib/mcp-knowledge-tools";
 import { registerWhatsAppTools } from "@/lib/mcp-whatsapp-tools";
 import { registerMcpUserAdminTools } from "@/lib/mcp-user-admin-tools";
+import { registerDriveBackupTools } from "@/lib/mcp-drive-backup-tools";
 
 /**
  * Remote MCP endpoint for Claude web/mobile/desktop custom connectors —
@@ -40,6 +41,7 @@ ${PLANNER_INSTRUCTIONS}` });
   registerKnowledgeTools(server);
   registerWhatsAppTools(server);
   registerMcpUserAdminTools(server);
+  registerDriveBackupTools(server);
 
   const transport = new WebStandardStreamableHTTPServerTransport({ sessionIdGenerator: undefined });
   await server.connect(transport);

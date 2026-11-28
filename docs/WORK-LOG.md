@@ -4,6 +4,13 @@ Newest first. Short notes so work can continue on any machine. The full
 context (decisions, gotchas, rules) is in the second-brain vault:
 `Obsidian-my-2nd-Brain/03-Projects/Shoaib-Nabi-Noor/memory/MEMORY.md`.
 
+## 2026-11-28 — Drive backup API for clients (cron backups without the Google token)
+- **What:** `/api/backup/v1` gives a client developer a key (`absbk_…`, only its SHA-256 is kept in `drive_backup_keys`) that works in ONE Drive folder. Endpoints: `GET /` check, `GET /files` list, `POST /files` start a resumable upload (bytes go straight to Google), `GET /files/{id}` download (5 min max), `DELETE /files/{id}` trash. Every file is checked against the key folder; 60 requests/min per key; 5 GB per file by default.
+- **Admin MCP:** `drive_backup_key_create` (makes the folder "Backup — <label>" if no folder_id; key shown once), `drive_backup_key_list`, `drive_backup_key_revoke`. Writes need confirm=true.
+- **Client guide:** `docs/drive-backup-api.md` (endpoints, errors, a bash cron script that keeps the newest 14).
+- **Pending:** create the table `drive_backup_keys` in Supabase (SQL at the end of `supabase/dashboard-schema.sql`; this PC has no SUPABASE_DB_URL). Then make the first key and try one upload, list, download and delete.
+- **Gotcha:** `next build` crashes on this PC (Turbopack cannot start a PostCSS process, 0xc0000142); typecheck and tests pass, Vercel builds on Linux.
+
 ## 2026-11-26 — DataForSEO on the admin MCP; API Vault split into Paid / Free
 - **DataForSEO:** new API Vault option `dataforseo` (fields `login`, `password`, from app.dataforseo.com → API Access). Admin MCP tools `dataforseo_balance` (free) and `dataforseo_request` (any v3 endpoint, path checked, answer cut at 60k characters). Shoaib chose no spend limit: every answer starts with its cost in USD (`lib/dataforseo.ts`, `lib/mcp-dataforseo-tools.ts`).
 - **API Vault** lists credentials under "Paid APIs" (DataForSEO, WhatsApp Cloud API: charged per call or message) and "Free APIs" (everything else); presets carry `paid: true`.
