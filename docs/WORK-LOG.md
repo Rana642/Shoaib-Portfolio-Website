@@ -4,6 +4,18 @@ Newest first. Short notes so work can continue on any machine. The full
 context (decisions, gotchas, rules) is in the second-brain vault:
 `Obsidian-my-2nd-Brain/03-Projects/Shoaib-Nabi-Noor/memory/MEMORY.md`.
 
+## 2026-11-30 — WhatsApp watcher for Claude Code
+- **What:**
+  - `scripts/wa-watch.mjs` polls `GET /api/wa-watch/v1/new` every 15 s and prints one line per new inbound WhatsApp message.
+  - Run under Claude Code's Monitor tool, each line reaches the session as a notification, even in the middle of a task.
+  - The Monitor lasts 30 min and is re-armed. The script keeps its place in `%LOCALAPPDATA%\wa-watch\state.json`, so nothing is missed.
+- **Auth:** the key `abswatch_…` sits in `Shared/secrets/wa-watch.env` and is never committed. Only its SHA-256 is in `wa_watch_keys`. The endpoint is read-only and allows 30 requests a minute.
+- **Skill:** `watch-whatsapp` in the workspace root `.claude/skills`. It is on this PC only; copy it to the other PC.
+- **Shoaib chose simple:** no bridge, no dashboard, and no automatic replies. Claude acts on messages by Shoaib's instructions in the chat.
+- **Pending:**
+  - Run the `wa_watch_keys` SQL (end of `supabase/dashboard-schema.sql`), then the key insert.
+  - Allow the watcher command, so a re-arm never waits on a permission prompt.
+
 ## 2026-11-28 — Drive backup API for clients (cron backups without the Google token)
 - **What:** `/api/backup/v1` gives a client developer a key (`absbk_…`, only its SHA-256 is kept in `drive_backup_keys`) that works in ONE Drive folder. Endpoints: `GET /` check, `GET /files` list, `POST /files` start a resumable upload (bytes go straight to Google), `GET /files/{id}` download (5 min max), `DELETE /files/{id}` trash. Every file is checked against the key folder; 60 requests/min per key; 5 GB per file by default.
 - **Admin MCP:** `drive_backup_key_create` (makes the folder "Backup — <label>" if no folder_id; key shown once), `drive_backup_key_list`, `drive_backup_key_revoke`. Writes need confirm=true.

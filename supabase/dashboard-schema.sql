@@ -1902,3 +1902,15 @@ alter table drive_backup_keys add column if not exists own_drive boolean not nul
 alter table drive_backup_keys add column if not exists google_refresh_token_enc text;   -- AES-256-GCM (lib/social-crypto.ts)
 alter table drive_backup_keys add column if not exists google_email text;
 alter table drive_backup_keys add column if not exists connected_at timestamptz;
+
+-- ── WhatsApp watch keys (2026-11-30) ─────────────────────────────────
+-- For scripts/wa-watch.mjs: a script on Shoaib's PC reads new inbound messages (GET /api/wa-watch/v1/new)
+-- so a running Claude Code session hears about them. Read-only. Only the key's SHA-256 is kept.
+create table if not exists wa_watch_keys (
+  id uuid primary key default gen_random_uuid(),
+  label text not null,
+  key_hash text not null unique,
+  created_at timestamptz not null default now(),
+  revoked_at timestamptz
+);
+alter table wa_watch_keys enable row level security;
