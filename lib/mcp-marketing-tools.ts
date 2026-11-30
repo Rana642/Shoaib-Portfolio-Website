@@ -331,7 +331,7 @@ Args:
     "google_drive_download_link",
     {
       title: "Google Drive — signed download link for one file",
-      description: "Returns a permanent link that downloads one Drive file through ABS (no Google token in the link). Anyone with the link can download that file. Use curl -L -o <name> <url> on the local machine.",
+      description: "Returns a permanent link that downloads one Drive file through ABS (no Google token in the link). Anyone with the link can download that file. Only files up to 25 MB (a bigger one answers 413): every byte is billed hosting transfer, so download videos and other big files straight from Google Drive (Drive for Desktop or rclone). Use curl -L -o <name> <url> on the local machine.",
       inputSchema: { file_id: z.string().regex(/^[A-Za-z0-9_-]{10,}$/) },
     },
     async ({ file_id }: { file_id: string }) => {

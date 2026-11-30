@@ -5,6 +5,11 @@ import { verifyDriveDownload } from "@/lib/drive-download-link";
 
 export const dynamic = "force-dynamic";
 
+// Every byte streamed here is billed hosting transfer (Vercel paused the site on 30 Nov 2026 after
+// Drive videos went through this route), so only small files pass. Big ones are downloaded straight
+// from Google (Drive for Desktop or rclone on the PC).
+const MAX_BYTES = 25 * 1024 * 1024;
+
 // GET /api/drive-download?id=<fileId>&sig=<hmac>
 // Streams one Drive file to a caller who holds a valid signed link.
 export async function GET(req: Request) {
@@ -16,6 +21,19 @@ export async function GET(req: Request) {
   }
 
   const token = await getGoogleAccessToken("google_drive");
+  const meta = await fetch(`https://www.googleapis.com/drive/v3/files/${id}?fields=name,size&supportsAllDrives=true`, {
+    headers: { Authorization: `Bearer ${token}` },
+    cache: "no-store",
+  });
+  if (!meta.ok) return NextResponse.json({ ok: false, error: `Drive ${meta.status}` }, { status: 502 });
+  const { name, size } = (await meta.json()) as { name?: string; size?: string };
+  if (Number(size ?? 0) > MAX_BYTES) {
+    return NextResponse.json(
+      { ok: false, error: `"${name}" is ${Math.round(Number(size) / 1024 / 1024)} MB; links pass files up to 25 MB. Download it straight from Google Drive (Drive for Desktop or rclone).` },
+      { status: 413 },
+    );
+  }
+
   const res = await fetch(`https://www.googleapis.com/drive/v3/files/${id}?alt=media&supportsAllDrives=true`, {
     headers: { Authorization: `Bearer ${token}` },
     cache: "no-store",

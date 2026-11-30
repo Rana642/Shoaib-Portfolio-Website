@@ -32,7 +32,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <div data-app-root className="contents">
           {children}
         </div>
-        <VercelAnalytics />
+        {/* Only on Vercel: elsewhere its /_vercel/insights script does not exist. */}
+        {process.env.VERCEL ? <VercelAnalytics /> : null}
       </body>
     </html>
   );
