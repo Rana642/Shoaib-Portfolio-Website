@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "build": "next build",
+    "build": "next build --webpack",
     "start": "next start",
     "lint": "eslint",
     "test": "tsx --test \"lib/socially-snap/**/*.test.ts\" \"lib/portal/**/*.test.ts\" \"lib/whatsapp/**/*.test.ts\" \"lib/drive-backup/**/*.test.ts\" \"lib/wa-watch.test.ts\"",
