@@ -141,8 +141,29 @@ const AUTH_AREAS: Record<"dashboard" | "portal", AuthArea> = {
   },
 };
 
+/** Paths the admin host owns. The public website is served by Cloudflare
+ *  (adsbyshoaib.com); on admin.adsbyshoaib.com every other path redirects there,
+ *  so the site is never reachable (or indexed) twice. */
+const ADMIN_PATHS = [
+  "/api", "/dashboard", "/portal", "/pay", "/studio", "/agreement", "/intake", "/invoice",
+  "/kb-upload", "/onboarding", "/planner-upload", "/proposal", "/report", "/.well-known",
+  "/icon", "/apple-icon",
+];
+const PUBLIC_SITE = "https://adsbyshoaib.com";
+
+function isAdminHost(request: NextRequest): boolean {
+  return (request.headers.get("host") ?? "").startsWith("admin.");
+}
+
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
+
+  if (isAdminHost(request)) {
+    const owned = ADMIN_PATHS.some((p) => pathname === p || pathname.startsWith(p + "/"));
+    if (!owned) {
+      return NextResponse.redirect(new URL(pathname + request.nextUrl.search, PUBLIC_SITE), 308);
+    }
+  }
   const applyCsp = !pathname.startsWith("/studio");
 
   let response = NextResponse.next({ request });
@@ -204,6 +225,7 @@ export async function proxy(request: NextRequest) {
   }
 
   applySecurityHeaders(response, applyCsp, pathname);
+  if (isAdminHost(request)) response.headers.set("X-Robots-Tag", "noindex, nofollow");
   return response;
 }
 
