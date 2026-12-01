@@ -4,6 +4,14 @@ Newest first. Short notes so work can continue on any machine. The full
 context (decisions, gotchas, rules) is in the second-brain vault:
 `Obsidian-my-2nd-Brain/03-Projects/Shoaib-Nabi-Noor/memory/MEMORY.md`.
 
+## 2026-12-01 — Design system v2, new UI, website on Cloudflare
+- **Design system v2:** colors kept; new type (Bricolage Grotesque + Instrument Sans), citrus primary button, 6/12/20px radius by role, flat cards, one motion moment per page. Claude Design System artifact: https://claude.ai/artifact/EZr1KrtZyQrfzxf8X2qBJb. Homepage canvas (A chosen): https://claude.ai/artifact/5ocBecVrLK5Xaj3MT7mysP
+- **Code (branch `homepage-v2`, not merged to main):** homepage rebuilt (`components/home/HomeV2.tsx`); all public pages moved to v2 by a class codemod; `Reveal` is now static; final CTA reuses the homepage band. Copy unchanged.
+- **Cloudflare:** `npm run build:site` (scripts/build-site.mjs) prunes dashboard/API/portal/pay and static-exports the website to `out/`; `cloudflare/worker.js` + `wrangler.jsonc` serve it and forward `/api`, `/dashboard`, `/portal`, `/pay`, webhooks and OAuth paths to `ADMIN_ORIGIN` (Hostinger temp domain now). Security headers in `public/_headers`, `/cv` in `public/_redirects`.
+- **Live:** Worker `adsbyshoaib-site` → https://adsbyshoaib-site.shoaib-nabi-noor.workers.dev (all pages 200, forwarding checked).
+- **Gotcha:** Git push does NOT trigger Cloudflare builds (dashboard says "disconnected from your Git account", even after reconnect and repo access). Deploy with the deploy hook: `POST` the URL in `Shared/secrets/abs-cloudflare-deploy-hook.env`. Build variables: the 3 `NEXT_PUBLIC_SANITY_*` (a Git reconnect wipes them).
+- **Pending:** custom domain `adsbyshoaib.com` on the Worker (domain already in this Cloudflare account) + `admin.adsbyshoaib.com` to Hostinger, then `ADMIN_ORIGIN` → admin subdomain; Sanity publish → deploy hook webhook; fix the Git trigger; Services/About/Case-studies full layouts in v2; lint has 22 old errors.
+
 ## 2026-11-30 — WhatsApp watcher for Claude Code
 - **What:**
   - `scripts/wa-watch.mjs` polls `GET /api/wa-watch/v1/new` every 15 s and prints one line per new inbound WhatsApp message.
