@@ -156,17 +156,23 @@ function isAdminHost(request: NextRequest): boolean {
 }
 
 export async function proxy(request: NextRequest) {
-  const { pathname } = request.nextUrl;
+  const requestPath = request.nextUrl.pathname;
 
-  if (isAdminHost(request)) {
-    const owned = ADMIN_PATHS.some((p) => pathname === p || pathname.startsWith(p + "/"));
+  // admin.adsbyshoaib.com/ shows the dashboard itself (address stays the root).
+  const adminRoot = isAdminHost(request) && requestPath === "/";
+  if (isAdminHost(request) && !adminRoot) {
+    const owned = ADMIN_PATHS.some((p) => requestPath === p || requestPath.startsWith(p + "/"));
     if (!owned) {
-      return NextResponse.redirect(new URL(pathname + request.nextUrl.search, PUBLIC_SITE), 308);
+      return NextResponse.redirect(new URL(requestPath + request.nextUrl.search, PUBLIC_SITE), 308);
     }
   }
+  // From here on the admin root is treated exactly like /dashboard (auth included).
+  const pathname = adminRoot ? "/dashboard" : requestPath;
+  const pass = () =>
+    adminRoot ? NextResponse.rewrite(new URL("/dashboard", request.url), { request }) : NextResponse.next({ request });
   const applyCsp = !pathname.startsWith("/studio");
 
-  let response = NextResponse.next({ request });
+  let response = pass();
 
   // ── Auth: only /dashboard (admin) and /portal (clients) need a session;
   //    skip the Supabase round-trip everywhere else so marketing/API stay
@@ -187,7 +193,7 @@ export async function proxy(request: NextRequest) {
           getAll: () => request.cookies.getAll(),
           setAll: (cookiesToSet) => {
             cookiesToSet.forEach(({ name, value }) => request.cookies.set(name, value));
-            response = NextResponse.next({ request });
+            response = pass();
             cookiesToSet.forEach(({ name, value, options }) =>
               response.cookies.set(name, value, options)
             );
