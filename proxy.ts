@@ -159,6 +159,7 @@ export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
   if (isAdminHost(request)) {
+    if (pathname === "/") return NextResponse.redirect(new URL("/dashboard", request.url), 307);
     const owned = ADMIN_PATHS.some((p) => pathname === p || pathname.startsWith(p + "/"));
     if (!owned) {
       return NextResponse.redirect(new URL(pathname + request.nextUrl.search, PUBLIC_SITE), 308);
