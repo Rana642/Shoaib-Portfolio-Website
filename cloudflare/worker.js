@@ -15,6 +15,14 @@ export default {
       return env.ASSETS.fetch(new Request(new URL("/icon.png", url), request));
     }
 
+    // Pages people open in a browser (dashboard, portal, payments, client links)
+    // are sent straight to the admin host, so their traffic never runs through
+    // Cloudflare. Only API calls, webhooks and OAuth metadata are forwarded below.
+    const isPage = !url.pathname.startsWith("/api/") && !url.pathname.startsWith("/.well-known/");
+    if (isPage && (request.method === "GET" || request.method === "HEAD")) {
+      return Response.redirect(new URL(url.pathname + url.search, env.ADMIN_ORIGIN).toString(), 302);
+    }
+
     const target = new URL(url.pathname + url.search, env.ADMIN_ORIGIN);
     const headers = new Headers(request.headers);
     headers.set("X-Forwarded-Host", url.host);
