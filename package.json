@@ -12,7 +12,8 @@
     "migrate:sanity": "tsx --env-file=.env.local scripts/migrate-to-sanity.ts",
     "backup:db": "node scripts/backup-db.mjs",
     "db:sql": "node scripts/run-sql.mjs",
-    "mcp:social": "tsx --conditions=react-server mcp/index.ts"
+    "mcp:social": "tsx --conditions=react-server mcp/index.ts",
+    "build:site": "node scripts/build-site.mjs"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1121.0",

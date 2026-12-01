@@ -1,0 +1,43 @@
+// Cloudflare Worker for adsbyshoaib.com (public website). See cloudflare/worker.js.
+// Build: npm run build:site  →  ./out     Deploy: npx wrangler deploy
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "adsbyshoaib-site",
+  "main": "cloudflare/worker.js",
+  "compatibility_date": "2025-11-01",
+  "assets": {
+    "directory": "./out",
+    "binding": "ASSETS",
+    "html_handling": "auto-trailing-slash",
+    "not_found_handling": "404-page",
+    // Only these paths run the Worker (forwarded to the admin host); every other
+    // request is a static file and costs no Worker request.
+    "run_worker_first": [
+      "/api/*",
+      "/dashboard",
+      "/dashboard/*",
+      "/portal",
+      "/portal/*",
+      "/pay",
+      "/pay/*",
+      "/studio",
+      "/studio/*",
+      "/agreement/*",
+      "/intake/*",
+      "/invoice/*",
+      "/kb-upload/*",
+      "/onboarding/*",
+      "/planner-upload/*",
+      "/proposal/*",
+      "/report/*",
+      "/.well-known/*",
+      "/favicon.ico"
+    ]
+  },
+  "vars": {
+    // Where the dashboard, API and portal run. Hostinger now; admin.adsbyshoaib.com
+    // once its DNS points there; Vercel later. Change only this line to move it.
+    "ADMIN_ORIGIN": "https://hybrid-whitesmoke-llama-13.hostingersite.com"
+  },
+  "observability": { "enabled": true }
+}

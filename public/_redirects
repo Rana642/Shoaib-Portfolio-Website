@@ -1,0 +1,2 @@
+# Cloudflare static website redirects (next.config.ts redirects do not apply to the static export).
+/cv /shoaib-nabi-noor 301

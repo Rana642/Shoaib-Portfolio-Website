@@ -1,6 +1,19 @@
 import type { NextConfig } from "next";
 
-const nextConfig: NextConfig = {
+// SITE_EXPORT=1 (scripts/build-site.mjs): the public website as static files for
+// Cloudflare. Redirects, rewrites and security headers then live in cloudflare/.
+const siteExport = process.env.SITE_EXPORT === "1";
+
+const nextConfig: NextConfig = siteExport
+  ? {
+      output: "export",
+      transpilePackages: ["@sanity/sdk-react"],
+      images: { unoptimized: true },
+      // The full app is type-checked by the normal build; here the dashboard
+      // files that import removed API routes would fail the check for nothing.
+      typescript: { ignoreBuildErrors: true },
+    }
+  : {
   // @sanity/sdk-react ships an untranspiled-JSX dist file; run it through
   // Next's own compiler instead of treating it as pre-built.
   transpilePackages: ["@sanity/sdk-react"],

@@ -1,3 +1,6 @@
+// Static: built once per deploy (also required by the Cloudflare static export).
+export const dynamic = "force-static";
+
 import type { MetadataRoute } from "next";
 import { siteUrl } from "@/lib/seo";
 import { getServices } from "@/lib/services";
