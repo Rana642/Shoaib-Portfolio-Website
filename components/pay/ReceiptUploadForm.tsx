@@ -150,7 +150,7 @@ export default function ReceiptUploadForm({
         />
         <label
           htmlFor="receipt-file"
-          className="flex items-center gap-3 rounded-lg border border-dashed border-ink/25 px-4 py-4 cursor-pointer hover:border-citrus hover:bg-citrus/5 transition-colors"
+          className="flex items-center gap-3 rounded-lg border border-dashed border-ink/25 px-4 py-4 cursor-pointer hover:border-citrus hover:bg-ink/[0.03] transition-colors"
         >
           <Paperclip className="size-4 text-ink-muted shrink-0" aria-hidden />
           <span className="text-small min-w-0 truncate">

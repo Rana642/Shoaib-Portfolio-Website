@@ -34,7 +34,7 @@ export async function generateMetadata({
 const portableTextComponents: PortableTextComponents = {
   block: {
     normal: ({ children }) => <p className="text-body-lg text-ink-muted mt-5">{children}</p>,
-    h2: ({ children }) => <h2 className="font-serif italic text-h3 mt-12 mb-2">{children}</h2>,
+    h2: ({ children }) => <h2 className="font-serif text-h3 mt-12 mb-2">{children}</h2>,
     blockquote: ({ children }) => (
       <blockquote className="border-l-2 border-citrus bg-citrus/10 rounded-r-xl px-6 py-4 mt-6 text-small text-ink-muted">
         {children}
@@ -89,7 +89,7 @@ export default async function BlogPostPage({ params }: PageProps<"/blog/[slug]">
               All posts
             </Link>
             <Tag>{post.category}</Tag>
-            <h1 className="font-serif italic text-h2 mt-8 max-w-3xl">{post.title}</h1>
+            <h1 className="font-serif text-h2 mt-8 max-w-3xl">{post.title}</h1>
             <div className="flex items-center gap-4 mt-8 pt-8 border-t border-ink/10">
               <div className="relative size-12 rounded-full overflow-hidden shrink-0">
                 <Image
@@ -102,7 +102,7 @@ export default async function BlogPostPage({ params }: PageProps<"/blog/[slug]">
               </div>
               <div>
                 <p className="text-small font-medium">Shoaib Nabi Noor</p>
-                <p className="font-mono uppercase text-tag tracking-widest text-ink-muted mt-1">
+                <p className="tag text-ink-muted mt-1">
                   {date} · {estimateReadingTime(post.body)}
                 </p>
               </div>
@@ -117,7 +117,7 @@ export default async function BlogPostPage({ params }: PageProps<"/blog/[slug]">
 
           {/* Author bio card */}
           <Reveal delay={0.15}>
-            <aside className="mt-16 bg-white/50 backdrop-blur-sm border border-ink/5 rounded-2xl p-8 flex flex-col sm:flex-row gap-6 items-start max-w-2xl">
+            <aside className="mt-16 bg-white/50 backdrop-blur-sm border border-ink/5 rounded-xl p-8 flex flex-col sm:flex-row gap-6 items-start max-w-2xl">
               <div className="relative size-20 rounded-xl overflow-hidden shrink-0">
                 <Image
                   src="/images/shoaib.png"
@@ -149,8 +149,8 @@ export default async function BlogPostPage({ params }: PageProps<"/blog/[slug]">
         <section className="pb-16 md:pb-24">
           <div className="container-narrow">
             <Reveal>
-              <h2 className="font-serif italic text-h3">
-                Keep reading<span className="text-citrus">.</span>
+              <h2 className="font-serif text-h3">
+                Keep reading.
               </h2>
             </Reveal>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mt-8">
@@ -158,15 +158,15 @@ export default async function BlogPostPage({ params }: PageProps<"/blog/[slug]">
                 <Reveal key={p.slug} delay={i * 0.08}>
                   <Link
                     href={`/blog/${p.slug}`}
-                    className="group flex flex-col h-full bg-white/50 backdrop-blur-sm border border-ink/5 rounded-2xl p-8 transition-all duration-300 hover:shadow-xl hover:shadow-ink/5 hover:-translate-y-1 hover:border-citrus/40"
+                    className="group flex flex-col h-full bg-white/50 backdrop-blur-sm border border-ink/5 rounded-xl p-8 transition-all duration-300 hover:shadow-[0_12px_28px_-14px_rgba(15,15,20,0.22)] hover:shadow-ink/5 hover:-translate-y-1 hover:border-citrus/40"
                   >
                     <div className="flex items-start justify-between gap-4">
-                      <span className="font-mono uppercase text-tag tracking-widest text-ink-muted">
+                      <span className="tag text-ink-muted">
                         {p.category}
                       </span>
                       <ArrowUpRight className="size-5 text-ink-subtle group-hover:text-ink transition-colors" aria-hidden />
                     </div>
-                    <h3 className="font-serif italic text-h3 mt-5">{p.title}</h3>
+                    <h3 className="font-serif text-h3 mt-5">{p.title}</h3>
                   </Link>
                 </Reveal>
               ))}

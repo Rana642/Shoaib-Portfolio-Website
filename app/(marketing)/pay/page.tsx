@@ -26,8 +26,8 @@ export default async function PayPage() {
         <div className="container-narrow">
           <Reveal>
             <Tag>Payments</Tag>
-            <h1 className="font-serif italic text-hero mt-8">
-              Make a payment<span className="text-citrus">.</span>
+            <h1 className="font-serif text-hero mt-8">
+              Make a payment.
             </h1>
             <p className="text-body text-ink-muted mt-4 max-w-2xl">
               Send your payment by bank transfer to the account below, then upload the receipt here. I&apos;ll check it and

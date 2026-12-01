@@ -114,8 +114,8 @@ export default function HostingerCouponPage() {
         <div className="container-narrow">
           <Reveal>
             <Tag>Verified Partner Deal</Tag>
-            <h1 className="font-serif italic text-hero mt-8">
-              Hostinger coupon code: save 20%<span className="text-citrus">.</span>
+            <h1 className="font-serif text-hero mt-8">
+              Hostinger coupon code: save 20%.
             </h1>
             <p className="text-body-lg text-ink-muted mt-6 max-w-2xl">
               I&apos;m a verified Hostinger Partner, so I can pass on an official{" "}
@@ -126,11 +126,11 @@ export default function HostingerCouponPage() {
           </Reveal>
 
           <Reveal delay={0.1}>
-            <div className="mt-10 rounded-3xl border border-ink/10 bg-white/60 backdrop-blur-sm p-7 md:p-9 shadow-xl shadow-citrus/10">
+            <div className="mt-10 rounded-[20px] border border-ink/10 bg-white/60 backdrop-blur-sm p-7 md:p-9 shadow-citrus/10">
               <div className="flex flex-col md:flex-row md:items-center gap-8 md:justify-between">
                 <div>
                   <HostingerPartnerBadge width={176} />
-                  <p className="font-mono uppercase text-tag tracking-widest text-ink-muted mt-5 mb-3">
+                  <p className="tag text-ink-muted mt-5 mb-3">
                     Your coupon code
                   </p>
                   <CouponCode />
@@ -139,7 +139,7 @@ export default function HostingerCouponPage() {
                   </p>
                 </div>
                 <div className="md:text-right">
-                  <p className="font-serif italic text-h2 leading-none">20% off</p>
+                  <p className="font-serif text-h2 leading-none">20% off</p>
                   <p className="text-small text-ink-muted mt-2 md:ml-auto max-w-[220px]">
                     On web, cloud, VPS &amp; agency hosting.
                   </p>
@@ -159,11 +159,11 @@ export default function HostingerCouponPage() {
       <section className="py-16 md:py-20 bg-white/40">
         <div className="container-narrow">
           <Reveal>
-            <span className="font-mono uppercase text-tag tracking-widest text-ink-muted">
+            <span className="tag text-ink-muted">
               What&apos;s included
             </span>
-            <h2 className="font-serif italic text-h2 mt-6">
-              More than a cheap price<span className="text-citrus">.</span>
+            <h2 className="font-serif text-h2 mt-6">
+              More than a cheap price.
             </h2>
             <p className="text-body-lg text-ink-muted mt-4 max-w-xl">
               The discount is the easy part. What makes Hostinger my default recommendation is what
@@ -187,11 +187,11 @@ export default function HostingerCouponPage() {
       <section className="py-16 md:py-20">
         <div className="container-narrow">
           <Reveal>
-            <span className="font-mono uppercase text-tag tracking-widest text-ink-muted">
+            <span className="tag text-ink-muted">
               Which plan
             </span>
-            <h2 className="font-serif italic text-h2 mt-6">
-              Pick the right one<span className="text-citrus">.</span>
+            <h2 className="font-serif text-h2 mt-6">
+              Pick the right one.
             </h2>
             <p className="text-body-lg text-ink-muted mt-4 max-w-xl">
               The code works on all of them. Here&apos;s the honest version of who each is actually
@@ -201,7 +201,7 @@ export default function HostingerCouponPage() {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mt-10">
             {plans.map((plan, i) => (
               <Reveal key={plan.name} delay={(i % 2) * 0.07}>
-                <div className="h-full border border-ink/10 rounded-2xl p-7 hover:border-citrus/50 hover:bg-citrus/5 transition-all duration-300">
+                <div className="h-full border border-ink/10 rounded-xl p-7 hover:border-citrus/50 hover:bg-ink/[0.03] transition-all duration-300">
                   <h3 className="text-body-lg font-semibold">{plan.name}</h3>
                   <p className="text-small text-ink mt-2">{plan.who}</p>
                   <p className="text-small text-ink-muted mt-3">{plan.note}</p>
@@ -216,11 +216,11 @@ export default function HostingerCouponPage() {
       <section className="py-16 md:py-20 bg-white/40">
         <div className="container-narrow">
           <Reveal>
-            <span className="font-mono uppercase text-tag tracking-widest text-ink-muted">
+            <span className="tag text-ink-muted">
               How to use it
             </span>
-            <h2 className="font-serif italic text-h2 mt-6">
-              Applying the code<span className="text-citrus">.</span>
+            <h2 className="font-serif text-h2 mt-6">
+              Applying the code.
             </h2>
           </Reveal>
           <div className="mt-10 space-y-6">
@@ -252,11 +252,11 @@ export default function HostingerCouponPage() {
       <section className="py-16 md:py-20">
         <div className="container-narrow">
           <Reveal>
-            <span className="font-mono uppercase text-tag tracking-widest text-ink-muted">
+            <span className="tag text-ink-muted">
               Questions
             </span>
-            <h2 className="font-serif italic text-h2 mt-6">
-              Hostinger coupon FAQ<span className="text-citrus">.</span>
+            <h2 className="font-serif text-h2 mt-6">
+              Hostinger coupon FAQ.
             </h2>
           </Reveal>
           <div className="mt-10 divide-y divide-ink/10 border-t border-ink/10">
@@ -275,7 +275,7 @@ export default function HostingerCouponPage() {
       {/* Disclosure */}
       <section className="pb-20">
         <div className="container-narrow">
-          <div className="flex items-start gap-3 rounded-2xl border border-ink/10 bg-white/40 p-5 max-w-2xl">
+          <div className="flex items-start gap-3 rounded-xl border border-ink/10 bg-white/40 p-5 max-w-2xl">
             <Info className="size-5 text-ink-subtle shrink-0 mt-0.5" aria-hidden />
             <p className="text-small text-ink-subtle">
               Disclosure: I&apos;m a verified Hostinger Partner. If you buy through my link or code, I

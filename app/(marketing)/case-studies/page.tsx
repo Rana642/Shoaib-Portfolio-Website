@@ -33,8 +33,8 @@ export default async function CaseStudiesPage() {
         <div className="container-narrow">
           <Reveal>
             <Tag>Case Studies</Tag>
-            <h1 className="font-serif italic text-hero mt-8 max-w-3xl">
-              Proof beats promises<span className="text-citrus">.</span>
+            <h1 className="font-serif text-hero mt-8 max-w-3xl">
+              Proof beats promises.
             </h1>
             <p className="text-body-lg text-ink-muted mt-6 max-w-2xl">
               Every engagement below started with the same question — where is the money
@@ -55,10 +55,10 @@ export default async function CaseStudiesPage() {
             <Reveal key={cs.slug} delay={(i % 3) * 0.08}>
               <Link
                 href={`/case-studies/${cs.slug}`}
-                className="group flex flex-col h-full bg-white/50 backdrop-blur-sm border border-ink/5 rounded-2xl p-8 transition-all duration-300 hover:shadow-xl hover:shadow-ink/5 hover:-translate-y-1 hover:border-citrus/40"
+                className="group flex flex-col h-full bg-white/50 backdrop-blur-sm border border-ink/5 rounded-xl p-8 transition-all duration-300 hover:shadow-[0_12px_28px_-14px_rgba(15,15,20,0.22)] hover:shadow-ink/5 hover:-translate-y-1 hover:border-citrus/40"
               >
                 <div className="flex items-start justify-between">
-                  <span className="font-mono uppercase text-tag tracking-widest text-ink-muted">
+                  <span className="tag text-ink-muted">
                     {cs.industry}
                   </span>
                   <ArrowUpRight

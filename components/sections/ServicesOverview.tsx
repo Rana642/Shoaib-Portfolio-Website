@@ -48,7 +48,7 @@ function TiltCard({ children }: { children: React.ReactNode }) {
         x.set(0);
         y.set(0);
       }}
-      className="h-full bg-white/50 backdrop-blur-sm border border-ink/5 rounded-2xl p-8 transition-shadow duration-300 hover:shadow-2xl hover:shadow-ink/10 will-change-transform"
+      className="h-full bg-white/50 backdrop-blur-sm border border-ink/5 rounded-xl p-8 transition-shadow duration-300 hover:shadow-[0_12px_28px_-14px_rgba(15,15,20,0.22)] hover:shadow-ink/10 will-change-transform"
     >
       {children}
     </motion.div>
@@ -60,10 +60,10 @@ export default function ServicesOverview({ services }: { services: Service[] }) 
     <section className="py-16 md:py-24">
       <div className="container-wide">
         <Reveal>
-          <span className="font-mono uppercase text-tag tracking-widest text-ink-muted">
+          <span className="tag text-ink-muted">
             How I fix it
           </span>
-          <h2 className="font-serif italic text-h2 mt-6 max-w-2xl">
+          <h2 className="font-serif text-h2 mt-6 max-w-2xl">
             One consultant. The full funnel.
           </h2>
           <p className="text-body-lg text-ink-muted mt-4 max-w-xl">

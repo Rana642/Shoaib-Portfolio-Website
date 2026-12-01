@@ -65,7 +65,7 @@ export default function Footer() {
 
         {/* Explore */}
         <div>
-          <h3 className="font-mono uppercase text-tag tracking-widest text-cloud/60 mb-5">
+          <h3 className="tag text-cloud/60 mb-5">
             Explore
           </h3>
           <ul className="space-y-3">
@@ -84,7 +84,7 @@ export default function Footer() {
 
         {/* Services */}
         <div>
-          <h3 className="font-mono uppercase text-tag tracking-widest text-cloud/60 mb-5">
+          <h3 className="tag text-cloud/60 mb-5">
             Services
           </h3>
           <ul className="space-y-3">
@@ -103,7 +103,7 @@ export default function Footer() {
 
         {/* Newsletter */}
         <div>
-          <h3 className="font-mono uppercase text-tag tracking-widest text-cloud/60 mb-5">
+          <h3 className="tag text-cloud/60 mb-5">
             Newsletter
           </h3>
           <p className="text-small text-cloud/60 mb-4">

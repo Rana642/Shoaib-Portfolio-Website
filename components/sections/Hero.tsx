@@ -62,7 +62,7 @@ export default function Hero() {
             <span className="relative whitespace-nowrap">
               customers
             </span>
-            , not just clicks<span className="text-cobalt">.</span>
+            , not just clicks.
           </motion.h1>
 
           <motion.p
@@ -111,7 +111,7 @@ export default function Hero() {
               <div key={stat.label}>
                 <dt className="sr-only">{stat.label}</dt>
                 <dd className="font-serif text-h2 leading-none">{stat.value}</dd>
-                <dd className="font-mono uppercase text-tag tracking-widest text-ink-muted mt-3">
+                <dd className="tag text-ink-muted mt-3">
                   {stat.label}
                 </dd>
               </div>
@@ -135,7 +135,7 @@ export default function Hero() {
               className="object-contain object-bottom [mask-image:linear-gradient(to_bottom,black_80%,transparent)]"
             />
             {/* Introduction: who this is, attached to the face */}
-            <div className="absolute bottom-[4%] left-1/2 -translate-x-1/2 lg:left-[-6%] lg:translate-x-0 w-max max-w-[92%] rounded-2xl bg-white/85 backdrop-blur-md border border-ink/10 shadow-lg shadow-ink/10 px-5 py-3.5">
+            <div className="absolute bottom-[4%] left-1/2 -translate-x-1/2 lg:left-[-6%] lg:translate-x-0 w-max max-w-[92%] rounded-xl bg-white/85 backdrop-blur-md border border-ink/10 shadow-ink/10 px-5 py-3.5">
               <p className="font-serif text-lg leading-tight">Shoaib Nabi Noor</p>
               <p className="text-small text-ink-muted mt-1">Performance marketing consultant · Multan</p>
             </div>

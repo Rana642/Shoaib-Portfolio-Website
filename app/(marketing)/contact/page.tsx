@@ -65,8 +65,8 @@ export default function ContactPage() {
           <div className="lg:col-span-2 space-y-5">
             <Reveal>
               <Tag>Contact</Tag>
-              <h1 className="font-serif italic text-hero mt-6 max-w-3xl">
-                Start with the free audit<span className="text-citrus">.</span>
+              <h1 className="font-serif text-hero mt-6 max-w-3xl">
+                Start with the free audit.
               </h1>
               <p className="text-body-lg text-ink-muted mt-6 max-w-2xl">
                 Tell me what you're running — I'll look at it and tell you what I'd fix
@@ -74,7 +74,7 @@ export default function ContactPage() {
               </p>
             </Reveal>
             <Reveal delay={0.05}>
-              <div className="relative aspect-[16/10] overflow-hidden rounded-2xl shadow-lg shadow-ink/10 ring-1 ring-ink/5">
+              <div className="relative aspect-[16/10] overflow-hidden rounded-xl shadow-ink/10 ring-1 ring-ink/5">
                 <Image
                   src="/images/portraits/shoaib-black-office.webp"
                   alt="Shoaib Nabi Noor"
@@ -98,7 +98,7 @@ export default function ContactPage() {
               );
               const isCalendlyChannel = ch.title === "Book a call";
               const cardClasses =
-                "flex gap-5 items-start w-full text-left bg-white/50 backdrop-blur-sm border border-ink/5 rounded-2xl p-7 transition-all duration-300 hover:shadow-xl hover:shadow-ink/5 hover:-translate-y-1 hover:border-citrus/40";
+                "flex gap-5 items-start w-full text-left bg-white/50 backdrop-blur-sm border border-ink/5 rounded-xl p-7 transition-all duration-300 hover:shadow-[0_12px_28px_-14px_rgba(15,15,20,0.22)] hover:shadow-ink/5 hover:-translate-y-1 hover:border-citrus/40";
 
               return (
                 <Reveal key={ch.title} delay={i * 0.06}>
@@ -114,7 +114,7 @@ export default function ContactPage() {
                       {Inner}
                     </a>
                   ) : (
-                    <div className="flex gap-5 items-start bg-white/30 border border-dashed border-ink/15 rounded-2xl p-7">
+                    <div className="flex gap-5 items-start bg-white/30 border border-dashed border-ink/15 rounded-xl p-7">
                       {Inner}
                     </div>
                   )}
@@ -138,9 +138,9 @@ export default function ContactPage() {
 
           {/* Form */}
           <Reveal delay={0.1} className="lg:col-span-3">
-            <div className="bg-white/50 backdrop-blur-sm border border-ink/5 rounded-2xl p-8 md:p-10">
-              <h2 className="font-serif italic text-h3">
-                Request your free audit<span className="text-citrus">.</span>
+            <div className="bg-white/50 backdrop-blur-sm border border-ink/5 rounded-xl p-8 md:p-10">
+              <h2 className="font-serif text-h3">
+                Request your free audit.
               </h2>
               <p className="text-small text-ink-muted mt-2 mb-8">
                 The more you tell me, the sharper the audit.

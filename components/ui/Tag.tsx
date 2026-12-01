@@ -1,21 +1,20 @@
 import { cn } from "@/lib/utils";
 
 type TagProps = {
-  /** "pill" = citrus-tinted chip; "plain" = bare mono label */
+  /** "pill" = neutral badge (hairline, faint fill); "plain" = eyebrow label with the citrus bar */
   variant?: "pill" | "plain";
   className?: string;
   children: React.ReactNode;
 };
 
-// Citrus fails text contrast on Cloud, so chips use a citrus-tinted
-// background with ink text instead of citrus text.
+// Design system v2: sentence case, semibold, no tracking. Citrus never carries text on Cloud.
 export default function Tag({ variant = "pill", className, children }: TagProps) {
   return (
     <span
       className={cn(
-        "font-mono uppercase text-tag tracking-widest",
+        "tag",
         variant === "pill" &&
-          "inline-flex items-center gap-2 rounded-full bg-citrus/15 border border-citrus/40 px-3.5 py-2 text-ink",
+          "inline-flex items-center gap-2 rounded-full border border-ink/10 bg-ink/[0.03] px-3 py-1.5 text-[13px] text-ink",
         variant === "plain" && "text-ink-muted",
         className
       )}

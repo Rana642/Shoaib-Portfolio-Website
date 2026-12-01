@@ -65,8 +65,8 @@ export default function TermsPage() {
         <div className="container-narrow">
           <Reveal>
             <Tag>Legal</Tag>
-            <h1 className="font-serif italic text-hero mt-8">
-              Terms of Service<span className="text-citrus">.</span>
+            <h1 className="font-serif text-hero mt-8">
+              Terms of Service.
             </h1>
             <p className="text-small text-ink-subtle mt-4">Last updated: August 2026</p>
           </Reveal>
@@ -74,7 +74,7 @@ export default function TermsPage() {
           <div className="mt-14 max-w-2xl space-y-12">
             {sections.map((section) => (
               <Reveal key={section.title}>
-                <h2 className="font-serif italic text-h3 mb-4">{section.title}</h2>
+                <h2 className="font-serif text-h3 mb-4">{section.title}</h2>
                 <div className="space-y-3">
                   {section.body.map((para, i) => (
                     <p key={i} className="text-body text-ink-muted">

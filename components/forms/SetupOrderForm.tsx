@@ -59,7 +59,7 @@ export default function SetupOrderForm({ setupName }: { setupName: string }) {
 
   if (status === "sent") {
     return (
-      <div className="bg-white/60 border border-citrus/40 rounded-2xl p-8 text-center">
+      <div className="bg-white/60 border border-citrus/40 rounded-xl p-8 text-center">
         <CheckCircle2 className="size-10 text-cobalt mx-auto" aria-hidden />
         <h3 className="font-sans font-semibold text-xl md:text-2xl mt-5">Order received.</h3>
         <p className="text-body text-ink-muted mt-3 max-w-md mx-auto">
@@ -121,7 +121,7 @@ export default function SetupOrderForm({ setupName }: { setupName: string }) {
       <button
         type="submit"
         disabled={status === "sending"}
-        className="group inline-flex w-full items-center justify-center gap-2 rounded-lg bg-ink px-6 py-3.5 text-sm font-medium text-cloud transition-all duration-300 hover:bg-ink/90 disabled:opacity-60"
+        className="group inline-flex w-full items-center justify-center gap-2 rounded-[6px] bg-citrus min-h-11 px-6 py-3 text-[15px] font-semibold text-ink transition-all duration-150 hover:-translate-y-px disabled:opacity-60"
       >
         {status === "sending" ? (
           <LoaderCircle className="size-4 animate-spin" aria-hidden />

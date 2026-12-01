@@ -74,12 +74,12 @@ export default function GoogleBusinessProfilePage() {
         <div className="container-narrow">
           <Reveal>
             <Tag>Google Business Profile management</Tag>
-            <h1 className="font-serif italic text-hero mt-6">
+            <h1 className="font-serif text-hero mt-6">
               Be the business people find on{" "}
               <span className="relative whitespace-nowrap">
                 Google Maps
               </span>
-              <span className="text-cobalt">.</span>
+              .
             </h1>
             <p className="text-body-lg text-ink-muted mt-5 max-w-xl">
               Google Business Profile management and optimization for local businesses: a complete,
@@ -101,10 +101,10 @@ export default function GoogleBusinessProfilePage() {
       <section className="py-14 md:py-20 border-t border-ink/10">
         <div className="container-narrow">
           <Reveal>
-            <span className="font-mono uppercase text-tag tracking-widest text-ink-muted">
+            <span className="tag text-ink-muted">
               Sound familiar?
             </span>
-            <h2 className="font-serif italic text-h2 mt-6 max-w-2xl">
+            <h2 className="font-serif text-h2 mt-6 max-w-2xl">
               Local customers search first. Then they call whoever they find.
             </h2>
           </Reveal>
@@ -112,7 +112,7 @@ export default function GoogleBusinessProfilePage() {
             {problems.map((problem, i) => (
               <Reveal key={problem} delay={i * 0.06}>
                 <li className="flex gap-5 items-start border-b border-ink/10 pb-6">
-                  <span className="font-serif italic text-h3 text-ink-subtle leading-none select-none">
+                  <span className="font-serif text-h3 text-ink-subtle leading-none select-none">
                     0{i + 1}
                   </span>
                   <p className="text-body-lg">{problem}</p>
@@ -124,14 +124,14 @@ export default function GoogleBusinessProfilePage() {
       </section>
 
       {/* What gets managed */}
-      <section className="py-14 md:py-20 bg-citrus/10 border-y border-citrus/20">
+      <section className="py-14 md:py-20 bg-ink/[0.03] border-y border-ink/10">
         <div className="container-wide">
           <Reveal>
-            <span className="font-mono uppercase text-tag tracking-widest text-ink-muted">
+            <span className="tag text-ink-muted">
               What I manage
             </span>
-            <h2 className="font-serif italic text-h2 mt-6 max-w-2xl">
-              Google Business Profile management services<span className="text-citrus">.</span>
+            <h2 className="font-serif text-h2 mt-6 max-w-2xl">
+              Google Business Profile management services.
             </h2>
             <p className="text-body-lg text-ink-muted mt-4 max-w-xl">
               Everything a GMB manager should handle, done every week instead of once.
@@ -140,7 +140,7 @@ export default function GoogleBusinessProfilePage() {
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mt-12">
             {work.map((item, i) => (
               <Reveal key={item.title} delay={i * 0.06}>
-                <div className="h-full bg-white/60 border border-ink/5 rounded-2xl p-7">
+                <div className="h-full bg-white/60 border border-ink/5 rounded-xl p-7">
                   <item.icon className="size-7 text-cobalt" aria-hidden />
                   <h3 className="font-sans font-semibold text-xl md:text-2xl leading-snug tracking-tight mt-5">{item.title}</h3>
                   <p className="text-body text-ink-muted mt-2">{item.description}</p>

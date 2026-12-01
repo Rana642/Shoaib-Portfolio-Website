@@ -80,7 +80,7 @@ export default async function SetupPage({ params }: PageProps<"/setups/[slug]">)
               <div>
                 <Tag>{setup.eyebrow}</Tag>
               </div>
-              <h1 className="font-serif italic text-hero mt-5">{setup.h1}</h1>
+              <h1 className="font-serif text-hero mt-5">{setup.h1}</h1>
               <p className="text-body-lg text-ink-muted mt-4 max-w-2xl">{setup.intro}</p>
 
               <dl className="mt-8 flex flex-wrap gap-x-8 gap-y-3">
@@ -130,9 +130,9 @@ export default async function SetupPage({ params }: PageProps<"/setups/[slug]">)
 
           {/* Order */}
           <div className="lg:col-span-5 lg:sticky lg:top-28">
-            <div className="bg-white/60 border border-ink/5 rounded-2xl p-7 md:p-8 shadow-xl shadow-ink/5">
-              <h2 className="font-serif italic text-h3">
-                Order this setup<span className="text-citrus">.</span>
+            <div className="bg-white/60 border border-ink/5 rounded-xl p-7 md:p-8 shadow-ink/5">
+              <h2 className="font-serif text-h3">
+                Order this setup.
               </h2>
               <p className="text-small text-ink-muted mt-2 mb-6">{setup.name}</p>
               <SetupOrderForm setupName={setup.name} />
@@ -153,12 +153,12 @@ export default async function SetupPage({ params }: PageProps<"/setups/[slug]">)
       </section>
 
       {proof.length > 0 && (
-        <section className="py-14 md:py-20 bg-citrus/10 border-y border-citrus/20">
+        <section className="py-14 md:py-20 bg-ink/[0.03] border-y border-ink/10">
           <div className="container-wide">
             <Reveal>
-              <span className="font-mono uppercase text-tag tracking-widest text-ink-muted">Proof</span>
-              <h2 className="font-serif italic text-h2 mt-6">
-                Done before<span className="text-citrus">.</span>
+              <span className="tag text-ink-muted">Proof</span>
+              <h2 className="font-serif text-h2 mt-6">
+                Done before.
               </h2>
             </Reveal>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mt-10">
@@ -166,10 +166,10 @@ export default async function SetupPage({ params }: PageProps<"/setups/[slug]">)
                 <Reveal key={cs.slug}>
                   <Link
                     href={`/case-studies/${cs.slug}`}
-                    className="group block h-full bg-white/60 border border-ink/5 rounded-2xl p-8 transition-all duration-300 hover:shadow-xl hover:shadow-ink/5 hover:-translate-y-1 hover:border-citrus/40"
+                    className="group block h-full bg-white/60 border border-ink/5 rounded-xl p-8 transition-all duration-300 hover:shadow-[0_12px_28px_-14px_rgba(15,15,20,0.22)] hover:shadow-ink/5 hover:-translate-y-1 hover:border-citrus/40"
                   >
                     <div className="flex items-start justify-between">
-                      <span className="font-mono uppercase text-tag tracking-widest text-ink-muted">{cs.industry}</span>
+                      <span className="tag text-ink-muted">{cs.industry}</span>
                       <ArrowUpRight className="size-5 text-ink-subtle group-hover:text-ink" aria-hidden />
                     </div>
                     <h3 className="font-sans font-semibold text-xl md:text-2xl leading-snug tracking-tight mt-8">{cs.client}</h3>
@@ -188,8 +188,8 @@ export default async function SetupPage({ params }: PageProps<"/setups/[slug]">)
       <section className="py-14 md:py-20">
         <div className="container-narrow">
           <Reveal>
-            <h2 className="font-serif italic text-h2">
-              Before you order<span className="text-citrus">.</span>
+            <h2 className="font-serif text-h2">
+              Before you order.
             </h2>
           </Reveal>
           <dl className="mt-10 divide-y divide-ink/10 border-y border-ink/10">
@@ -214,7 +214,7 @@ export default async function SetupPage({ params }: PageProps<"/setups/[slug]">)
 
       <section className="pb-14 md:pb-20">
         <div className="container-wide">
-          <h2 className="font-mono uppercase text-tag tracking-widest text-ink-muted">Other setups</h2>
+          <h2 className="tag text-ink-muted">Other setups</h2>
           <ul className="mt-6 flex flex-wrap gap-3">
             {others.map((s) => (
               <li key={s.slug}>

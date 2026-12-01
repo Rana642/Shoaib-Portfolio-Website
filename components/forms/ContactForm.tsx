@@ -63,9 +63,9 @@ export default function ContactForm() {
 
   if (status === "sent") {
     return (
-      <div className="bg-white/50 backdrop-blur-sm border border-citrus/40 rounded-2xl p-10 text-center">
+      <div className="bg-white/50 backdrop-blur-sm border border-citrus/40 rounded-xl p-10 text-center">
         <CheckCircle2 className="size-10 text-cobalt mx-auto" aria-hidden />
-        <h3 className="font-serif italic text-h3 mt-5">Got it — audit incoming.</h3>
+        <h3 className="font-serif text-h3 mt-5">Got it — audit incoming.</h3>
         <p className="text-body text-ink-muted mt-3 max-w-md mx-auto">
           I read every message myself and reply within 24 hours on working days. Talk soon.
         </p>
@@ -170,7 +170,7 @@ export default function ContactForm() {
         <button
           type="submit"
           disabled={status === "sending"}
-          className="group inline-flex items-center justify-center gap-2 rounded-lg bg-ink text-cloud px-6 py-3.5 text-sm font-medium transition-all duration-300 hover:-translate-y-0.5 hover:shadow-xl hover:shadow-ink/15 disabled:opacity-60 disabled:hover:translate-y-0 cursor-pointer"
+          className="group inline-flex items-center justify-center gap-2 rounded-[6px] bg-citrus text-ink min-h-11 px-6 py-3 text-[15px] font-semibold transition-all duration-300 hover:-translate-y-0.5 hover:shadow-[0_12px_28px_-14px_rgba(15,15,20,0.22)] hover:shadow-ink/15 disabled:opacity-60 disabled:hover:translate-y-0 cursor-pointer"
         >
           {status === "sending" ? (
             <>

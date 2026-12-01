@@ -69,7 +69,7 @@ export default async function SolutionPage({ params }: PageProps<"/solutions/[sl
             <div>
               <Tag>{solution.eyebrow}</Tag>
             </div>
-            <h1 className="font-serif italic text-hero mt-5">{solution.h1}</h1>
+            <h1 className="font-serif text-hero mt-5">{solution.h1}</h1>
             <p className="text-body-lg text-ink-muted mt-4 max-w-2xl">{solution.intro}</p>
             <div className="flex flex-wrap gap-4 mt-7">
               <Button href="/contact" withArrow>
@@ -87,18 +87,18 @@ export default async function SolutionPage({ params }: PageProps<"/solutions/[sl
       <section className="py-14 md:py-20 border-t border-ink/10">
         <div className="container-narrow">
           <Reveal>
-            <span className="font-mono uppercase text-tag tracking-widest text-ink-muted">
+            <span className="tag text-ink-muted">
               Why it happens
             </span>
-            <h2 className="font-serif italic text-h2 mt-6 max-w-2xl">
-              The usual causes<span className="text-citrus">.</span>
+            <h2 className="font-serif text-h2 mt-6 max-w-2xl">
+              The usual causes.
             </h2>
           </Reveal>
           <ul className="mt-12 space-y-6">
             {solution.causes.map((cause, i) => (
               <Reveal key={cause.title} delay={i * 0.06}>
                 <li className="flex gap-5 items-start border-b border-ink/10 pb-6">
-                  <span className="font-serif italic text-h3 text-ink-subtle leading-none select-none">
+                  <span className="font-serif text-h3 text-ink-subtle leading-none select-none">
                     0{i + 1}
                   </span>
                   <div>
@@ -113,21 +113,21 @@ export default async function SolutionPage({ params }: PageProps<"/solutions/[sl
       </section>
 
       {/* How I fix it */}
-      <section className="py-14 md:py-20 bg-citrus/10 border-y border-citrus/20">
+      <section className="py-14 md:py-20 bg-ink/[0.03] border-y border-ink/10">
         <div className="container-wide">
           <Reveal>
-            <span className="font-mono uppercase text-tag tracking-widest text-ink-muted">
+            <span className="tag text-ink-muted">
               How I fix it
             </span>
-            <h2 className="font-serif italic text-h2 mt-6 max-w-2xl">
-              Find the leak, then fix it in order<span className="text-citrus">.</span>
+            <h2 className="font-serif text-h2 mt-6 max-w-2xl">
+              Find the leak, then fix it in order.
             </h2>
           </Reveal>
           <ol className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mt-12">
             {solution.fixes.map((fix, i) => (
               <Reveal key={fix.title} delay={i * 0.06}>
-                <li className="h-full bg-white/60 border border-ink/5 rounded-2xl p-6">
-                  <span className="font-serif italic text-h2 leading-none select-none">{i + 1}</span>
+                <li className="h-full bg-white/60 border border-ink/5 rounded-xl p-6">
+                  <span className="font-serif text-h2 leading-none select-none">{i + 1}</span>
                   <h3 className="text-body-lg font-semibold mt-4">{fix.title}</h3>
                   <p className="text-body text-ink-muted mt-2">{fix.description}</p>
                 </li>
@@ -156,11 +156,11 @@ export default async function SolutionPage({ params }: PageProps<"/solutions/[sl
           <div className="container-wide">
             <Reveal className="flex flex-wrap items-end justify-between gap-6">
               <div>
-                <span className="font-mono uppercase text-tag tracking-widest text-ink-muted">
+                <span className="tag text-ink-muted">
                   Proof
                 </span>
-                <h2 className="font-serif italic text-h2 mt-6">
-                  Where I&apos;ve fixed this before<span className="text-citrus">.</span>
+                <h2 className="font-serif text-h2 mt-6">
+                  Where I&apos;ve fixed this before.
                 </h2>
               </div>
               <Button href="/case-studies" variant="ghost" withArrow>
@@ -172,10 +172,10 @@ export default async function SolutionPage({ params }: PageProps<"/solutions/[sl
                 <Reveal key={cs.slug} delay={i * 0.08}>
                   <Link
                     href={`/case-studies/${cs.slug}`}
-                    className="group block h-full bg-white/50 border border-ink/5 rounded-2xl p-8 transition-all duration-300 hover:shadow-xl hover:shadow-ink/5 hover:-translate-y-1 hover:border-citrus/40"
+                    className="group block h-full bg-white/50 border border-ink/5 rounded-xl p-8 transition-all duration-300 hover:shadow-[0_12px_28px_-14px_rgba(15,15,20,0.22)] hover:shadow-ink/5 hover:-translate-y-1 hover:border-citrus/40"
                   >
                     <div className="flex items-start justify-between">
-                      <span className="font-mono uppercase text-tag tracking-widest text-ink-muted">
+                      <span className="tag text-ink-muted">
                         {cs.industry}
                       </span>
                       <ArrowUpRight className="size-5 text-ink-subtle group-hover:text-ink" aria-hidden />
@@ -200,7 +200,7 @@ export default async function SolutionPage({ params }: PageProps<"/solutions/[sl
       <section className="pb-14 md:pb-20">
         <div className="container-wide">
           <Reveal>
-            <h2 className="font-mono uppercase text-tag tracking-widest text-ink-muted">
+            <h2 className="tag text-ink-muted">
               Other problems I fix
             </h2>
           </Reveal>

@@ -34,8 +34,8 @@ export default function SetupsPage() {
         <div className="container-wide">
           <Reveal>
             <Tag>Setup services</Tag>
-            <h1 className="font-serif italic text-hero mt-5 max-w-3xl">
-              Just need one thing done<span className="text-citrus">?</span>
+            <h1 className="font-serif text-hero mt-5 max-w-3xl">
+              Just need one thing done?
             </h1>
             <p className="text-body-lg text-ink-muted mt-4 max-w-xl">
               Single setups and services with a fixed scope and a fixed price. Done properly by
@@ -48,7 +48,7 @@ export default function SetupsPage() {
               <Reveal key={s.slug} delay={i * 0.04}>
                 <Link
                   href={`/setups/${s.slug}`}
-                  className="group flex h-full flex-col bg-white/50 border border-ink/5 rounded-2xl p-6 transition-all duration-300 hover:shadow-xl hover:shadow-ink/5 hover:-translate-y-1 hover:border-citrus/40"
+                  className="group flex h-full flex-col bg-white/50 border border-ink/5 rounded-xl p-6 transition-all duration-300 hover:shadow-[0_12px_28px_-14px_rgba(15,15,20,0.22)] hover:shadow-ink/5 hover:-translate-y-1 hover:border-citrus/40"
                 >
                   <div className="flex items-start justify-between gap-3">
                     <h2 className="font-sans font-semibold text-lg leading-snug tracking-tight">{s.name}</h2>

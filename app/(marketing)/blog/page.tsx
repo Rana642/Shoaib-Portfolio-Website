@@ -32,8 +32,8 @@ export default async function BlogPage() {
         <div className="container-narrow">
           <Reveal>
             <Tag>Blog</Tag>
-            <h1 className="font-serif italic text-hero mt-8 max-w-3xl">
-              Field notes, not fluff<span className="text-citrus">.</span>
+            <h1 className="font-serif text-hero mt-8 max-w-3xl">
+              Field notes, not fluff.
             </h1>
             <p className="text-body-lg text-ink-muted mt-6 max-w-2xl">
               What I'm seeing inside real ad accounts — written for people who spend their
@@ -49,7 +49,7 @@ export default async function BlogPage() {
           <Reveal className="flex flex-wrap gap-3">
             <Link
               href="/blog"
-              className="font-mono uppercase text-tag tracking-widest rounded-full bg-ink text-cloud px-4 py-2.5"
+              className="tag rounded-full bg-ink text-cloud px-4 py-2.5"
             >
               All
             </Link>
@@ -57,7 +57,7 @@ export default async function BlogPage() {
               <Link
                 key={cat}
                 href={`/blog/category/${categorySlug(cat)}`}
-                className="font-mono uppercase text-tag tracking-widest rounded-full border border-ink/15 px-4 py-2.5 hover:border-citrus hover:bg-citrus/15 transition-all"
+                className="tag rounded-full border border-ink/15 px-4 py-2.5 hover:border-citrus hover:bg-ink/[0.03] transition-all"
               >
                 {cat}
               </Link>
@@ -69,20 +69,20 @@ export default async function BlogPage() {
             <Reveal delay={0.1}>
               <Link
                 href={`/blog/${featured.slug}`}
-                className="group grid grid-cols-1 lg:grid-cols-2 gap-8 mt-12 bg-white/50 backdrop-blur-sm border border-ink/5 rounded-2xl p-8 md:p-12 transition-all duration-300 hover:shadow-xl hover:shadow-ink/5 hover:border-citrus/40"
+                className="group grid grid-cols-1 lg:grid-cols-2 gap-8 mt-12 bg-white/50 backdrop-blur-sm border border-ink/5 rounded-xl p-8 md:p-12 transition-all duration-300 hover:shadow-[0_12px_28px_-14px_rgba(15,15,20,0.22)] hover:shadow-ink/5 hover:border-citrus/40"
               >
                 <div>
-                  <span className="font-mono uppercase text-tag tracking-widest text-ink-muted">
+                  <span className="tag text-ink-muted">
                     Featured · {featured.category}
                   </span>
-                  <h2 className="font-serif italic text-h2 mt-6 group-hover:underline decoration-citrus decoration-2 underline-offset-8">
+                  <h2 className="font-serif text-h2 mt-6 group-hover:underline decoration-citrus decoration-2 underline-offset-8">
                     {featured.title}
                   </h2>
                 </div>
                 <div className="flex flex-col justify-between">
                   <p className="text-body-lg text-ink-muted">{featured.excerpt}</p>
                   <div className="flex items-center justify-between mt-8">
-                    <span className="font-mono uppercase text-tag tracking-widest text-ink-muted">
+                    <span className="tag text-ink-muted">
                       {estimateReadingTime(featured.body)}
                     </span>
                     <ArrowUpRight
@@ -101,14 +101,14 @@ export default async function BlogPage() {
               <Reveal key={post.slug} delay={i * 0.08}>
                 <Link
                   href={`/blog/${post.slug}`}
-                  className="group flex flex-col h-full bg-white/50 backdrop-blur-sm border border-ink/5 rounded-2xl p-8 transition-all duration-300 hover:shadow-xl hover:shadow-ink/5 hover:-translate-y-1 hover:border-citrus/40"
+                  className="group flex flex-col h-full bg-white/50 backdrop-blur-sm border border-ink/5 rounded-xl p-8 transition-all duration-300 hover:shadow-[0_12px_28px_-14px_rgba(15,15,20,0.22)] hover:shadow-ink/5 hover:-translate-y-1 hover:border-citrus/40"
                 >
-                  <span className="font-mono uppercase text-tag tracking-widest text-ink-muted">
+                  <span className="tag text-ink-muted">
                     {post.category}
                   </span>
-                  <h2 className="font-serif italic text-h3 mt-5 flex-1">{post.title}</h2>
+                  <h2 className="font-serif text-h3 mt-5 flex-1">{post.title}</h2>
                   <p className="text-small text-ink-muted mt-3">{post.excerpt}</p>
-                  <span className="font-mono uppercase text-tag tracking-widest text-ink-muted mt-6">
+                  <span className="tag text-ink-muted mt-6">
                     {estimateReadingTime(post.body)}
                   </span>
                 </Link>

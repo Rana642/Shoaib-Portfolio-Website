@@ -82,8 +82,8 @@ export default async function ServicesPage() {
         <div className="container-narrow">
           <Reveal>
             <Tag>Services</Tag>
-            <h1 className="font-serif italic text-hero mt-8 max-w-3xl">
-              Four pillars. One engine<span className="text-citrus">.</span>
+            <h1 className="font-serif text-hero mt-8 max-w-3xl">
+              Four pillars. One engine.
             </h1>
             <p className="text-body-lg text-ink-muted mt-6 max-w-2xl">
               Ads, intent, measurement, and conversion — each one works alone, but the
@@ -106,10 +106,10 @@ export default async function ServicesPage() {
         >
           <div className="container-wide grid grid-cols-1 lg:grid-cols-2 gap-12 lg:gap-20">
             <Reveal>
-              <span className="font-serif italic text-hero text-ink-faint leading-none select-none">
+              <span className="font-serif text-hero text-ink-faint leading-none select-none">
                 0{i + 1}
               </span>
-              <h2 className="font-serif italic text-h2 mt-4">{service.title}</h2>
+              <h2 className="font-serif text-h2 mt-4">{service.title}</h2>
               <p className="text-body-lg font-medium mt-3">
                 <span className="font-semibold underline decoration-citrus decoration-2 underline-offset-4">
                   {service.tagline}
@@ -127,8 +127,8 @@ export default async function ServicesPage() {
               </div>
             </Reveal>
             <Reveal delay={0.1}>
-              <div className="bg-white/50 backdrop-blur-sm border border-ink/5 rounded-2xl p-8 h-full">
-                <h3 className="font-mono uppercase text-tag tracking-widest text-ink-muted">
+              <div className="bg-white/50 backdrop-blur-sm border border-ink/5 rounded-xl p-8 h-full">
+                <h3 className="tag text-ink-muted">
                   What you get
                 </h3>
                 <ul className="mt-6 space-y-4">
@@ -149,7 +149,7 @@ export default async function ServicesPage() {
       <section className="py-12 md:py-16 border-t border-ink/10">
         <div className="container-wide">
           <Reveal>
-            <h2 className="font-mono uppercase text-tag tracking-widest text-ink-muted">Also</h2>
+            <h2 className="tag text-ink-muted">Also</h2>
             <ul className="mt-6 grid grid-cols-1 md:grid-cols-2 gap-6">
               {[
                 {
@@ -166,7 +166,7 @@ export default async function ServicesPage() {
                 <li key={item.href}>
                   <Link
                     href={item.href}
-                    className="group flex h-full items-start justify-between gap-6 bg-white/50 border border-ink/5 rounded-2xl p-7 transition-all duration-300 hover:shadow-xl hover:shadow-ink/5 hover:-translate-y-1 hover:border-citrus/40"
+                    className="group flex h-full items-start justify-between gap-6 bg-white/50 border border-ink/5 rounded-xl p-7 transition-all duration-300 hover:shadow-[0_12px_28px_-14px_rgba(15,15,20,0.22)] hover:shadow-ink/5 hover:-translate-y-1 hover:border-citrus/40"
                   >
                     <div>
                       <h3 className="font-sans font-semibold text-xl md:text-2xl leading-snug tracking-tight">{item.title}</h3>
@@ -185,11 +185,11 @@ export default async function ServicesPage() {
       <section className="py-14 md:py-20 bg-ink text-cloud">
         <div className="container-narrow">
           <Reveal>
-            <span className="font-mono uppercase text-tag tracking-widest text-cloud/60">
+            <span className="tag text-cloud/60">
               Honest scope
             </span>
-            <h2 className="font-serif italic text-h2 mt-6">
-              What I don't do<span className="text-citrus">.</span>
+            <h2 className="font-serif text-h2 mt-6">
+              What I don't do.
             </h2>
             <p className="text-body-lg text-cloud/70 mt-4 max-w-xl">
               Saying no to the wrong work is how the right work stays good.
@@ -198,7 +198,7 @@ export default async function ServicesPage() {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mt-12">
             {dontDo.map((item, i) => (
               <Reveal key={item.title} delay={i * 0.06}>
-                <div className="border border-cloud/10 rounded-2xl p-7 h-full">
+                <div className="border border-cloud/10 rounded-xl p-7 h-full">
                   <div className="flex gap-3 items-start">
                     <X className="size-5 text-citrus shrink-0 mt-1" aria-hidden />
                     <div>
@@ -217,18 +217,18 @@ export default async function ServicesPage() {
       <section className="py-14 md:py-20">
         <div className="container-narrow">
           <Reveal>
-            <span className="font-mono uppercase text-tag tracking-widest text-ink-muted">
+            <span className="tag text-ink-muted">
               How it works
             </span>
-            <h2 className="font-serif italic text-h2 mt-6">
-              Five steps, no mystery<span className="text-citrus">.</span>
+            <h2 className="font-serif text-h2 mt-6">
+              Five steps, no mystery.
             </h2>
           </Reveal>
           <ol className="mt-12 space-y-0">
             {process.map((p, i) => (
               <Reveal key={p.step} delay={i * 0.06}>
                 <li className="grid grid-cols-[auto_1fr] gap-6 py-7 border-b border-ink/10">
-                  <span className="font-serif italic text-h3 text-ink leading-none w-10">
+                  <span className="font-serif text-h3 text-ink leading-none w-10">
                     {i + 1}
                   </span>
                   <div>

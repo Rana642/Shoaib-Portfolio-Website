@@ -63,8 +63,8 @@ export default async function ResumePage() {
           <div className="flex flex-col md:flex-row gap-10 md:items-end justify-between">
             <Reveal>
               <Tag>Resume</Tag>
-              <h1 className="font-serif italic text-hero mt-8">
-                Shoaib Nabi Noor<span className="text-citrus">.</span>
+              <h1 className="font-serif text-hero mt-8">
+                Shoaib Nabi Noor.
               </h1>
               <p className="text-body-lg text-ink-muted mt-4 max-w-xl">
                 Performance Marketing Specialist · Media Buyer — six years turning ad
@@ -92,7 +92,7 @@ export default async function ResumePage() {
               </div>
             </Reveal>
             <Reveal delay={0.15}>
-              <div className="relative size-40 md:size-48 rounded-2xl overflow-hidden shadow-xl shadow-citrus/20 shrink-0">
+              <div className="relative size-40 md:size-48 rounded-xl overflow-hidden shadow-citrus/20 shrink-0">
                 <Image
                   src="/images/shoaib.png"
                   alt="Shoaib Nabi Noor"
@@ -111,8 +111,8 @@ export default async function ResumePage() {
       <section className="py-16 md:py-20 bg-white/40">
         <div className="container-narrow">
           <Reveal>
-            <h2 className="font-serif italic text-h3">
-              Summary<span className="text-citrus">.</span>
+            <h2 className="font-serif text-h3">
+              Summary.
             </h2>
             <p className="text-body-lg text-ink-muted mt-6 max-w-3xl">{summary}</p>
           </Reveal>
@@ -125,8 +125,8 @@ export default async function ResumePage() {
           <div className="grid grid-cols-2 md:grid-cols-3 gap-x-8 gap-y-10">
             {keyMetrics.map((metric, i) => (
               <Reveal key={metric.label} delay={i * 0.05}>
-                <p className="font-serif italic text-h2 leading-none">{metric.value}</p>
-                <p className="font-mono uppercase text-tag tracking-widest text-ink-muted mt-3">
+                <p className="font-serif text-h2 leading-none">{metric.value}</p>
+                <p className="tag text-ink-muted mt-3">
                   {metric.label}
                 </p>
               </Reveal>
@@ -139,8 +139,8 @@ export default async function ResumePage() {
       <section className="py-16 md:py-20 bg-white/40">
         <div className="container-narrow">
           <Reveal>
-            <h2 className="font-serif italic text-h2">
-              Experience<span className="text-citrus">.</span>
+            <h2 className="font-serif text-h2">
+              Experience.
             </h2>
             <p className="text-body text-ink-muted mt-3 max-w-xl">
               Three onsite roles built the foundation; Ads by Shoaib is the independent
@@ -156,22 +156,22 @@ export default async function ResumePage() {
       <section className="py-16 md:py-20">
         <div className="container-narrow">
           <Reveal>
-            <h2 className="font-serif italic text-h2">
-              Core technical skills<span className="text-citrus">.</span>
+            <h2 className="font-serif text-h2">
+              Core technical skills.
             </h2>
           </Reveal>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mt-10">
             {technicalSkillGroups.map((group, i) => (
               <Reveal key={group.category} delay={(i % 2) * 0.08}>
-                <div className="h-full bg-white/50 backdrop-blur-sm border border-ink/5 rounded-2xl p-7">
-                  <h3 className="font-mono uppercase text-tag tracking-widest text-ink-muted">
+                <div className="h-full bg-white/50 backdrop-blur-sm border border-ink/5 rounded-xl p-7">
+                  <h3 className="tag text-ink-muted">
                     {group.category}
                   </h3>
                   <div className="flex flex-wrap gap-2.5 mt-5">
                     {group.items.map((item) => (
                       <span
                         key={item}
-                        className="text-small border border-ink/15 rounded-full px-3.5 py-1.5 hover:border-citrus hover:bg-citrus/10 transition-all"
+                        className="text-small border border-ink/15 rounded-full px-3.5 py-1.5 hover:border-citrus hover:bg-ink/[0.03] transition-all"
                       >
                         {item}
                       </span>
@@ -188,8 +188,8 @@ export default async function ResumePage() {
       <section className="py-16 md:py-20 bg-white/40">
         <div className="container-narrow">
           <Reveal>
-            <h2 className="font-serif italic text-h2">
-              Soft skills<span className="text-citrus">.</span>
+            <h2 className="font-serif text-h2">
+              Soft skills.
             </h2>
           </Reveal>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mt-10">
@@ -216,8 +216,8 @@ export default async function ResumePage() {
       <section className="py-16 md:py-20">
         <div className="container-narrow grid grid-cols-1 md:grid-cols-2 gap-12">
           <Reveal>
-            <h2 className="font-serif italic text-h3">
-              Languages<span className="text-citrus">.</span>
+            <h2 className="font-serif text-h3">
+              Languages.
             </h2>
             <ul className="mt-8 space-y-4">
               {languages.map((lang) => (
@@ -229,15 +229,15 @@ export default async function ResumePage() {
             </ul>
           </Reveal>
           <Reveal delay={0.1}>
-            <h2 className="font-serif italic text-h3">
-              Education<span className="text-citrus">.</span>
+            <h2 className="font-serif text-h3">
+              Education.
             </h2>
             <ul className="mt-8 space-y-5">
               {education.map((edu) => (
                 <li key={edu.degree}>
                   <p className="text-body font-medium">{edu.degree}</p>
                   <p className="text-small text-ink mt-0.5">{edu.institution}</p>
-                  <p className="font-mono uppercase text-tag tracking-widest text-ink-muted mt-1.5">
+                  <p className="tag text-ink-muted mt-1.5">
                     {edu.period}
                   </p>
                 </li>
@@ -251,17 +251,17 @@ export default async function ResumePage() {
       <section className="py-16 md:py-20 bg-white/40">
         <div className="container-narrow">
           <Reveal>
-            <h2 className="font-serif italic text-h3">
-              Certifications<span className="text-citrus">.</span>
+            <h2 className="font-serif text-h3">
+              Certifications.
             </h2>
           </Reveal>
           <div className="mt-8 space-y-6">
             {certifications.map((cert) => (
               <Reveal key={cert.title}>
-                <div className="bg-white/50 backdrop-blur-sm border border-ink/5 rounded-2xl p-7 max-w-2xl">
+                <div className="bg-white/50 backdrop-blur-sm border border-ink/5 rounded-xl p-7 max-w-2xl">
                   <p className="text-body-lg font-semibold">{cert.title}</p>
                   <p className="text-small text-ink-muted mt-2">{cert.issuer}</p>
-                  <p className="font-mono uppercase text-tag tracking-widest text-ink-muted mt-3">
+                  <p className="tag text-ink-muted mt-3">
                     {cert.detail}
                   </p>
                   <p className="text-small text-ink-subtle mt-3">{cert.note}</p>
@@ -269,7 +269,7 @@ export default async function ResumePage() {
               </Reveal>
             ))}
             <Reveal>
-              <div className="bg-white/50 backdrop-blur-sm border border-ink/5 rounded-2xl p-7 max-w-2xl flex flex-col sm:flex-row sm:items-center gap-5">
+              <div className="bg-white/50 backdrop-blur-sm border border-ink/5 rounded-xl p-7 max-w-2xl flex flex-col sm:flex-row sm:items-center gap-5">
                 <HostingerPartnerBadge width={168} />
                 <div>
                   <p className="text-body-lg font-semibold">Verified Hostinger Partner</p>
@@ -288,7 +288,7 @@ export default async function ResumePage() {
       <section className="py-16 md:py-20">
         <div className="container-narrow flex flex-col md:flex-row md:items-center justify-between gap-8">
           <Reveal>
-            <h2 className="font-mono uppercase text-tag tracking-widest text-ink-muted mb-4">
+            <h2 className="tag text-ink-muted mb-4">
               Find me elsewhere
             </h2>
             <div className="flex flex-wrap gap-3">
@@ -300,7 +300,7 @@ export default async function ResumePage() {
                     href={profile.href}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="flex items-center gap-2 text-small border border-ink/15 rounded-full pl-3 pr-4 py-2 hover:border-citrus hover:bg-citrus/10 transition-all"
+                    className="flex items-center gap-2 text-small border border-ink/15 rounded-full pl-3 pr-4 py-2 hover:border-citrus hover:bg-ink/[0.03] transition-all"
                   >
                     <Icon className="size-4" aria-hidden />
                     {profile.handle}
@@ -322,7 +322,7 @@ export default async function ResumePage() {
           <Button
             href="/documents/shoaib-nabi-noor-resume.pdf"
             download
-            className="shadow-2xl shadow-ink/20"
+            className="shadow-ink/20"
           >
             <Download className="size-4" aria-hidden />
             Download PDF resume

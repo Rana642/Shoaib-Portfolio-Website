@@ -92,8 +92,8 @@ export default function AboutPage() {
           <div className="lg:col-span-3">
             <Reveal>
               <Tag>Digital marketing expert · Multan, Pakistan</Tag>
-              <h1 className="font-serif italic text-hero mt-8">
-                The person behind the practice<span className="text-citrus">.</span>
+              <h1 className="font-serif text-hero mt-8">
+                The person behind the practice.
               </h1>
               <p className="text-body-lg text-ink-muted mt-6 max-w-xl">
                 I'm <strong className="text-ink font-semibold">Shoaib Nabi Noor</strong>, a
@@ -109,8 +109,8 @@ export default function AboutPage() {
           </div>
           <div className="lg:col-span-2">
             <div className="relative aspect-[4/5] max-w-sm mx-auto lg:max-w-none">
-              <div aria-hidden className="absolute -right-3 -bottom-3 size-2/3 rounded-3xl bg-citrus/40" />
-              <div className="relative size-full overflow-hidden rounded-3xl shadow-xl shadow-ink/15 ring-1 ring-ink/5">
+              <div aria-hidden className="absolute -right-3 -bottom-3 size-2/3 rounded-[20px] bg-citrus/40" />
+              <div className="relative size-full overflow-hidden rounded-[20px] shadow-ink/15 ring-1 ring-ink/5">
                 <Image
                   src="/images/portraits/shoaib-navy-light.webp"
                   alt="Shoaib Nabi Noor"
@@ -129,11 +129,11 @@ export default function AboutPage() {
       <section className="py-14 md:py-20 bg-white/40">
         <div className="container-narrow">
           <Reveal>
-            <span className="font-mono uppercase text-tag tracking-widest text-ink-muted">
+            <span className="tag text-ink-muted">
               The story
             </span>
-            <h2 className="font-serif italic text-h2 mt-6 max-w-2xl">
-              Why an independent practice<span className="text-citrus">?</span>
+            <h2 className="font-serif text-h2 mt-6 max-w-2xl">
+              Why an independent practice?
             </h2>
           </Reveal>
           <Reveal delay={0.1}>
@@ -167,18 +167,18 @@ export default function AboutPage() {
       <section className="py-14 md:py-20 bg-ink text-cloud">
         <div className="container-narrow">
           <Reveal>
-            <span className="font-mono uppercase text-tag tracking-widest text-cloud/60">
+            <span className="tag text-cloud/60">
               Strong opinions, held accountable
             </span>
-            <h2 className="font-serif italic text-h2 mt-6">
-              Things I'll say out loud<span className="text-citrus">.</span>
+            <h2 className="font-serif text-h2 mt-6">
+              Things I'll say out loud.
             </h2>
           </Reveal>
           <div className="mt-12 space-y-0 divide-y divide-cloud/10">
             {opinions.map((op, i) => (
               <Reveal key={i} delay={i * 0.05}>
                 <div className="py-7 grid grid-cols-1 md:grid-cols-2 gap-3 md:gap-10">
-                  <h3 className="font-serif italic text-h3">{op.take}</h3>
+                  <h3 className="font-serif text-h3">{op.take}</h3>
                   <p className="text-body text-cloud/60 self-center">{op.why}</p>
                 </div>
               </Reveal>
@@ -191,11 +191,11 @@ export default function AboutPage() {
       <section className="py-14 md:py-20">
         <div className="container-narrow">
           <Reveal>
-            <span className="font-mono uppercase text-tag tracking-widest text-ink-muted">
+            <span className="tag text-ink-muted">
               Where I've spent
             </span>
-            <h2 className="font-serif italic text-h2 mt-6">
-              Eight industries deep<span className="text-citrus">.</span>
+            <h2 className="font-serif text-h2 mt-6">
+              Eight industries deep.
             </h2>
             <p className="text-body-lg text-ink-muted mt-4 max-w-xl">
               Different markets, same discipline — learn the unit economics first, then buy
@@ -205,8 +205,8 @@ export default function AboutPage() {
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mt-12">
             {industries.map((industry, i) => (
               <Reveal key={industry} delay={i * 0.04}>
-                <div className="border border-ink/10 rounded-2xl p-6 h-full hover:border-citrus/50 hover:bg-citrus/5 transition-all duration-300">
-                  <span className="font-mono uppercase text-tag tracking-widest text-ink-muted">
+                <div className="border border-ink/10 rounded-xl p-6 h-full hover:border-citrus/50 hover:bg-ink/[0.03] transition-all duration-300">
+                  <span className="tag text-ink-muted">
                     0{i + 1}
                   </span>
                   <p className="text-body font-medium mt-3">{industry}</p>
@@ -221,18 +221,18 @@ export default function AboutPage() {
       <section className="py-14 md:py-20 bg-white/40">
         <div className="container-narrow">
           <Reveal>
-            <span className="font-mono uppercase text-tag tracking-widest text-ink-muted">
+            <span className="tag text-ink-muted">
               The practical bits
             </span>
-            <h2 className="font-serif italic text-h2 mt-6">
-              How working together actually works<span className="text-citrus">.</span>
+            <h2 className="font-serif text-h2 mt-6">
+              How working together actually works.
             </h2>
           </Reveal>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mt-12">
             {practicalBits.map((bit, i) => (
               <Reveal key={bit.label} delay={i * 0.06}>
                 <div className="border-t-2 border-citrus pt-6 h-full">
-                  <h3 className="font-mono uppercase text-tag tracking-widest text-ink-muted">
+                  <h3 className="tag text-ink-muted">
                     {bit.label}
                   </h3>
                   <p className="text-body text-ink-muted mt-3">{bit.detail}</p>

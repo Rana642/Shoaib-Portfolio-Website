@@ -40,8 +40,8 @@ export default function SolutionsPage() {
         <div className="container-wide">
           <Reveal>
             <Tag>Solutions</Tag>
-            <h1 className="font-serif italic text-hero mt-8 max-w-3xl">
-              Start with the problem<span className="text-citrus">.</span>
+            <h1 className="font-serif text-hero mt-8 max-w-3xl">
+              Start with the problem.
             </h1>
             <p className="text-body-lg text-ink-muted mt-6 max-w-xl">
               You don&apos;t need a list of services. You need the thing that&apos;s broken fixed.
@@ -54,10 +54,10 @@ export default function SolutionsPage() {
               <Reveal key={card.href} delay={i * 0.06}>
                 <Link
                   href={card.href}
-                  className="group block h-full bg-white/50 border border-ink/5 rounded-2xl p-8 transition-all duration-300 hover:shadow-xl hover:shadow-ink/5 hover:-translate-y-1 hover:border-citrus/40"
+                  className="group block h-full bg-white/50 border border-ink/5 rounded-xl p-8 transition-all duration-300 hover:shadow-[0_12px_28px_-14px_rgba(15,15,20,0.22)] hover:shadow-ink/5 hover:-translate-y-1 hover:border-citrus/40"
                 >
                   <div className="flex items-start justify-between gap-4">
-                    <span className="font-mono uppercase text-tag tracking-widest text-ink-muted">
+                    <span className="tag text-ink-muted">
                       {card.tag}
                     </span>
                     <ArrowUpRight className="size-5 text-ink-subtle group-hover:text-ink" aria-hidden />

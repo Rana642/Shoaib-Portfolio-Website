@@ -77,12 +77,12 @@ export default async function HotelMarketingPage() {
         <div className="container-narrow">
           <Reveal>
             <Tag>Hotel digital marketing</Tag>
-            <h1 className="font-serif italic text-hero mt-8">
+            <h1 className="font-serif text-hero mt-8">
               More direct bookings.{" "}
-              <span className="relative whitespace-nowrap">
+              <span className="relative sm:whitespace-nowrap">
                 Less OTA commission
               </span>
-              <span className="text-cobalt">.</span>
+              .
             </h1>
             <p className="text-body-lg text-ink-muted mt-6 max-w-xl">
               I run hotel digital marketing for independent hotels: ads, WhatsApp booking
@@ -108,10 +108,10 @@ export default async function HotelMarketingPage() {
       <section className="py-14 md:py-20 border-t border-ink/10">
         <div className="container-narrow">
           <Reveal>
-            <span className="font-mono uppercase text-tag tracking-widest text-ink-muted">
+            <span className="tag text-ink-muted">
               Sound familiar?
             </span>
-            <h2 className="font-serif italic text-h2 mt-6 max-w-2xl">
+            <h2 className="font-serif text-h2 mt-6 max-w-2xl">
               Full rooms shouldn&apos;t depend on someone else&apos;s website.
             </h2>
           </Reveal>
@@ -119,7 +119,7 @@ export default async function HotelMarketingPage() {
             {problems.map((problem, i) => (
               <Reveal key={problem} delay={i * 0.06}>
                 <li className="flex gap-5 items-start border-b border-ink/10 pb-6">
-                  <span className="font-serif italic text-h3 text-ink-subtle leading-none select-none">
+                  <span className="font-serif text-h3 text-ink-subtle leading-none select-none">
                     0{i + 1}
                   </span>
                   <p className="text-body-lg">{problem}</p>
@@ -131,14 +131,14 @@ export default async function HotelMarketingPage() {
       </section>
 
       {/* Hold: proof */}
-      <section id="hotel-results" className="py-14 md:py-20 bg-citrus/10 border-y border-citrus/20 scroll-mt-24">
+      <section id="hotel-results" className="py-14 md:py-20 bg-ink/[0.03] border-y border-ink/10 scroll-mt-24">
         <div className="container-wide">
           <Reveal>
-            <span className="font-mono uppercase text-tag tracking-widest text-ink-muted">
+            <span className="tag text-ink-muted">
               Proof
             </span>
-            <h2 className="font-serif italic text-h2 mt-6">
-              Hotels I&apos;ve worked with<span className="text-citrus">.</span>
+            <h2 className="font-serif text-h2 mt-6">
+              Hotels I&apos;ve worked with.
             </h2>
           </Reveal>
 
@@ -147,10 +147,10 @@ export default async function HotelMarketingPage() {
               <Reveal key={cs.slug} delay={i * 0.08}>
                 <Link
                   href={`/case-studies/${cs.slug}`}
-                  className="group block h-full bg-white/60 border border-ink/5 rounded-2xl p-8 transition-all duration-300 hover:shadow-xl hover:shadow-ink/5 hover:-translate-y-1 hover:border-citrus/40"
+                  className="group block h-full bg-white/60 border border-ink/5 rounded-xl p-8 transition-all duration-300 hover:shadow-[0_12px_28px_-14px_rgba(15,15,20,0.22)] hover:shadow-ink/5 hover:-translate-y-1 hover:border-citrus/40"
                 >
                   <div className="flex items-start justify-between">
-                    <span className="font-mono uppercase text-tag tracking-widest text-ink-muted">
+                    <span className="tag text-ink-muted">
                       {cs.industry}
                     </span>
                     <ArrowUpRight className="size-5 text-ink-subtle group-hover:text-ink" aria-hidden />
@@ -174,17 +174,17 @@ export default async function HotelMarketingPage() {
       <section className="py-14 md:py-20">
         <div className="container-wide">
           <Reveal>
-            <span className="font-mono uppercase text-tag tracking-widest text-ink-muted">
+            <span className="tag text-ink-muted">
               How I fix it
             </span>
-            <h2 className="font-serif italic text-h2 mt-6 max-w-2xl">
-              Everything a hotel needs to sell rooms directly<span className="text-citrus">.</span>
+            <h2 className="font-serif text-h2 mt-6 max-w-2xl">
+              Everything a hotel needs to sell rooms directly.
             </h2>
           </Reveal>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mt-12">
             {fixes.map((fix, i) => (
               <Reveal key={fix.title} delay={i * 0.08}>
-                <div className="h-full bg-white/50 border border-ink/5 rounded-2xl p-8">
+                <div className="h-full bg-white/50 border border-ink/5 rounded-xl p-8">
                   <fix.icon className="size-8 text-cobalt" aria-hidden />
                   <h3 className="font-sans font-semibold text-xl md:text-2xl leading-snug tracking-tight mt-6">{fix.title}</h3>
                   <p className="text-body text-ink-muted mt-3">{fix.description}</p>

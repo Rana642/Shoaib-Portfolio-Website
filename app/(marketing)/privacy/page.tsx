@@ -202,8 +202,8 @@ export default function PrivacyPage() {
         <div className="container-narrow">
           <Reveal>
             <Tag>Legal</Tag>
-            <h1 className="font-serif italic text-hero mt-8">
-              Privacy Policy<span className="text-citrus">.</span>
+            <h1 className="font-serif text-hero mt-8">
+              Privacy Policy.
             </h1>
             <p className="text-small text-ink-subtle mt-4">Last updated: October 28, 2026</p>
             <p className="text-body text-ink-muted mt-6 max-w-2xl">
@@ -216,8 +216,8 @@ export default function PrivacyPage() {
           </Reveal>
 
           <Reveal className="mt-10 max-w-3xl">
-            <div className="border border-ink/10 rounded-2xl p-6 bg-white/50">
-              <p className="font-mono uppercase text-tag tracking-widest text-ink-muted mb-4">
+            <div className="border border-ink/10 rounded-xl p-6 bg-white/50">
+              <p className="tag text-ink-muted mb-4">
                 On this page
               </p>
               <nav className="grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-2">
@@ -237,7 +237,7 @@ export default function PrivacyPage() {
           <div className="mt-14 max-w-3xl space-y-12">
             {sections.map((section) => (
               <Reveal key={section.id} id={section.id} className="scroll-mt-24">
-                <h2 className="font-serif italic text-h3 mb-4">{section.title}</h2>
+                <h2 className="font-serif text-h3 mb-4">{section.title}</h2>
 
                 {section.intro && (
                   <p className="text-body text-ink-muted mb-4">{section.intro}</p>
@@ -257,7 +257,7 @@ export default function PrivacyPage() {
                   <div className="space-y-6">
                     {section.subsections.map((sub) => (
                       <div key={sub.heading}>
-                        <p className="font-mono uppercase text-tag tracking-widest text-ink-muted mb-2">
+                        <p className="tag text-ink-muted mb-2">
                           {sub.heading}
                         </p>
                         <div className="space-y-3">
@@ -280,7 +280,7 @@ export default function PrivacyPage() {
                           {section.table.headers.map((h) => (
                             <th
                               key={h}
-                              className="font-mono uppercase text-tag tracking-widest text-ink-muted px-4 py-3 border-b border-ink/10"
+                              className="tag text-ink-muted px-4 py-3 border-b border-ink/10"
                             >
                               {h}
                             </th>

@@ -24,7 +24,7 @@ export default function PainPoints() {
       <div className="container-wide grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-16 items-center">
       <div className="lg:col-span-7">
         <Reveal>
-          <span className="font-mono uppercase text-tag tracking-widest text-ink-muted">
+          <span className="tag text-ink-muted">
             Sound familiar?
           </span>
         </Reveal>
@@ -32,13 +32,13 @@ export default function PainPoints() {
           as="h2"
           split="words"
           text="Spending on ads but not seeing sales?"
-          className="font-serif italic text-h2 mt-6 max-w-2xl"
+          className="font-serif text-h2 mt-6 max-w-2xl"
         />
         <ul className="mt-14 space-y-8">
           {pains.map((pain, i) => (
             <Reveal key={i} delay={i * 0.08}>
               <li className="flex flex-wrap gap-x-5 gap-y-2 items-start border-b border-ink/10 pb-8">
-                <span className="font-serif italic text-h3 text-ink-subtle leading-none select-none">
+                <span className="font-serif text-h3 text-ink-subtle leading-none select-none">
                   0{i + 1}
                 </span>
                 <p className="text-body-lg text-ink flex-1 min-w-[14rem]">{pain.text}</p>

@@ -18,20 +18,20 @@ export default function Process() {
     <section className="py-16 md:py-24">
       <div className="container-wide">
         <Reveal>
-          <span className="font-mono uppercase text-tag tracking-widest text-ink-muted">
+          <span className="tag text-ink-muted">
             How we start
           </span>
-          <h2 className="font-serif italic text-h2 mt-6 max-w-2xl">
-            Three steps to your first fix<span className="text-citrus">.</span>
+          <h2 className="font-serif text-h2 mt-6 max-w-2xl">
+            Three steps to your first fix.
           </h2>
         </Reveal>
 
         <ol className="mt-12 grid grid-cols-1 md:grid-cols-3 gap-6 md:gap-8">
           {steps.map((step, i) => (
             <Reveal key={step.title} delay={i * 0.08}>
-              <li className="relative h-full flex gap-5 md:block rounded-2xl border border-ink/8 bg-white/60 backdrop-blur-sm p-6 md:p-8 shadow-sm shadow-ink/5">
+              <li className="relative h-full flex gap-5 md:block rounded-xl border border-ink/8 bg-white/60 backdrop-blur-sm p-6 md:p-8 shadow-sm shadow-ink/5">
                 <span
-                  className={`${badgeColors[i]} shrink-0 grid place-items-center size-12 rounded-full font-serif italic text-2xl text-ink shadow-md shadow-ink/15 select-none`}
+                  className={`${badgeColors[i]} shrink-0 grid place-items-center size-12 rounded-full font-serif text-2xl text-ink shadow-md shadow-ink/15 select-none`}
                 >
                   {i + 1}
                 </span>

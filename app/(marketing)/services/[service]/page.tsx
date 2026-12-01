@@ -66,9 +66,9 @@ export default async function ServiceDetailPage({
             <div>
               <Tag>{seo?.eyebrow ?? "Service"}</Tag>
             </div>
-            <h1 className="font-serif italic text-hero mt-5">
+            <h1 className="font-serif text-hero mt-5">
               {seo?.h1 ?? service.title}
-              <span className="text-citrus">.</span>
+              .
             </h1>
             <p className="text-body-lg font-medium mt-5">
               <span className="font-semibold underline decoration-citrus decoration-2 underline-offset-4">
@@ -97,8 +97,8 @@ export default async function ServiceDetailPage({
       <section className="py-14 md:py-20 bg-white/40">
         <div className="container-narrow grid grid-cols-1 md:grid-cols-2 gap-10">
           <Reveal>
-            <div className="bg-white/50 backdrop-blur-sm border border-ink/5 rounded-2xl p-8 h-full">
-              <h2 className="font-mono uppercase text-tag tracking-widest text-ink-muted">
+            <div className="bg-white/50 backdrop-blur-sm border border-ink/5 rounded-xl p-8 h-full">
+              <h2 className="tag text-ink-muted">
                 What you get
               </h2>
               <ul className="mt-6 space-y-4">
@@ -112,8 +112,8 @@ export default async function ServiceDetailPage({
             </div>
           </Reveal>
           <Reveal delay={0.1}>
-            <div className="bg-white/50 backdrop-blur-sm border border-ink/5 rounded-2xl p-8 h-full">
-              <h2 className="font-mono uppercase text-tag tracking-widest text-ink-muted">
+            <div className="bg-white/50 backdrop-blur-sm border border-ink/5 rounded-xl p-8 h-full">
+              <h2 className="tag text-ink-muted">
                 Best for
               </h2>
               <ul className="mt-6 space-y-4">

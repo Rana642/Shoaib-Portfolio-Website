@@ -96,7 +96,7 @@ export default function Nav() {
                 >
                   <Link
                     href={link.href}
-                    className="block font-serif italic text-h3 py-3 border-b border-ink/5"
+                    className="block font-serif text-h3 py-3 border-b border-ink/5"
                   >
                     {link.label}
                   </Link>

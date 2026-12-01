@@ -15,13 +15,13 @@ export default function FAQ({ faqs }: { faqs: Faq[] }) {
     <section className="py-16 md:py-24">
       <div className="container-wide grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-16">
         <Reveal className="lg:col-span-4 lg:sticky lg:top-28 self-start">
-          <span className="font-mono uppercase text-tag tracking-widest text-ink-muted">
+          <span className="tag text-ink-muted">
             Questions
           </span>
-          <h2 className="font-serif italic text-h2 mt-6">
-            Asked before, answered honestly<span className="text-citrus">.</span>
+          <h2 className="font-serif text-h2 mt-6">
+            Asked before, answered honestly.
           </h2>
-          <div className="relative hidden lg:block aspect-[4/5] max-w-[15rem] mt-10 overflow-hidden rounded-2xl shadow-lg shadow-ink/10 ring-1 ring-ink/5">
+          <div className="relative hidden lg:block aspect-[4/5] max-w-[15rem] mt-10 overflow-hidden rounded-xl shadow-ink/10 ring-1 ring-ink/5">
             <Image src="/images/portraits/shoaib-black-office.webp" alt="Shoaib Nabi Noor" fill sizes="240px" className="object-cover object-top" />
           </div>
         </Reveal>

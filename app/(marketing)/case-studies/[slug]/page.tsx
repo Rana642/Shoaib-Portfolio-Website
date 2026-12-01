@@ -33,7 +33,7 @@ export async function generateMetadata({
 const portableTextComponents: PortableTextComponents = {
   block: {
     normal: ({ children }) => <p className="text-body-lg text-ink-muted mt-4">{children}</p>,
-    h2: ({ children }) => <h2 className="font-serif italic text-h3 mt-12 mb-4">{children}</h2>,
+    h2: ({ children }) => <h2 className="font-serif text-h3 mt-12 mb-4">{children}</h2>,
     blockquote: ({ children }) => (
       <blockquote className="border-l-2 border-citrus bg-citrus/10 rounded-r-xl px-6 py-4 mt-6 text-small text-ink-muted">
         {children}
@@ -81,16 +81,16 @@ export default async function CaseStudyPage({
               All case studies
             </Link>
             <Tag>{cs.industry}</Tag>
-            <h1 className="font-serif italic text-h2 mt-8 max-w-3xl">{cs.title}</h1>
+            <h1 className="font-serif text-h2 mt-8 max-w-3xl">{cs.title}</h1>
             <div className="flex flex-wrap gap-x-12 gap-y-4 mt-8 pt-8 border-t border-ink/10">
               <div>
-                <p className="font-mono uppercase text-tag tracking-widest text-ink-muted">
+                <p className="tag text-ink-muted">
                   Client
                 </p>
                 <p className="text-body font-medium mt-2">{cs.client}</p>
               </div>
               <div>
-                <p className="font-mono uppercase text-tag tracking-widest text-ink-muted">
+                <p className="tag text-ink-muted">
                   Outcome
                 </p>
                 <p className="text-body font-medium mt-2">

@@ -12,15 +12,15 @@ export default async function CaseStudiesPreview() {
   const caseStudies = (await getAllCaseStudies()).slice(0, 3);
 
   return (
-    <section className="py-16 md:py-24 bg-citrus/10 border-y border-citrus/20">
+    <section className="py-16 md:py-24 bg-ink/[0.03] border-y border-ink/10">
       <div className="container-wide">
         <Reveal className="flex flex-wrap items-end justify-between gap-6">
           <div>
-            <span className="font-mono uppercase text-tag tracking-widest text-ink-muted">
+            <span className="tag text-ink-muted">
               Proof
             </span>
-            <h2 className="font-serif italic text-h2 mt-6">
-              Results I'd put my name on<span className="text-citrus">.</span>
+            <h2 className="font-serif text-h2 mt-6">
+              Results I'd put my name on.
             </h2>
           </div>
           <Button href="/case-studies" variant="ghost" withArrow>
@@ -33,10 +33,10 @@ export default async function CaseStudiesPreview() {
             <Reveal key={cs.slug} delay={i * 0.08}>
               <Link
                 href={`/case-studies/${cs.slug}`}
-                className="group block h-full bg-white/50 backdrop-blur-sm border border-ink/5 rounded-2xl p-8 transition-all duration-300 hover:shadow-xl hover:shadow-ink/5 hover:-translate-y-1 hover:border-citrus/40"
+                className="group block h-full bg-white/50 backdrop-blur-sm border border-ink/5 rounded-xl p-8 transition-all duration-300 hover:shadow-[0_12px_28px_-14px_rgba(15,15,20,0.22)] hover:shadow-ink/5 hover:-translate-y-1 hover:border-citrus/40"
               >
                 <div className="flex items-start justify-between">
-                  <span className="font-mono uppercase text-tag tracking-widest text-ink-muted">
+                  <span className="tag text-ink-muted">
                     {cs.industry}
                   </span>
                   <ArrowUpRight
