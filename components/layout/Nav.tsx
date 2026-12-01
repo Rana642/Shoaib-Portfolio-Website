@@ -37,7 +37,7 @@ export default function Nav() {
   }, [open]);
 
   return (
-    <header className="fixed top-0 inset-x-0 z-50 bg-cloud/80 backdrop-blur-md border-b border-ink/5">
+    <header className="fixed top-0 inset-x-0 z-50 bg-cloud border-b border-ink/10">
       <nav className="container-wide flex items-center justify-between h-16 md:h-20">
         <Link href="/" aria-label="Ads by Shoaib home">
           <Image src="/brand/logo-horizontal.svg" alt="Ads by Shoaib" width={168} height={55} priority className="h-9 md:h-10 w-auto" />
@@ -50,8 +50,8 @@ export default function Nav() {
               <Link
                 href={link.href}
                 className={cn(
-                  "text-small font-medium text-ink-muted hover:text-ink transition-colors relative py-1",
-                  "after:absolute after:left-0 after:-bottom-0.5 after:h-0.5 after:bg-citrus after:transition-all after:duration-300",
+                  "text-[15px] font-medium text-ink-muted hover:text-ink transition-colors relative py-1",
+                  "after:absolute after:left-0 after:-bottom-0.5 after:h-0.5 after:bg-cobalt after:transition-all after:duration-300",
                   pathname.startsWith(link.href) ? "text-ink after:w-full" : "after:w-0 hover:after:w-full"
                 )}
               >

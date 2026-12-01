@@ -1,19 +1,22 @@
 import type { Metadata } from "next";
 import PageWrapper from "@/components/layout/PageWrapper";
-import Hero from "@/components/sections/Hero";
-import PainPoints from "@/components/sections/PainPoints";
-import ServicesOverview from "@/components/sections/ServicesOverview";
-import AboutMini from "@/components/sections/AboutMini";
-import CaseStudiesPreview from "@/components/sections/CaseStudiesPreview";
-import FAQ from "@/components/sections/FAQ";
-import FinalCTA from "@/components/sections/FinalCTA";
-import TrustSignals from "@/components/sections/TrustSignals";
-import Process from "@/components/sections/Process";
+import {
+  HeroV2,
+  TrustStripV2,
+  LeaksV2,
+  ResultsV2,
+  ServicesV2,
+  ProcessV2,
+  AboutV2,
+  FaqV2,
+  FinalCtaV2,
+} from "@/components/home/HomeV2";
 import JsonLd from "@/components/shared/JsonLd";
 import { pageMetadata } from "@/lib/seo";
 import { faqPageSchema } from "@/lib/schema";
 import { getFaqs } from "@/lib/faq";
 import { getServices } from "@/lib/services";
+import { getAllCaseStudies } from "@/lib/case-studies";
 
 export const metadata: Metadata = pageMetadata({
   title: "Performance Marketing Consultant for Meta & Google Ads | Shoaib Nabi Noor",
@@ -24,20 +27,20 @@ export const metadata: Metadata = pageMetadata({
 });
 
 export default async function Home() {
-  const [faqs, services] = await Promise.all([getFaqs(), getServices()]);
+  const [faqs, services, caseStudies] = await Promise.all([getFaqs(), getServices(), getAllCaseStudies()]);
 
   return (
     <PageWrapper>
       <JsonLd data={faqPageSchema(faqs.map((f) => ({ question: f.q, answer: f.a })))} />
-      <Hero />
-      <TrustSignals />
-      <PainPoints />
-      <CaseStudiesPreview />
-      <ServicesOverview services={services} />
-      <Process />
-      <AboutMini />
-      <FAQ faqs={faqs} />
-      <FinalCTA />
+      <HeroV2 />
+      <TrustStripV2 />
+      <LeaksV2 />
+      <ResultsV2 caseStudies={caseStudies.slice(0, 3)} />
+      <ServicesV2 services={services} />
+      <ProcessV2 />
+      <AboutV2 />
+      <FaqV2 faqs={faqs} />
+      <FinalCtaV2 />
     </PageWrapper>
   );
 }

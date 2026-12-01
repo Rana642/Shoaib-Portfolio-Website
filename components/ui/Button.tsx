@@ -16,17 +16,17 @@ type ButtonProps = {
   children: React.ReactNode;
 } & React.ButtonHTMLAttributes<HTMLButtonElement>;
 
+// Design system v2 (2026-12-01): 6px radius, 44px+ tall, semibold 15px.
 const base =
-  "group inline-flex items-center justify-center gap-2 rounded-lg px-6 py-3.5 text-sm font-medium transition-all duration-300 cursor-pointer";
+  "group inline-flex items-center justify-center gap-2 rounded-[6px] min-h-11 px-6 py-3 text-[15px] font-semibold transition-all duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-cobalt/45";
 
 const variants = {
-  // Highest-contrast element on the page — the one action that pops
-  primary: "bg-ink text-cloud hover:-translate-y-0.5 hover:shadow-xl hover:shadow-ink/15",
-  // Citrus-forward on hover; text stays ink for contrast
-  secondary:
-    "bg-transparent text-ink border border-ink/20 hover:border-citrus hover:bg-citrus hover:-translate-y-0.5",
+  // The one citrus element on a screen: citrus fill, ink text (12:1)
+  primary: "bg-citrus text-ink hover:-translate-y-px hover:shadow-[0_12px_28px_-14px_rgba(15,15,20,0.35)]",
+  // The alternative: ink outline
+  secondary: "bg-transparent text-ink border-[1.5px] border-ink hover:bg-ink hover:text-cloud",
   ghost:
-    "px-0 py-0 rounded-none text-ink underline-offset-4 decoration-citrus decoration-2 hover:underline",
+    "min-h-0 px-0 py-0 rounded-none text-ink underline underline-offset-[5px] decoration-cobalt decoration-2",
 };
 
 export default function Button({
@@ -44,7 +44,8 @@ export default function Button({
   const content = (
     <>
       {children}
-      {withArrow && (
+      {/* v2 buttons carry no arrow on the primary (the label says what happens) */}
+      {withArrow && variant !== "primary" && (
         <ArrowRight
           className="size-4 transition-transform duration-300 group-hover:translate-x-1"
           aria-hidden

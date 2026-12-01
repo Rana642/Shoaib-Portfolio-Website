@@ -57,7 +57,7 @@
 @layer base {
   .font-serif {
     font-weight: 700;
-    letter-spacing: -0.02em;
+    letter-spacing: -0.03em;
   }
   .font-mono {
     font-weight: 600;
@@ -101,6 +101,11 @@
 }
 
 @layer utilities {
+  /* v2 type: Bricolage Grotesque has no italic, so the old "font-serif italic"
+     headings stay upright instead of getting a faked slant. */
+  .font-serif.italic {
+    font-style: normal;
+  }
   .container-narrow {
     @apply max-w-5xl 2xl:max-w-6xl mx-auto px-6 md:px-12;
   }
@@ -263,4 +268,10 @@
 /* Display text is upright now: the old italic serif look is retired (unlayered so it beats the italic utility). */
 .font-serif.italic {
   font-style: normal;
+}
+
+/* Homepage v2: the hero scoreboard bars rise once on load (the page's one moment). */
+@keyframes bar-rise {
+  from { transform: scaleY(0); }
+  to { transform: scaleY(1); }
 }
