@@ -37,7 +37,7 @@
   "vars": {
     // Where the dashboard, API and portal run. Hostinger now; admin.adsbyshoaib.com
     // once its DNS points there; Vercel later. Change only this line to move it.
-    "ADMIN_ORIGIN": "https://hybrid-whitesmoke-llama-13.hostingersite.com"
+    "ADMIN_ORIGIN": "https://admin.adsbyshoaib.com"
   },
   "observability": { "enabled": true }
 }
