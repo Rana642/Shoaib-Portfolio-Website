@@ -1,3 +1,4 @@
+import { publicOrigin } from "@/lib/public-origin";
 import { NextResponse } from "next/server";
 import { getAdminUser } from "@/lib/dashboard/auth";
 import { getVaultCredential } from "@/lib/marketing-vault";
@@ -27,7 +28,7 @@ export async function GET(request: Request) {
   const errorParam = url.searchParams.get("error");
   if (errorParam) {
     const back = projectId ? `/dashboard/ads?project=${projectId}&` : "/dashboard/ads?";
-    return NextResponse.redirect(new URL(`${back}error=${encodeURIComponent(url.searchParams.get("error_description") || "Facebook connection was cancelled.")}`, url.origin));
+    return NextResponse.redirect(new URL(`${back}error=${encodeURIComponent(url.searchParams.get("error_description") || "Facebook connection was cancelled.")}`, publicOrigin(request)));
   }
   if (!code || !projectId) {
     return NextResponse.json({ error: "Missing code or state in the callback URL." }, { status: 400 });
@@ -40,7 +41,7 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: error instanceof Error ? error.message : "Couldn't load the meta_marketing app credentials." }, { status: 500 });
   }
 
-  const redirectUri = `${url.origin}/api/ads/facebook-login/callback`;
+  const redirectUri = `${publicOrigin(request)}/api/ads/facebook-login/callback`;
 
   async function graphGet<T>(path: string, params: Record<string, string>): Promise<T> {
     const u = new URL(`${GRAPH_BASE}${path}`);
@@ -70,9 +71,9 @@ export async function GET(request: Request) {
 
     const found = await discoverWithToken(userToken);
     await saveConnection(projectId, userToken, expiresIn ?? null, found);
-    return NextResponse.redirect(new URL(`/dashboard/ads?project=${projectId}&connected=1`, url.origin));
+    return NextResponse.redirect(new URL(`/dashboard/ads?project=${projectId}&connected=1`, publicOrigin(request)));
   } catch (error) {
     const msg = error instanceof Error ? error.message : "Connect failed.";
-    return NextResponse.redirect(new URL(`/dashboard/ads?project=${projectId}&error=${encodeURIComponent(msg)}`, url.origin));
+    return NextResponse.redirect(new URL(`/dashboard/ads?project=${projectId}&error=${encodeURIComponent(msg)}`, publicOrigin(request)));
   }
 }

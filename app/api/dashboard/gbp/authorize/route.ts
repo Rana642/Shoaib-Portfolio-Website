@@ -1,3 +1,4 @@
+import { publicOrigin } from "@/lib/public-origin";
 import { NextResponse } from "next/server";
 import { getAdminUser } from "@/lib/dashboard/auth";
 import { authorizeUrl } from "@/lib/gbp";
@@ -14,9 +15,9 @@ export async function GET(request: Request) {
   if (!projectId) return NextResponse.json({ error: "Missing project_id." }, { status: 400 });
 
   try {
-    return NextResponse.redirect(await authorizeUrl(url.origin, projectId));
+    return NextResponse.redirect(await authorizeUrl(publicOrigin(request), projectId));
   } catch (error) {
     const msg = error instanceof Error ? error.message : "Couldn't start the Google sign-in.";
-    return NextResponse.redirect(new URL(`/dashboard/gbp?project=${projectId}&error=${encodeURIComponent(msg)}`, url.origin));
+    return NextResponse.redirect(new URL(`/dashboard/gbp?project=${projectId}&error=${encodeURIComponent(msg)}`, publicOrigin(request)));
   }
 }

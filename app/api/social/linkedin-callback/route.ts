@@ -1,3 +1,4 @@
+import { publicOrigin } from "@/lib/public-origin";
 import { NextResponse, type NextRequest } from "next/server";
 import { getAdminUser } from "@/lib/dashboard/auth";
 import { exchangeLinkedInCompanyCode } from "@/lib/social-linkedin";
@@ -17,7 +18,7 @@ export async function GET(request: NextRequest) {
 
   const url = new URL(request.url);
   const back = (q: string) => {
-    const res = NextResponse.redirect(new URL(`/dashboard/social?${q}`, url.origin));
+    const res = NextResponse.redirect(new URL(`/dashboard/social?${q}`, publicOrigin(request)));
     res.cookies.delete(STATE_COOKIE);
     return res;
   };
@@ -30,7 +31,7 @@ export async function GET(request: NextRequest) {
   if (!code) return fail("LinkedIn didn't send back a sign-in code. Please try again.");
 
   try {
-    const { accessToken, expiresIn } = await exchangeLinkedInCompanyCode(code, url.origin);
+    const { accessToken, expiresIn } = await exchangeLinkedInCompanyCode(code, publicOrigin(request));
     await connectLinkedInAccount(accessToken, expiresIn);
   } catch (error) {
     return fail(error instanceof Error ? error.message : "Connect failed.");

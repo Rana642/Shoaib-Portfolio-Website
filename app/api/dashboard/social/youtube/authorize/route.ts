@@ -1,3 +1,4 @@
+import { publicOrigin } from "@/lib/public-origin";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getAdminUser } from "@/lib/dashboard/auth";
@@ -14,7 +15,7 @@ export async function GET(request: Request) {
   if (!z.string().uuid().safeParse(projectId).success) return NextResponse.json({ error: "Missing project_id." }, { status: 400 });
 
   try {
-    return NextResponse.redirect(await youtubeAuthorizeUrl(url.origin, projectId));
+    return NextResponse.redirect(await youtubeAuthorizeUrl(publicOrigin(request), projectId));
   } catch (error) {
     return NextResponse.json({ error: error instanceof Error ? error.message : "Couldn't start the YouTube connect." }, { status: 500 });
   }

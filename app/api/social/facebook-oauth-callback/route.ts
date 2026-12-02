@@ -1,3 +1,4 @@
+import { publicOrigin } from "@/lib/public-origin";
 import { NextResponse } from "next/server";
 import { getAdminUser } from "@/lib/dashboard/auth";
 import { GRAPH_BASE } from "@/lib/social-fb";
@@ -23,7 +24,7 @@ export async function GET(request: Request) {
 
   const url = new URL(request.url);
   const slot = url.searchParams.get("state") === "slot2" ? 2 : 1;
-  const fail = (message: string) => NextResponse.redirect(new URL(`/dashboard/social?fb_error=${encodeURIComponent(message.slice(0, 300))}`, url.origin));
+  const fail = (message: string) => NextResponse.redirect(new URL(`/dashboard/social?fb_error=${encodeURIComponent(message.slice(0, 300))}`, publicOrigin(request)));
   const code = url.searchParams.get("code");
   const errorParam = url.searchParams.get("error");
   if (errorParam) return fail(url.searchParams.get("error_description") || errorParam);
@@ -39,7 +40,7 @@ export async function GET(request: Request) {
     const tokenUrl = new URL(`${GRAPH_BASE}/oauth/access_token`);
     tokenUrl.searchParams.set("client_id", appId);
     tokenUrl.searchParams.set("client_secret", appSecret);
-    tokenUrl.searchParams.set("redirect_uri", `${url.origin}/api/social/facebook-oauth-callback`);
+    tokenUrl.searchParams.set("redirect_uri", `${publicOrigin(request)}/api/social/facebook-oauth-callback`);
     tokenUrl.searchParams.set("code", code);
     const res = await fetch(tokenUrl.toString());
     const body = (await res.json()) as { access_token?: string; error?: { message?: string } };
@@ -56,5 +57,5 @@ export async function GET(request: Request) {
     return fail(error instanceof Error ? error.message : "Connect failed.");
   }
 
-  return NextResponse.redirect(new URL("/dashboard/social?fb=connected", url.origin));
+  return NextResponse.redirect(new URL("/dashboard/social?fb=connected", publicOrigin(request)));
 }

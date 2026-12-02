@@ -1,3 +1,4 @@
+import { publicOrigin } from "@/lib/public-origin";
 import { NextResponse } from "next/server";
 import { getAdminUser } from "@/lib/dashboard/auth";
 import { linkedinPersonalAuthorizeUrl } from "@/lib/social-linkedin-personal";
@@ -13,7 +14,7 @@ export async function GET(request: Request) {
   if (!projectId) return NextResponse.json({ error: "Missing project_id." }, { status: 400 });
 
   try {
-    return NextResponse.redirect(await linkedinPersonalAuthorizeUrl(url.origin, projectId));
+    return NextResponse.redirect(await linkedinPersonalAuthorizeUrl(publicOrigin(request), projectId));
   } catch (error) {
     return NextResponse.json({ error: error instanceof Error ? error.message : "Couldn't start the LinkedIn sign-in." }, { status: 500 });
   }

@@ -1,3 +1,4 @@
+import { publicOrigin } from "@/lib/public-origin";
 import { NextResponse } from "next/server";
 import { getAdminUser } from "@/lib/dashboard/auth";
 import { getInstagramLoginCredentials, instagramAuthorizeUrl } from "@/lib/social-instagram-login";
@@ -16,7 +17,7 @@ export async function GET(request: Request) {
 
   try {
     const { app_id } = await getInstagramLoginCredentials();
-    return NextResponse.redirect(instagramAuthorizeUrl(app_id, `${url.origin}/api/social/instagram-oauth-callback`, projectId));
+    return NextResponse.redirect(instagramAuthorizeUrl(app_id, `${publicOrigin(request)}/api/social/instagram-oauth-callback`, projectId));
   } catch (error) {
     return NextResponse.json({ error: error instanceof Error ? error.message : "Couldn't start the Instagram login." }, { status: 500 });
   }

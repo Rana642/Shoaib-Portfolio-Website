@@ -1,3 +1,4 @@
+import { publicOrigin } from "@/lib/public-origin";
 import { NextResponse } from "next/server";
 import { getAdminUser } from "@/lib/dashboard/auth";
 import { exchangeInstagramCode, instagramMe } from "@/lib/social-instagram-login";
@@ -14,7 +15,7 @@ import { releaseHeldPosts } from "@/lib/social-connection-hold";
 export async function GET(request: Request) {
   const url = new URL(request.url);
   const back = (params: Record<string, string>) => {
-    const to = new URL("/dashboard/social", url.origin);
+    const to = new URL("/dashboard/social", publicOrigin(request));
     for (const [k, v] of Object.entries(params)) to.searchParams.set(k, v);
     return NextResponse.redirect(to);
   };
@@ -30,7 +31,7 @@ export async function GET(request: Request) {
 
   try {
     // Instagram appends "#_" to the code in some responses.
-    const tokens = await exchangeInstagramCode(code.replace(/#_$/, ""), `${url.origin}/api/social/instagram-oauth-callback`);
+    const tokens = await exchangeInstagramCode(code.replace(/#_$/, ""), `${publicOrigin(request)}/api/social/instagram-oauth-callback`);
     const me = await instagramMe(tokens.access_token);
     if (me.account_type && !/business|creator|media_creator/i.test(me.account_type)) {
       return back({ instagram_error: `@${me.username} is a personal account — switch it to a Business or Creator account in Instagram, then connect again.` });

@@ -1,3 +1,4 @@
+import { publicOrigin } from "@/lib/public-origin";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getAdminUser } from "@/lib/dashboard/auth";
@@ -19,13 +20,13 @@ export async function GET(request: Request) {
   const { data: project } = await db.from("client_projects").select("id").eq("id", projectId).maybeSingle();
   if (!project) return NextResponse.json({ error: "Unknown project." }, { status: 400 });
 
-  const back = (q: string) => NextResponse.redirect(new URL(`/dashboard/social?project=${projectId}&${q}`, url.origin));
+  const back = (q: string) => NextResponse.redirect(new URL(`/dashboard/social?project=${projectId}&${q}`, publicOrigin(request)));
   if (url.searchParams.get("error")) return back(`li_error=${encodeURIComponent(url.searchParams.get("error_description") || "LinkedIn connection was cancelled.")}`);
   const code = url.searchParams.get("code");
   if (!code) return back(`li_error=${encodeURIComponent("LinkedIn didn't send a sign-in code.")}`);
 
   try {
-    await saveLinkedInPersonalAccount(projectId, await exchangeLinkedInPersonalCode(code, url.origin));
+    await saveLinkedInPersonalAccount(projectId, await exchangeLinkedInPersonalCode(code, publicOrigin(request)));
     return back("li=connected");
   } catch (error) {
     return back(`li_error=${encodeURIComponent(error instanceof Error ? error.message : "Connect failed.")}`);

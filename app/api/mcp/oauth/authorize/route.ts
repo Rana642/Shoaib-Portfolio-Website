@@ -1,3 +1,4 @@
+import { publicOrigin } from "@/lib/public-origin";
 import { NextResponse } from "next/server";
 import { getAdminUser } from "@/lib/dashboard/auth";
 import { getClient, createAuthorizationCode } from "@/lib/mcp-oauth";
@@ -72,7 +73,7 @@ export async function GET(request: Request) {
   const user = await getAdminUser();
   if (!user) {
     const next = `${url.pathname}${url.search}`;
-    return NextResponse.redirect(new URL(`/dashboard/login?next=${encodeURIComponent(next)}`, url.origin));
+    return NextResponse.redirect(new URL(`/dashboard/login?next=${encodeURIComponent(next)}`, publicOrigin(request)));
   }
 
   return new NextResponse(consentHtml(params, result.client.client_name), { headers: { "Content-Type": "text/html" } });
