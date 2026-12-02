@@ -8,6 +8,9 @@ import { db } from "./dashboard/db";
 import { GRAPH, replyWindowOpen, sendText, tokenForAccount, markReplied } from "./whatsapp";
 import { isStorageConfigured, presignDownload, uploadObject } from "./storage";
 import { rateLimit } from "./rate-limit";
+import { clientForLinked } from "./socially-snap/link";
+import { failureText } from "./socially-snap/send";
+import { sociallySnapMode } from "./socially-snap/client";
 
 /**
  * WhatsApp control for the ADMIN MCP, limited to the projects below (today: only
@@ -25,7 +28,7 @@ export const ALLOWED_PROJECT_NAMES = ["Ads by Shoaib"];
 const OWNER_WA_ID = "923017461642";
 const MAX_FILE_BYTES = 16 * 1024 * 1024;
 
-type Account = { id: string; label: string | null; display_phone: string | null; phone_number_id: string };
+type Account = { id: string; label: string | null; display_phone: string | null; phone_number_id: string; via_socially_snap: boolean | null };
 type Chat = { id: string; wa_id: string; name: string | null; account_id: string; last_inbound_at: string | null; unread: number; status: string; opted_out_at: string | null };
 
 const READ = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true };
@@ -39,7 +42,7 @@ const preview = (what: string, body: unknown) => text(`PREVIEW, nothing was sent
 async function allowedAccounts(): Promise<Account[]> {
   const { data, error } = await db
     .from("wa_accounts")
-    .select("id, label, display_phone, phone_number_id, client_projects!inner(name)")
+    .select("id, label, display_phone, phone_number_id, via_socially_snap, client_projects!inner(name)")
     .in("client_projects.name", ALLOWED_PROJECT_NAMES);
   if (error) throw new Error(error.message);
   return (data ?? []) as unknown as Account[];
@@ -76,6 +79,14 @@ type Ref = { contactId?: string; phone?: string };
 
 /** Fetches a received media file from Meta (needs the media id stored on the message). */
 async function downloadInbound(mediaId: string, accountId: string) {
+  // A number linked from Socially Snap: the file comes through its API (it holds the Meta token).
+  const { data: acc } = await db.from("wa_accounts").select("phone_number_id, via_socially_snap").eq("id", accountId).maybeSingle();
+  if (acc?.via_socially_snap) {
+    const r = await clientForLinked(false).downloadMedia(mediaId, acc.phone_number_id as string);
+    if (!r.ok) throw new Error(failureText(r.failure));
+    if (r.bytes.byteLength > 100 * 1024 * 1024) throw new Error("File is larger than 100 MB.");
+    return { buffer: Buffer.from(r.bytes), mime: r.contentType };
+  }
   const token = await tokenForAccount(accountId);
   const meta = await fetch(`${GRAPH}/${mediaId}`, { headers: { Authorization: `Bearer ${token}` } });
   const mj = (await meta.json().catch(() => ({}))) as { url?: string; mime_type?: string; file_size?: number; error?: { message?: string } };
@@ -298,6 +309,22 @@ Args: contactId or phone, kind ("image" | "document" | "audio" | "video"), url |
         if (buffer.length > MAX_FILE_BYTES) throw new Error("File is larger than 16 MB.");
         if (!confirm_(a.confirm)) return preview(`${a.kind} to ${chat.name ?? chat.wa_id}:`, { to: chat.wa_id, filename, mime, sizeKB: Math.round(buffer.length / 1024), caption: a.caption ?? null });
         if (!(await rateLimit("wa-mcp-send", 60, 3600))) throw new Error("Rate limit: at most 60 sends per hour through the MCP.");
+
+        if (account.via_socially_snap) {
+          const client = clientForLinked(true);
+          const up = await client.uploadMedia(new Blob([new Uint8Array(buffer)], { type: mime }), filename, account.phone_number_id);
+          if (!up.ok) throw new Error(failureText(up.failure));
+          const payload: Record<string, unknown> = { id: up.id };
+          if (a.kind !== "audio" && a.caption) payload.caption = a.caption;
+          if (a.kind === "document") payload.filename = filename;
+          const sent = await client.sendMessage({ messaging_product: "whatsapp", to: chat.wa_id, type: a.kind, [a.kind]: payload, from: account.phone_number_id });
+          if (!sent.ok) throw new Error(failureText(sent.failure));
+          if (sociallySnapMode() === "test" || sent.test || sent.wamid.startsWith("wamid.test_")) return text("Socially Snap test mode: the file passed every check, but nothing was sent.");
+          const at = new Date().toISOString();
+          await db.from("wa_messages").insert({ account_id: account.id, contact_id: chat.id, wamid: sent.wamid, direction: "out", via: "api", type: a.kind, body: a.caption ?? filename, status: "sent", sent_at: at, raw: { [a.kind]: { id: up.id, filename, mime_type: mime } } });
+          await markReplied(chat.id, at);
+          return text(`Sent ${a.kind} "${filename}" through Socially Snap.`);
+        }
 
         const token = await tokenForAccount(account.id);
         const form = new FormData();
