@@ -1,3 +1,4 @@
+import { publicOrigin } from "@/lib/public-origin";
 import { NextResponse } from "next/server";
 import { getAdminUser } from "@/lib/dashboard/auth";
 import { getTikTokAppCredentials } from "@/lib/social-tiktok";
@@ -31,7 +32,7 @@ export async function GET(request: Request) {
   authorizeUrl.searchParams.set("client_key", client_key);
   authorizeUrl.searchParams.set("scope", SCOPES);
   authorizeUrl.searchParams.set("response_type", "code");
-  authorizeUrl.searchParams.set("redirect_uri", `${url.origin}/api/tiktok/oauth-callback`);
+  authorizeUrl.searchParams.set("redirect_uri", `${publicOrigin(request)}/api/tiktok/oauth-callback`);
   authorizeUrl.searchParams.set("state", projectId);
 
   return NextResponse.redirect(authorizeUrl.toString());

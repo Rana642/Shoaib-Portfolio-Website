@@ -1,3 +1,4 @@
+import { publicOrigin } from "@/lib/public-origin";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getAdminUser } from "@/lib/dashboard/auth";
@@ -28,9 +29,9 @@ export async function GET(request: Request) {
 
   const url = new URL(request.url);
   const state = url.searchParams.get("state") ?? "";
-  if (state.startsWith(YOUTUBE_STATE_PREFIX)) return youtubeCallback(url, state.slice(YOUTUBE_STATE_PREFIX.length));
+  if (state.startsWith(YOUTUBE_STATE_PREFIX)) return youtubeCallback(url, request, state.slice(YOUTUBE_STATE_PREFIX.length));
   const projectId = state;
-  const back = (q: string) => NextResponse.redirect(new URL(`/dashboard/gbp?project=${projectId}&${q}`, url.origin));
+  const back = (q: string) => NextResponse.redirect(new URL(`/dashboard/gbp?project=${projectId}&${q}`, publicOrigin(request)));
 
   if (!z.string().uuid().safeParse(projectId).success) return NextResponse.json({ error: "Missing or invalid state." }, { status: 400 });
   const { data: project } = await db.from("client_projects").select("id, name").eq("id", projectId).maybeSingle();
@@ -41,7 +42,7 @@ export async function GET(request: Request) {
   if (!code) return back(`error=${encodeURIComponent("Google didn't send a sign-in code.")}`);
 
   try {
-    const tokens = await exchangeCode(code, url.origin);
+    const tokens = await exchangeCode(code, publicOrigin(request));
     if (!tokens.refresh_token) throw new Error("Google didn't return a refresh token — remove Socially Snap's access at myaccount.google.com/permissions and connect again.");
     const locations = await discoverLocations(tokens.access_token);
     await saveConnection(projectId, tokens.refresh_token, emailFromIdToken(tokens.id_token), locations, project.name as string);
@@ -51,8 +52,8 @@ export async function GET(request: Request) {
   }
 }
 
-async function youtubeCallback(url: URL, projectId: string) {
-  const back = (q: string) => NextResponse.redirect(new URL(`/dashboard/social?project=${projectId}&${q}`, url.origin));
+async function youtubeCallback(url: URL, request: Request, projectId: string) {
+  const back = (q: string) => NextResponse.redirect(new URL(`/dashboard/social?project=${projectId}&${q}`, publicOrigin(request)));
   if (!z.string().uuid().safeParse(projectId).success) return NextResponse.json({ error: "Missing or invalid state." }, { status: 400 });
   const { data: project } = await db.from("client_projects").select("id").eq("id", projectId).maybeSingle();
   if (!project) return NextResponse.json({ error: "Unknown project." }, { status: 400 });
@@ -62,7 +63,7 @@ async function youtubeCallback(url: URL, projectId: string) {
   if (!code) return back(`youtube_error=${encodeURIComponent("Google didn't send a sign-in code.")}`);
 
   try {
-    const tokens = await exchangeCode(code, url.origin);
+    const tokens = await exchangeCode(code, publicOrigin(request));
     if (!tokens.refresh_token) throw new Error("Google didn't return a refresh token — remove Socially Snap's access at myaccount.google.com/permissions and connect again.");
     const channel = await myYouTubeChannel(tokens.access_token);
     await saveYouTubeAccount(projectId, channel, { access_token: tokens.access_token, refresh_token: tokens.refresh_token });

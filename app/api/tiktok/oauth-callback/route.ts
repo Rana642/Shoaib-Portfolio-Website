@@ -1,3 +1,4 @@
+import { publicOrigin } from "@/lib/public-origin";
 import { NextResponse } from "next/server";
 import { getAdminUser } from "@/lib/dashboard/auth";
 import { isApiVaultCryptoConfigured } from "@/lib/api-vault-crypto";
@@ -42,7 +43,7 @@ export async function GET(request: Request) {
 
   let tokens;
   try {
-    tokens = await exchangeTikTokCode(code, `${url.origin}/api/tiktok/oauth-callback`);
+    tokens = await exchangeTikTokCode(code, `${publicOrigin(request)}/api/tiktok/oauth-callback`);
   } catch (error) {
     return NextResponse.json(
       {
@@ -76,5 +77,5 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: error instanceof Error ? error.message : "Couldn't save the TikTok account." }, { status: 500 });
   }
 
-  return NextResponse.redirect(new URL("/dashboard/social?tiktok=connected", url.origin));
+  return NextResponse.redirect(new URL("/dashboard/social?tiktok=connected", publicOrigin(request)));
 }

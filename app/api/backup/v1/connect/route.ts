@@ -1,3 +1,4 @@
+import { publicOrigin } from "@/lib/public-origin";
 import { backupConnectUrl } from "@/lib/drive-backup/connect";
 import { authBackupKey } from "@/lib/drive-backup/server";
 
@@ -8,6 +9,6 @@ export const dynamic = "force-dynamic";
 export async function POST(req: Request) {
   const key = await authBackupKey(req);
   if (key instanceof Response) return key;
-  const connectUrl = await backupConnectUrl(new URL(req.url).origin, key.id);
+  const connectUrl = await backupConnectUrl(publicOrigin(req), key.id);
   return Response.json({ connect_url: connectUrl, expires_in: "30 minutes" }, { headers: { "cache-control": "no-store" } });
 }

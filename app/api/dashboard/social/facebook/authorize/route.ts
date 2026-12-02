@@ -1,3 +1,4 @@
+import { publicOrigin } from "@/lib/public-origin";
 import { NextResponse } from "next/server";
 import { getAdminUser } from "@/lib/dashboard/auth";
 import { GRAPH_BASE } from "@/lib/social-fb";
@@ -19,7 +20,7 @@ export async function GET(request: Request) {
   const url = new URL(request.url);
   const authorizeUrl = new URL(`${GRAPH_BASE.replace("graph.facebook.com", "www.facebook.com")}/dialog/oauth`);
   authorizeUrl.searchParams.set("client_id", appId);
-  authorizeUrl.searchParams.set("redirect_uri", `${url.origin}/api/social/facebook-oauth-callback`);
+  authorizeUrl.searchParams.set("redirect_uri", `${publicOrigin(request)}/api/social/facebook-oauth-callback`);
   authorizeUrl.searchParams.set(
     "scope",
     // Only what the app calls — Meta App Review rejects permissions it can't
