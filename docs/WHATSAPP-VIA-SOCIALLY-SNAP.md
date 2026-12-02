@@ -15,10 +15,10 @@ old vault key, so it is broken anyway).
 | Templates: list, create, delete, send | ✅ `/v1/templates`, `/v1/messages` | `lib/whatsapp/templates.ts` |
 | Broadcasts | ✅ (only in `live` mode) | `lib/whatsapp/broadcasts.ts` |
 | Inbound messages, statuses, read ticks | ✅ Socially Snap webhook → `/api/sociallysnap/events` | |
-| Media upload / download in the inbox | ✅ `/v1/media`, `/v1/media/{id}/download` | client.ts |
+| Media in the dashboard inbox | n/a | the inbox shows text only; media goes through the MCP tools below |
 | Link a number | ✅ `/v1/phone_numbers` + `linkSociallySnapNumber` | |
-| **MCP `wa_get_media`** | ❌ calls Meta directly (`downloadInbound`) | fix: use the client's media download for linked numbers |
-| **MCP `wa_send_media`** | ❌ uploads + sends via Meta directly | fix: client media upload + `/v1/messages` |
+| MCP `wa_get_media` | ✅ for linked numbers (2026-12-02) | `/v1/media/{id}/download`; direct Meta only for an unlinked number |
+| MCP `wa_send_media` | ✅ for linked numbers (2026-12-02) | `/v1/media` + `/v1/messages` |
 | Embedded Signup / own-callback in ABS (`lib/whatsapp/onboarding.ts`) | ❌ direct Meta | retire: new numbers are added in Socially Snap, then linked |
 | Direct-Meta fallbacks when mode is `off` (index.ts, templates.ts deliverTemplate) | n/a | dead once every number is linked; remove after the move |
 
@@ -29,7 +29,7 @@ WhatsApp Flows, groups, calls + call permissions + calling settings, blocked use
 ## Order of work
 
 1. Env on Hostinger: `SOCIALLYSNAP_API_KEY_LIVE`, `SOCIALLYSNAP_WEBHOOK_SECRET`, `WHATSAPP_VIA_SOCIALLY_SNAP=live`.
-2. Fix the two MCP media tools to go through Socially Snap.
+2. ~~Fix the two MCP media tools to go through Socially Snap.~~ Done 2026-12-02.
 3. Move `…6858` into Socially Snap (connect it there), link it in ABS, drop its Meta token.
 4. Remove ABS Embedded Signup and the direct-Meta fallbacks.
 5. Expose the extra Socially Snap features (MCP tools first, dashboard later), one by one.
