@@ -346,4 +346,65 @@ Args: contactId or phone, kind ("image" | "document" | "audio" | "video"), url |
   );
 }
 
+/**
+ * Socially Snap API features beyond messaging, for the ABS number(s): the same access Socially Snap
+ * gives any developer. Paths are an allowlist; sending messages, media and templates keep their own
+ * tools. Every call except GET is a write and needs confirm=true (a preview first).
+ */
+const PLATFORM_PATHS: RegExp[] = [
+  /^\/v1\/business_profile$/,
+  /^\/v1\/flows$/, /^\/v1\/flows\/encryption$/, /^\/v1\/flows\/[\w-]+(\/(json|publish|deprecate))?$/,
+  /^\/v1\/groups$/, /^\/v1\/groups\/[\w-]+(\/(participants|invite_link|join_requests))?$/,
+  /^\/v1\/calls$/, /^\/v1\/call_permissions$/, /^\/v1\/calling\/settings$/,
+  /^\/v1\/blocked_users$/,
+  /^\/v1\/analytics\/(messages|pricing|calls|templates)$/, /^\/v1\/analytics\/templates\/enable$/,
+  /^\/v1\/qr_codes$/, /^\/v1\/qr_codes\/[\w-]+$/,
+  /^\/v1\/marketing_messages$/, /^\/v1\/marketing_messages\/status$/,
+  /^\/v1\/commerce_settings$/,
+  /^\/v1\/phone_numbers$/, /^\/v1\/templates$/,
+];
+
+export function registerSociallySnapPlatformTool(server: McpServer): void {
+  server.registerTool(
+    "wa_platform_request",
+    {
+      title: "WhatsApp: Socially Snap API (profile, flows, groups, calls, analytics, QR...)",
+      description:
+        "Calls the Socially Snap developer API for the Ads by Shoaib WhatsApp number. Paths: /v1/business_profile, /v1/flows[/{id}[/json|publish|deprecate]], /v1/flows/encryption, /v1/groups[/{id}[/participants|invite_link|join_requests]], /v1/calls, /v1/call_permissions, /v1/calling/settings, /v1/blocked_users, /v1/analytics/{messages|pricing|calls|templates}, /v1/analytics/templates/enable, /v1/qr_codes[/{code}], /v1/marketing_messages[/status], /v1/commerce_settings, /v1/phone_numbers, /v1/templates. " +
+        "The number (\"from\") is added for you: query for GET, body otherwise. GET is read-only; POST/PUT/DELETE change things on WhatsApp and need confirm=true (without it you get a preview). A feature may first need to be switched on in Socially Snap > Feature switches. " +
+        "Args: method, path, query (object of strings), body (object), number (optional: last digits of the number when there are several), confirm.",
+      inputSchema: {
+        method: z.enum(["GET", "POST", "PUT", "DELETE"]),
+        path: z.string().min(4).max(120),
+        query: z.record(z.string(), z.string()).optional(),
+        body: z.record(z.string(), z.unknown()).optional(),
+        number: z.string().max(20).optional(),
+        confirm: z.boolean().optional(),
+      },
+      annotations: WRITE,
+    },
+    async (a: { method: "GET" | "POST" | "PUT" | "DELETE"; path: string; query?: Record<string, string>; body?: Record<string, unknown>; number?: string; confirm?: boolean }) => {
+      try {
+        if (!PLATFORM_PATHS.some((re) => re.test(a.path))) throw new Error("That path is not offered here. See the tool description for the list.");
+        const accounts = (await allowedAccounts()).filter((x) => x.via_socially_snap);
+        const digits = (a.number ?? "").replace(/\D/g, "");
+        const pick = digits ? accounts.filter((x) => (x.display_phone ?? "").replace(/\D/g, "").endsWith(digits)) : accounts;
+        if (!pick.length) throw new Error("No WhatsApp number connected through Socially Snap is linked to Ads by Shoaib.");
+        if (pick.length > 1) throw new Error("More than one number: give \"number\" (its last digits).");
+        const from = pick[0].phone_number_id;
+        const isRead = a.method === "GET";
+        const query = { ...(a.query ?? {}), ...(isRead ? { from } : {}) };
+        const body = isRead ? undefined : { from, ...(a.body ?? {}) };
+        if (!isRead && !confirm_(a.confirm)) return preview(`${a.method} ${a.path} on ${pick[0].display_phone ?? from}`, { query, body });
+        const client = clientForLinked(!isRead);
+        const r = await client.request(a.method, a.path, { query, json: body });
+        if (!r.ok) throw new Error(failureText(r.failure));
+        return json({ status: r.status, ...(r.body && typeof r.body === "object" ? (r.body as object) : { body: r.body }) });
+      } catch (e) {
+        return fail(e);
+      }
+    }
+  );
+}
+
 const confirm_ = (c: boolean | undefined) => c === true;

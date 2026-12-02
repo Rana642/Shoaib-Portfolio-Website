@@ -32,4 +32,4 @@ WhatsApp Flows, groups, calls + call permissions + calling settings, blocked use
 2. ~~Fix the two MCP media tools to go through Socially Snap.~~ Done 2026-12-02.
 3. ~~Move `…6858` into Socially Snap.~~ Done 2026-12-02: it was already connected there; ABS row marked via_socially_snap.
 4. ~~Remove ABS Embedded Signup and the direct-Meta fallbacks.~~ Done 2026-12-02 (sends, templates, MCP media, Numbers page). Kept: `app/api/whatsapp/webhook` (ABS own Meta app webhook, forwards to Socially Snap) until Meta no longer posts there.
-5. Expose the extra Socially Snap features (MCP tools first, dashboard later), one by one.
+5. Expose the extra Socially Snap features. MCP: done 2026-12-02 as one tool, `wa_platform_request` (allowlisted /v1 paths, number added as `from`, writes need confirm). Dashboard pages: later, one by one.
