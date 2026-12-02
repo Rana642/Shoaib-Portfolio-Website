@@ -1,28 +1,22 @@
 import { db } from "@/lib/dashboard/db";
 import { Card, PageHeader } from "@/components/dashboard/ui";
-import ConnectWhatsApp from "@/components/whatsapp/ConnectWhatsApp";
 import NumbersList from "@/components/whatsapp/NumbersList";
 import {
   deleteWhatsAppAccount,
-  finishWhatsAppSignup,
   linkSociallySnapNumberAction,
   linkWhatsAppAccount,
-  restoreWhatsAppCallback,
   unlinkWhatsAppAccount,
 } from "@/lib/dashboard/actions/whatsapp";
-import { verifyTokenFrom, whatsappCredential } from "@/lib/whatsapp";
-import { siteUrl } from "@/lib/seo";
 import { platformNumbers, type PlatformNumber } from "@/lib/socially-snap/link";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "WhatsApp numbers" };
 
 /** Connect WhatsApp numbers and link each one to a business (whose portal then shows its chats). */
-export default async function WhatsAppNumbersPage({ searchParams }: { searchParams: Promise<{ callback?: string; linked?: string }> }) {
-  const { callback, linked } = await searchParams;
-  const [{ data: rows }, cred, { data: projectRows }] = await Promise.all([
+export default async function WhatsAppNumbersPage({ searchParams }: { searchParams: Promise<{ linked?: string }> }) {
+  const { linked } = await searchParams;
+  const [{ data: rows }, { data: projectRows }] = await Promise.all([
     db.from("wa_accounts").select("id, label, display_phone, project_id, phone_number_id, via_socially_snap").order("created_at"),
-    whatsappCredential().catch(() => null),
     db.from("client_projects").select("id, name, clients(name)").order("name"),
   ]);
   const accounts = (rows ?? []) as { id: string; label: string | null; display_phone: string | null; project_id: string | null; phone_number_id: string; via_socially_snap: boolean }[];
@@ -51,8 +45,7 @@ export default async function WhatsAppNumbersPage({ searchParams }: { searchPara
     <>
       <PageHeader
         title="Numbers"
-        description="Connect WhatsApp numbers and link each one to a business. A linked number's chats show in that client's portal (with the WhatsApp feature on)."
-        action={cred ? <ConnectWhatsApp appId={cred.app_id} configId={cred.config_id ?? null} onFinish={finishWhatsAppSignup} /> : undefined}
+        description="Numbers are connected in the Socially Snap dashboard, then linked here to a business. A linked number's chats show in that client's portal (with the WhatsApp feature on)."
       />
 
       <Card className="p-6 mb-6">
@@ -73,7 +66,7 @@ export default async function WhatsAppNumbersPage({ searchParams }: { searchPara
         {linked === "ok" && <p className="text-small mb-3">Linked. Its chats now show in the WhatsApp inbox and in that client&apos;s portal.</p>}
         {linked === "failed" && (
           <p className="text-small mb-3">
-            Not linked. Check that the number is connected in Socially Snap, that it isn&apos;t already linked to another hotel, and that WHATSAPP_VIA_SOCIALLY_SNAP is live. Details are in the Vercel logs.
+            Not linked. Check that the number is connected in Socially Snap, that it isn&apos;t already linked to another hotel, and that WHATSAPP_VIA_SOCIALLY_SNAP is live. Details are in the server logs.
           </p>
         )}
         {offerProblem && <p className="text-small mb-3">Can&apos;t read the Socially Snap numbers: {offerProblem}</p>}
@@ -109,39 +102,6 @@ export default async function WhatsAppNumbersPage({ searchParams }: { searchPara
         )}
       </Card>
 
-      <Card className="p-6 max-w-3xl mb-6">
-        <h2 className="text-body-lg font-medium mb-2">Webhooks back to this site</h2>
-        <p className="text-small text-ink-muted mb-3">
-          Only for the way back from Socially Snap: points a number&apos;s webhooks at this site again. Then set WHATSAPP_VIA_SOCIALLY_SNAP to off in Vercel.
-        </p>
-        {callback === "restored" && <p className="text-small mb-3">Done: Meta now sends this number&apos;s messages here.</p>}
-        {callback === "failed" && <p className="text-small mb-3">Meta did not accept it. Nothing changed; try again or check the Vercel logs.</p>}
-        <div className="grid gap-2">
-          {accounts.filter((a) => !a.via_socially_snap).map((a) => (
-            <form key={a.id} action={restoreWhatsAppCallback} className="flex items-center gap-3 text-small">
-              <input type="hidden" name="account_id" value={a.id} />
-              <span>{a.label ?? a.display_phone ?? a.id}</span>
-              <button type="submit" className="underline">Take webhooks back</button>
-            </form>
-          ))}
-        </div>
-      </Card>
-
-      {cred && (
-        <Card className="p-6 max-w-3xl">
-          <h2 className="text-body-lg font-medium mb-2">Webhook (Meta app settings)</h2>
-          <dl className="grid gap-2 text-small">
-            <div>
-              <dt className="text-ink-muted">Callback URL</dt>
-              <dd className="font-mono break-all">{siteUrl}/api/whatsapp/webhook</dd>
-            </div>
-            <div>
-              <dt className="text-ink-muted">Verify token</dt>
-              <dd className="font-mono break-all">{verifyTokenFrom(cred.app_secret)}</dd>
-            </div>
-          </dl>
-        </Card>
-      )}
     </>
   );
 }
