@@ -5,7 +5,7 @@ import { registerRemoteSocialTools } from "@/lib/mcp-remote-tools";
 import { PLANNER_INSTRUCTIONS } from "@/lib/mcp-planner-tools";
 import { registerMarketingTools } from "@/lib/mcp-marketing-tools";
 import { registerKnowledgeTools, KB_SERVER_INSTRUCTIONS } from "@/lib/mcp-knowledge-tools";
-import { registerWhatsAppTools } from "@/lib/mcp-whatsapp-tools";
+import { registerSociallySnapPlatformTool, registerWhatsAppTools } from "@/lib/mcp-whatsapp-tools";
 import { registerMcpUserAdminTools } from "@/lib/mcp-user-admin-tools";
 import { registerDriveBackupTools } from "@/lib/mcp-drive-backup-tools";
 
@@ -40,6 +40,7 @@ ${PLANNER_INSTRUCTIONS}` });
   registerMarketingTools(server);
   registerKnowledgeTools(server);
   registerWhatsAppTools(server);
+  registerSociallySnapPlatformTool(server);
   registerMcpUserAdminTools(server);
   registerDriveBackupTools(server);
 

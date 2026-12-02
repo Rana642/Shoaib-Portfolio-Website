@@ -75,6 +75,8 @@ export interface Client {
   createTemplate(body: Record<string, unknown>): Promise<Result<{ id: string; status: string }>>;
   deleteTemplate(name: string, from?: string): Promise<Result<{ success: boolean }>>;
   phoneNumbers(): Promise<Result<{ data: unknown[] }>>;
+  /** Any other API call (business profile, flows, groups, calls, analytics, QR codes, ...). */
+  request(method: "GET" | "POST" | "PUT" | "DELETE", path: string, opts?: { query?: Record<string, string>; json?: unknown }): Promise<Result<{ status: number; body: unknown }>>;
 }
 
 export interface ClientOptions {
@@ -213,6 +215,14 @@ export function createClient({ apiKey, fetch: fetchImpl = fetch, baseUrl = BASE_
       const r = await call("GET", "/v1/phone_numbers");
       if (!r.ok) return r;
       return json(r, (body) => (Array.isArray(body.data) ? { data: body.data } : null));
+    },
+    async request(method, path, opts = {}) {
+      const qs = opts.query && Object.keys(opts.query).length ? `?${new URLSearchParams(opts.query).toString()}` : "";
+      const r = await call(method, `${path}${qs}`, opts.json === undefined ? {} : { json: opts.json });
+      if (!r.ok) return r;
+      const type = r.response.headers.get("content-type") ?? "";
+      const body = type.includes("json") ? await r.response.json().catch(() => null) : { contentType: type, note: "Binary or non-JSON answer; not shown here." };
+      return { ok: true, test: false, status: r.response.status, body };
     },
   };
 }
