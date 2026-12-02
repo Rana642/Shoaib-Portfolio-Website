@@ -30,6 +30,6 @@ WhatsApp Flows, groups, calls + call permissions + calling settings, blocked use
 
 1. Env on Hostinger: `SOCIALLYSNAP_API_KEY_LIVE`, `SOCIALLYSNAP_WEBHOOK_SECRET`, `WHATSAPP_VIA_SOCIALLY_SNAP=live`.
 2. ~~Fix the two MCP media tools to go through Socially Snap.~~ Done 2026-12-02.
-3. Move `…6858` into Socially Snap (connect it there), link it in ABS, drop its Meta token.
-4. Remove ABS Embedded Signup and the direct-Meta fallbacks.
+3. ~~Move `…6858` into Socially Snap.~~ Done 2026-12-02: it was already connected there; ABS row marked via_socially_snap.
+4. ~~Remove ABS Embedded Signup and the direct-Meta fallbacks.~~ Done 2026-12-02 (sends, templates, MCP media, Numbers page). Kept: `app/api/whatsapp/webhook` (ABS own Meta app webhook, forwards to Socially Snap) until Meta no longer posts there.
 5. Expose the extra Socially Snap features (MCP tools first, dashboard later), one by one.

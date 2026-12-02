@@ -5,7 +5,7 @@ import { writeFile } from "node:fs/promises";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { db } from "./dashboard/db";
-import { GRAPH, replyWindowOpen, sendText, tokenForAccount, markReplied } from "./whatsapp";
+import { replyWindowOpen, sendText, markReplied } from "./whatsapp";
 import { isStorageConfigured, presignDownload, uploadObject } from "./storage";
 import { rateLimit } from "./rate-limit";
 import { clientForLinked } from "./socially-snap/link";
@@ -87,14 +87,7 @@ async function downloadInbound(mediaId: string, accountId: string) {
     if (r.bytes.byteLength > 100 * 1024 * 1024) throw new Error("File is larger than 100 MB.");
     return { buffer: Buffer.from(r.bytes), mime: r.contentType };
   }
-  const token = await tokenForAccount(accountId);
-  const meta = await fetch(`${GRAPH}/${mediaId}`, { headers: { Authorization: `Bearer ${token}` } });
-  const mj = (await meta.json().catch(() => ({}))) as { url?: string; mime_type?: string; file_size?: number; error?: { message?: string } };
-  if (!meta.ok || !mj.url) throw new Error(mj.error?.message ?? `Could not read the media record (${meta.status}). Meta keeps received media for about 30 days.`);
-  if ((mj.file_size ?? 0) > 100 * 1024 * 1024) throw new Error("File is larger than 100 MB.");
-  const file = await fetch(mj.url, { headers: { Authorization: `Bearer ${token}` } });
-  if (!file.ok) throw new Error(`Download failed (${file.status}).`);
-  return { buffer: Buffer.from(await file.arrayBuffer()), mime: mj.mime_type ?? file.headers.get("content-type") ?? "application/octet-stream" };
+  throw new Error("This number is not connected through Socially Snap, so its files can't be read.");
 }
 
 const MIME_BY_EXT: Record<string, string> = {
@@ -326,31 +319,7 @@ Args: contactId or phone, kind ("image" | "document" | "audio" | "video"), url |
           return text(`Sent ${a.kind} "${filename}" through Socially Snap.`);
         }
 
-        const token = await tokenForAccount(account.id);
-        const form = new FormData();
-        form.append("messaging_product", "whatsapp");
-        form.append("type", mime);
-        form.append("file", new Blob([new Uint8Array(buffer)], { type: mime }), filename);
-        const up = await fetch(`${GRAPH}/${account.phone_number_id}/media`, { method: "POST", headers: { Authorization: `Bearer ${token}` }, body: form });
-        const uj = (await up.json().catch(() => ({}))) as { id?: string; error?: { message?: string } };
-        if (!up.ok || !uj.id) throw new Error(uj.error?.message ?? `Upload failed (${up.status}).`);
-
-        const payload: Record<string, unknown> = { id: uj.id };
-        if (a.kind !== "audio" && a.caption) payload.caption = a.caption;
-        if (a.kind === "document") payload.filename = filename;
-        const send = await fetch(`${GRAPH}/${account.phone_number_id}/messages`, {
-          method: "POST",
-          headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
-          body: JSON.stringify({ messaging_product: "whatsapp", to: chat.wa_id, type: a.kind, [a.kind]: payload }),
-        });
-        const sj = (await send.json().catch(() => ({}))) as { messages?: { id: string }[]; error?: { message?: string } };
-        const wamid = sj.messages?.[0]?.id;
-        if (!send.ok || !wamid) throw new Error(sj.error?.message ?? `Send failed (${send.status}).`);
-
-        const at = new Date().toISOString();
-        await db.from("wa_messages").insert({ account_id: account.id, contact_id: chat.id, wamid, direction: "out", via: "api", type: a.kind, body: a.caption ?? filename, status: "sent", sent_at: at, raw: { [a.kind]: { id: uj.id, filename, mime_type: mime } } });
-        await markReplied(chat.id, at);
-        return text(`Sent ${a.kind} "${filename}".`);
+        throw new Error("This number is not connected through Socially Snap, so files can't be sent from it.");
       } catch (e) {
         return fail(e);
       }

@@ -1,6 +1,6 @@
 import "server-only";
 import { db } from "../dashboard/db";
-import { markReplied, tokenOrError } from "./index";
+import { markReplied } from "./index";
 import { sociallySnapMode } from "../socially-snap/client";
 import { sendTemplateViaSociallySnap } from "../socially-snap/send";
 import { createTemplateViaSociallySnap, deleteTemplateViaSociallySnap, listTemplatesViaSociallySnap } from "../socially-snap/link";
@@ -13,31 +13,12 @@ import { countVars, fillVars, validateTemplate, type TemplateInput, type WaTempl
  * (usually minutes, up to 24 h) and only APPROVED ones can be sent.
  * Marketing templates cost more than utility ones — see /dashboard/whatsapp/pricing.
  */
-const GRAPH = "https://graph.facebook.com/v23.0";
-
-async function graph<T>(path: string, token: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(`${GRAPH}/${path}`, {
-    ...init,
-    headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json", ...(init?.headers ?? {}) },
-    cache: "no-store",
-  });
-  const json = (await res.json().catch(() => ({}))) as T & { error?: { message?: string; error_user_msg?: string } };
-  if (!res.ok) throw new Error(json.error?.error_user_msg ?? json.error?.message ?? `WhatsApp API error (${res.status})`);
-  return json;
-}
-
-/** The Meta phone number id of a number linked from Socially Snap (it has no token here), or null. */
-async function linkedNumber(accountId: string): Promise<string | null> {
+/** The Meta phone number id of a number; every number goes through Socially Snap. */
+async function linkedNumber(accountId: string): Promise<string> {
   const { data } = await db.from("wa_accounts").select("phone_number_id, via_socially_snap").eq("id", accountId).maybeSingle();
-  return data?.via_socially_snap ? (data.phone_number_id as string) : null;
-}
-
-async function wabaFor(accountId: string) {
-  const { data } = await db.from("wa_accounts").select("waba_id").eq("id", accountId).maybeSingle();
-  if (!data?.waba_id) throw new Error("This number has no WhatsApp Business Account id — reconnect it.");
-  const token = await tokenOrError(accountId);
-  if ("error" in token) throw new Error(token.error);
-  return { waba: data.waba_id as string, token: token.token };
+  if (!data) throw new Error("Number not found.");
+  if (!data.via_socially_snap) throw new Error("This number is not connected through Socially Snap. Connect it there, then link it on the Numbers page.");
+  return data.phone_number_id as string;
 }
 
 type GraphComponent = {
@@ -82,15 +63,7 @@ function toTemplate(t: GraphTemplate): WaTemplate {
 
 /** Every template on the number's WhatsApp Business Account (newest first). */
 export async function listTemplates(accountId: string, approvedOnly = false): Promise<WaTemplate[]> {
-  const via = await linkedNumber(accountId);
-  let list: GraphTemplate[];
-  if (via) {
-    list = (await listTemplatesViaSociallySnap(via)) as GraphTemplate[];
-  } else {
-    const { waba, token } = await wabaFor(accountId);
-    const fields = "id,name,language,category,status,rejected_reason,components";
-    list = (await graph<{ data: GraphTemplate[] }>(`${waba}/message_templates?fields=${fields}&limit=200`, token)).data;
-  }
+  const list = (await listTemplatesViaSociallySnap(await linkedNumber(accountId))) as GraphTemplate[];
   const all = list.map(toTemplate);
   return approvedOnly ? all.filter((t) => t.status === "APPROVED" && t.category !== "AUTHENTICATION" && t.sendable) : all;
 }
@@ -116,16 +89,7 @@ export async function createTemplate(accountId: string, input: TemplateInput) {
   if (buttons.length) components.push({ type: "BUTTONS", buttons });
 
   try {
-    const via = await linkedNumber(accountId);
-    if (via) {
-      const res = await createTemplateViaSociallySnap(via, { name: input.name, category: input.category, language: input.language, components });
-      return { ok: true, status: res.status };
-    }
-    const { waba, token } = await wabaFor(accountId);
-    const res = await graph<{ id: string; status: string }>(`${waba}/message_templates`, token, {
-      method: "POST",
-      body: JSON.stringify({ name: input.name, category: input.category, language: input.language, components }),
-    });
+    const res = await createTemplateViaSociallySnap(await linkedNumber(accountId), { name: input.name, category: input.category, language: input.language, components });
     return { ok: true, status: res.status };
   } catch (e) {
     return { error: e instanceof Error ? e.message : "Meta didn't accept the template." };
@@ -135,13 +99,7 @@ export async function createTemplate(accountId: string, input: TemplateInput) {
 export async function deleteTemplate(accountId: string, name: string) {
   if (!/^[a-z0-9_]{1,512}$/.test(name)) return { error: "Unknown template." };
   try {
-    const via = await linkedNumber(accountId);
-    if (via) {
-      await deleteTemplateViaSociallySnap(via, name);
-      return { ok: true };
-    }
-    const { waba, token } = await wabaFor(accountId);
-    await graph(`${waba}/message_templates?name=${encodeURIComponent(name)}`, token, { method: "DELETE" });
+    await deleteTemplateViaSociallySnap(await linkedNumber(accountId), name);
     return { ok: true };
   } catch (e) {
     return { error: e instanceof Error ? e.message : "Couldn't delete it." };
@@ -190,26 +148,7 @@ export async function deliverTemplate(
 
   let wamid: string;
   if (sociallySnapMode() === "off") {
-    const found = await tokenOrError(account.id);
-    if ("error" in found) return found;
-    const res = await fetch(`${GRAPH}/${account.phone_number_id}/messages`, {
-      method: "POST",
-      headers: { Authorization: `Bearer ${found.token}`, "Content-Type": "application/json" },
-      body: JSON.stringify({
-        messaging_product: "whatsapp",
-        to: contact.wa_id,
-        type: "template",
-        template: {
-          name: template.name,
-          language: { code: template.language },
-          ...(values.length ? { components: [{ type: "body", parameters: values.map((text) => ({ type: "text", text })) }] } : {}),
-        },
-      }),
-    });
-    const json = (await res.json().catch(() => ({}))) as { messages?: { id: string }[]; error?: { message?: string } };
-    const sentId = json.messages?.[0]?.id;
-    if (!res.ok || !sentId) return { error: json.error?.message ?? `WhatsApp API error (${res.status})` };
-    wamid = sentId;
+    return { error: "WhatsApp sending is off: set WHATSAPP_VIA_SOCIALLY_SNAP to live (every number goes through Socially Snap)." };
   } else {
     // Through the Socially Snap API. A dry run comes back as { error }, so nothing is stored.
     const sent = await sendTemplateViaSociallySnap(contact.wa_id, template.name, template.language, values, account.phone_number_id);

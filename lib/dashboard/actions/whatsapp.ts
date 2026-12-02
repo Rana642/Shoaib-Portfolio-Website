@@ -7,7 +7,7 @@ import { db } from "../db";
 import { getAdminUser } from "../auth";
 import { bookingFromForm, sendText, updateChat, type ChatPatch } from "../../whatsapp";
 import { sendWhatsAppPurchase } from "../../whatsapp/conversions";
-import { completeEmbeddedSignup, linkSociallySnapNumber, removeWhatsAppNumber, restoreOwnCallback } from "../../whatsapp/onboarding";
+import { linkSociallySnapNumber, removeWhatsAppNumber } from "../../whatsapp/onboarding";
 import { accountOfChat, createTemplate, deleteTemplate, listTemplates, sendTemplate } from "../../whatsapp/templates";
 import type { TemplateInput } from "../../whatsapp/template-shared";
 import { cancelBroadcast, createBroadcast, previewAudience, type Audience } from "../../whatsapp/broadcasts";
@@ -78,13 +78,6 @@ export async function linkSociallySnapNumberAction(formData: FormData) {
   // Only a fixed code goes in the URL; the reason is shown from the server side, never from the query string.
   if (!("ok" in result)) console.error("linkSociallySnapNumberAction:", result.error);
   redirect(`/dashboard/whatsapp/numbers?linked=${"ok" in result ? "ok" : "failed"}`);
-}
-
-/** The way back from Socially Snap: this site gets the number's webhooks again. */
-export async function restoreWhatsAppCallback(formData: FormData) {
-  await assertAuthed();
-  const result = await restoreOwnCallback(String(formData.get("account_id") ?? ""));
-  redirect(`/dashboard/whatsapp/numbers?callback=${"ok" in result ? "restored" : "failed"}`);
 }
 
 /** Booking details for a chat; marks it Booked. */
@@ -170,25 +163,6 @@ export async function deleteQuickReply(id: string) {
   const result = await deleteQuickReplyById(id);
   revalidatePath("/dashboard/whatsapp/automation");
   return result;
-}
-
-/** Embedded Signup finished in the browser — connect the number. */
-export async function finishWhatsAppSignup(input: { code: string; wabaId: string; phoneNumberId: string; event: string }) {
-  await assertAuthed();
-  const ok = /^[A-Za-z0-9_\-.]{10,1000}$/.test(input.code) && /^\d{5,25}$/.test(input.wabaId) && /^\d{5,25}$/.test(input.phoneNumberId);
-  if (!ok) return { error: "Sign-up data looked wrong — try again." };
-  try {
-    const r = await completeEmbeddedSignup({
-      code: input.code,
-      wabaId: input.wabaId,
-      phoneNumberId: input.phoneNumberId,
-      coexistence: input.event === "FINISH_WHATSAPP_BUSINESS_APP_ONBOARDING",
-    });
-    revalidatePath("/dashboard/whatsapp");
-    return { ok: true, display: r.display };
-  } catch (e) {
-    return { error: e instanceof Error ? e.message : "Couldn't connect the number." };
-  }
 }
 
 // ── Message templates ───────────────────────────────────────────────

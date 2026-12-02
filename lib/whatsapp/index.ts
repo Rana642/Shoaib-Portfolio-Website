@@ -2,11 +2,9 @@ import "server-only";
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { db } from "../dashboard/db";
 import { getVaultCredential } from "../marketing-vault";
-import { decryptField } from "../api-vault-crypto";
 import { sociallySnapMode } from "../socially-snap/client";
 import { sendInteractiveViaSociallySnap, sendTextViaSociallySnap } from "../socially-snap/send";
 import { replaceableStatuses } from "../socially-snap/inbound";
-import { NO_META_TOKEN } from "../socially-snap/link";
 import { isOptInPrompt, isOptInYes, isStartWord, isStopWord } from "./words";
 
 /**
@@ -38,26 +36,6 @@ export async function optInQuestionOpen(contactId: string, atIso: string): Promi
  */
 
 export const GRAPH = "https://graph.facebook.com/v23.0";
-
-/** The token for a number: its own business token (Embedded Signup /
- *  coexistence) or, for the Socially Snap test number, the vault's
- *  system-user token. */
-export async function tokenForAccount(accountId: string): Promise<string> {
-  const { data } = await db.from("wa_accounts").select("access_token_enc, via_socially_snap").eq("id", accountId).maybeSingle();
-  // A number linked from Socially Snap never falls back to the vault token (that one is for another WABA).
-  if (data?.via_socially_snap) throw new Error(NO_META_TOKEN);
-  if (data?.access_token_enc) return decryptField(data.access_token_enc as string);
-  return (await whatsappCredential()).access_token;
-}
-
-/** Same, but as a value: for the send paths that answer with { error } instead of throwing. */
-export async function tokenOrError(accountId: string): Promise<{ token: string } | { error: string }> {
-  try {
-    return { token: await tokenForAccount(accountId) };
-  } catch (e) {
-    return { error: e instanceof Error ? e.message : "Couldn't get the WhatsApp token." };
-  }
-}
 
 export async function whatsappCredential() {
   return getVaultCredential("whatsapp");
@@ -526,16 +504,7 @@ export async function sendText(contactId: string, text: string, via: "api" | "au
 
   let wamid: string;
   if (sociallySnapMode() === "off") {
-    const found = await tokenOrError(account.id);
-    if ("error" in found) return found;
-    const res = await fetch(`${GRAPH}/${account.phone_number_id}/messages`, {
-      method: "POST",
-      headers: { Authorization: `Bearer ${found.token}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ messaging_product: "whatsapp", to: contact.wa_id, type: "text", text: { body: text } }),
-    });
-    const json = (await res.json()) as { messages?: { id: string }[]; error?: { message?: string } };
-    if (!res.ok || !json.messages?.[0]?.id) return { error: json.error?.message ?? `WhatsApp API error (${res.status})` };
-    wamid = json.messages[0].id;
+    return { error: "WhatsApp sending is off: set WHATSAPP_VIA_SOCIALLY_SNAP to live (every number goes through Socially Snap)." };
   } else {
     // Through the Socially Snap API. A dry run comes back as { error }, so nothing is stored.
     const sent = await sendTextViaSociallySnap(contact.wa_id, text, account.phone_number_id);
@@ -579,16 +548,7 @@ export async function sendInteractive(contactId: string, interactive: Record<str
 
   let wamid: string;
   if (sociallySnapMode() === "off") {
-    const found = await tokenOrError(account.id);
-    if ("error" in found) return found;
-    const res = await fetch(`${GRAPH}/${account.phone_number_id}/messages`, {
-      method: "POST",
-      headers: { Authorization: `Bearer ${found.token}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ messaging_product: "whatsapp", to: contact.wa_id, type: "interactive", interactive }),
-    });
-    const json = (await res.json()) as { messages?: { id: string }[]; error?: { message?: string } };
-    if (!res.ok || !json.messages?.[0]?.id) return { error: json.error?.message ?? `WhatsApp API error (${res.status})` };
-    wamid = json.messages[0].id;
+    return { error: "WhatsApp sending is off: set WHATSAPP_VIA_SOCIALLY_SNAP to live (every number goes through Socially Snap)." };
   } else {
     const sent = await sendInteractiveViaSociallySnap(contact.wa_id, interactive, account.phone_number_id);
     if ("error" in sent) return sent;
