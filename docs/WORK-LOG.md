@@ -4,6 +4,31 @@ Newest first. Short notes so work can continue on any machine. The full
 context (decisions, gotchas, rules) is in the second-brain vault:
 `Obsidian-my-2nd-Brain/03-Projects/Shoaib-Nabi-Noor/memory/MEMORY.md`.
 
+## 2026-12-03 — API Vault rebuilt, server load cut, admin behind Cloudflare
+- **Shared upload fix (main f225f2d):** a Drive story file used by several posts was deleted from R2 after the first one posted. `deleteUploadsIfUnused` now keeps it while any waiting post uses it.
+- **API Vault is its own page (main 93aaaf2):** `/dashboard/api-vault`, out of the Password Vault. `scripts/api-vault-push.mjs` reads `Shared/secrets/abs-api-vault.env` (never committed). Commands: `template`, `check`, or push with section names. It encrypts with the server key and reads each value back to check it. Values are never printed.
+- **Vault rebuilt:** the old values were locked with the lost Vercel key. Refilled and tested live:
+  - Meta: meta_marketing (4 ad accounts), meta_posting, instagram_login (IG app "Ads by Shoaib-IG" 999378643116905, inside the Socially Snap Planner app).
+  - LinkedIn: linkedin_company, linkedin_personal.
+  - gmb: Socially Snap GCP project, client "Socially Snap — adsbyshoaib dashboard", new secret.
+  - One Google token for all the rest: OAuth Playground with "Web client 1" (GCP project ads-by-shoaib-crm, In production), 15 scopes. Same client + token in google_ads, ga4, gsc, gtm, gam, youtube, google_workspace, gmail, google_calendar, google_caldav. Gmail, Calendar, Drive, Docs and Sheets APIs enabled in that project.
+  - Keys: dataforseo ($55.56), pagespeed, google_drive, mcp_signin, tiktok.
+  - 21 of 23 work. Not needed: whatsapp (Shoaib: ABS uses the Socially Snap developer API, no direct Meta connection) and tiktok_sandbox (App Review demo only).
+- **5 failed Google Business posts resent** (Silver Sand 19 and 22, Elegant 001, Avenza Land 40, Avalon 79). Each went to Google only, 5 min apart; the old FB/IG/LinkedIn results were put back on the row. Gotcha: `publishOne` reads `result.live`/`result.native`, but failed rows store `result.platforms`, so a plain re-schedule would post FB/IG again.
+- **Server load (Hostinger "Plan resources" 76%):**
+  - `whatsapp-auto` pg_cron is OFF. New on/off card on WhatsApp → Automation (main 42a1f7d), using SQL functions `wa_auto_cron_status()` and `wa_auto_cron_set(bool)`, already run in Supabase. Turn it on only in working hours.
+  - `gbp-reply-cron` moved to every 30 min. Live crons now: social */15, gbp-reply */30, billing daily, whatsapp-auto off.
+  - `admin.adsbyshoaib.com` is now Proxied on Cloudflare (SSL Full, Bot Fight Mode off). `/_next/static` comes from the Cloudflare cache; the WhatsApp webhook answers as before.
+- **Google OAuth:** `https://admin.adsbyshoaib.com/api/gbp/callback` is on the gmb client (pending item 4 done).
+- **Meta apps:** Socially Snap (WhatsApp) review approved 25 Oct. Socially Snap Planner and ABS Marketing are Live on Standard Access; review never submitted, not needed while only Shoaib's own assets connect. No required actions.
+- **TikTok:** app "Ads by Shoaib Planner" is still a Draft. No products, no scopes, no demo video, never submitted. No TikTok account has ever connected. Planned for 2026-12-04.
+- **Pending:**
+  - TikTok app setup + sandbox demo video + submit.
+  - After 1-2 days, disable old secrets: Web client 1 `gHmt`, MCP sign-in `mJV8`.
+  - Watch Hostinger usage.
+  - `docs/HOSTING-ENV.md` still says the vault key is missing; update it.
+  - The `SUPABASE_DB_URL` line in `.env.local` is missing, so Claude can't run SQL; Shoaib runs it in the SQL editor.
+
 ## 2026-12-01 — Design system v2, new UI, website on Cloudflare
 - **Design system v2:** colors kept; new type (Bricolage Grotesque + Instrument Sans), citrus primary button, 6/12/20px radius by role, flat cards, one motion moment per page. Claude Design System artifact: https://claude.ai/artifact/EZr1KrtZyQrfzxf8X2qBJb. Homepage canvas (A chosen): https://claude.ai/artifact/5ocBecVrLK5Xaj3MT7mysP
 - **Code (branch `homepage-v2`, not merged to main):** homepage rebuilt (`components/home/HomeV2.tsx`); all public pages moved to v2 by a class codemod; `Reveal` is now static; final CTA reuses the homepage band. Copy unchanged.
