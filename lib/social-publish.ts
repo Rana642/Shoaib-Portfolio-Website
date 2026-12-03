@@ -1,12 +1,12 @@
 import "server-only";
 import { db } from "@/lib/dashboard/db";
 import type { ScheduledPost } from "@/lib/dashboard/types";
-import { markPostResult } from "@/lib/scheduled-posts";
+import { deleteUploadsIfUnused, markPostResult } from "@/lib/scheduled-posts";
 import { GBP_PLATFORM, gbpPlannerLocation, isGbpPaceError, publishGbpPhotoPost } from "@/lib/gbp";
 import { mintFacebookMediaUrl } from "@/lib/social-facebook-media";
 import { postToAllProjectAccounts, type PlatformPostResult, type ReelPending } from "@/lib/social-post";
 import { mintInstagramMediaUrl } from "@/lib/social-instagram-media";
-import { presignDownload, deleteObject } from "@/lib/storage";
+import { presignDownload } from "@/lib/storage";
 import { queueStoryCopy } from "@/lib/post-as-story";
 import { restorePublishedMedia } from "@/lib/social-media-restore";
 import { holdLimitMs, HOLD_RETRY_MS, isRateLimited, isRetryable, type HoldInfo } from "@/lib/social-connection-hold";
@@ -223,13 +223,7 @@ export async function publishOne(post: ScheduledPost, run: RunState): Promise<{ 
     // Facebook check (lib/social-verify.ts) clears the upload once it is.
     // Best-effort: a storage failure must never turn a success into a failure.
     if (ok && !allResults.some((r) => r.platform === "facebook" && r.native)) {
-      for (const key of [post.media_key, post.cover_key].filter((k): k is string => Boolean(k))) {
-        try {
-          await deleteObject(key);
-        } catch {
-          /* orphaned object, cleaned up by a future storage audit — not fatal */
-        }
-      }
+      await deleteUploadsIfUnused(post.id, [post.media_key, post.cover_key]);
     }
 
     const peakUsage = Math.max(0, ...allResults.map((r) => r.usagePercent ?? 0));
