@@ -228,3 +228,12 @@ export async function cancelWhatsAppBroadcast(id: string) {
   revalidatePath("/dashboard/whatsapp/broadcasts");
   return result;
 }
+
+/** The every-minute 'whatsapp-auto' pg_cron job: on only during working hours (Shoaib, 2026-12-03). */
+export async function setWhatsAppCron(on: boolean) {
+  await assertAuthed();
+  const { data, error } = await db.rpc("wa_auto_cron_set", { turn_on: on });
+  if (error) return { error: error.message };
+  revalidatePath("/dashboard/whatsapp/automation");
+  return { ok: true, on: data === true };
+}

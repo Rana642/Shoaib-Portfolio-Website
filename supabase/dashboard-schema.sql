@@ -1914,3 +1914,27 @@ create table if not exists wa_watch_keys (
   revoked_at timestamptz
 );
 alter table wa_watch_keys enable row level security;
+
+-- ── WhatsApp cron on/off switch (2026-12-03) ─────────────────────────
+-- Shoaib: run 'whatsapp-auto' only during working hours, switched from the
+-- dashboard (WhatsApp → Automation). Pausing the pg_cron job means Hostinger
+-- gets no calls at all; inbound messages still arrive on the webhook.
+create or replace function public.wa_auto_cron_status() returns boolean
+language sql security definer set search_path = public, cron as $$
+  select active from cron.job where jobname = 'whatsapp-auto' limit 1;
+$$;
+create or replace function public.wa_auto_cron_set(turn_on boolean) returns boolean
+language plpgsql security definer set search_path = public, cron as $$
+declare jid bigint;
+begin
+  select jobid into jid from cron.job where jobname = 'whatsapp-auto' limit 1;
+  if jid is null then raise exception 'pg_cron job whatsapp-auto not found'; end if;
+  perform cron.alter_job(jid, active := turn_on);
+  return turn_on;
+end $$;
+revoke all on function public.wa_auto_cron_status() from public, anon, authenticated;
+revoke all on function public.wa_auto_cron_set(boolean) from public, anon, authenticated;
+grant execute on function public.wa_auto_cron_status() to service_role;
+grant execute on function public.wa_auto_cron_set(boolean) to service_role;
+-- Start with it OFF:
+select public.wa_auto_cron_set(false);

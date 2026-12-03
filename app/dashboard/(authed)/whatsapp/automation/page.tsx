@@ -3,7 +3,8 @@ import { db } from "@/lib/dashboard/db";
 import { Card, PageHeader } from "@/components/dashboard/ui";
 import { AutomationForm, QuickRepliesManager } from "@/components/whatsapp/AutomationForm";
 import { withDefaults, type AutomationSettings } from "@/lib/whatsapp/automation-shared";
-import { addQuickReply, deleteQuickReply, saveBookingBotSettings, saveWhatsAppAutomation } from "@/lib/dashboard/actions/whatsapp";
+import { addQuickReply, deleteQuickReply, saveBookingBotSettings, saveWhatsAppAutomation, setWhatsAppCron } from "@/lib/dashboard/actions/whatsapp";
+import { CronSwitch } from "@/components/whatsapp/CronSwitch";
 import { BookingBotCard, type BookingBotSettings } from "@/components/whatsapp/BookingBotCard";
 
 export const dynamic = "force-dynamic";
@@ -27,6 +28,9 @@ export default async function WhatsAppAutomationPage({ searchParams }: { searchP
   const { data: quick } = selected
     ? await db.from("wa_quick_replies").select("id, title, body").eq("account_id", selected.id).order("sort_order")
     : { data: [] };
+  // null = the switch SQL has not been run yet (or the job is missing).
+  const cron = await db.rpc("wa_auto_cron_status");
+  const cronOn = cron.error || cron.data === null ? null : cron.data === true;
   const name = (a: (typeof accounts)[number]) => a.client_projects?.name ?? a.label ?? a.display_phone ?? "WhatsApp";
   const initial: AutomationSettings = withDefaults(selected?.automation);
 
@@ -46,6 +50,7 @@ export default async function WhatsAppAutomationPage({ searchParams }: { searchP
   return (
     <>
       <PageHeader title="WhatsApp automation" description="Automatic replies per number. Everything is off until you write the message and switch it on." />
+      <CronSwitch initial={cronOn} onSet={setWhatsAppCron} />
       {!selected ? (
         <Card className="p-6">
           <p className="text-small text-ink-muted">No WhatsApp number connected yet.</p>
