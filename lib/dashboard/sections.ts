@@ -309,7 +309,7 @@ export const SECTIONS: Section[] = [
         title: "Password Vault",
         items: [
           { href: `${D}/vault`, label: "Password Vault", icon: KeyRound },
-          { href: `${D}/api-vault`, label: "API Vault", icon: Plug, hidden: true },
+          { href: `${D}/api-vault`, label: "API Vault", icon: Plug },
         ],
       },
     ],
