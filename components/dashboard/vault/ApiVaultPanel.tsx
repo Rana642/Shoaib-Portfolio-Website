@@ -17,7 +17,7 @@ type Listed = Awaited<ReturnType<typeof listCredentials>>;
  * master password decides when this screen opens — the list is only loaded
  * after unlock and is dropped with everything else on lock.
  */
-export default function ApiVaultPanel({ ready, onLock }: { ready: boolean; onLock: () => void }) {
+export default function ApiVaultPanel({ ready, onLock }: { ready: boolean; onLock?: () => void }) {
   const [credentials, setCredentials] = useState<Listed | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -49,17 +49,19 @@ export default function ApiVaultPanel({ ready, onLock }: { ready: boolean; onLoc
           readable by the server, because the crons and the MCP tools use them.
         </p>
         {ready && <AddCredentialButton onSaved={load} />}
-        <button onClick={onLock} className={buttonStyles.secondary}>
-          <Lock className="size-4" aria-hidden />
-          Lock
-        </button>
+        {onLock && (
+          <button onClick={onLock} className={buttonStyles.secondary}>
+            <Lock className="size-4" aria-hidden />
+            Lock
+          </button>
+        )}
       </div>
 
       {!ready && (
         <Card className="p-4 mb-6 border-citrus/40 bg-citrus/10">
           <p className="text-small">
             <strong>API_VAULT_ENCRYPTION_KEY</strong> isn&apos;t set on the server yet — the API Vault can&apos;t
-            encrypt or decrypt anything until it is. Add it to <code>.env.local</code> and to Vercel&apos;s environment
+            encrypt or decrypt anything until it is. Add it to <code>.env.local</code> and to the server&apos;s environment
             variables, then redeploy.
           </p>
         </Card>
