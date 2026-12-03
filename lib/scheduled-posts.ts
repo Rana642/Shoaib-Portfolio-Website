@@ -1,5 +1,6 @@
 import "server-only";
 import { db } from "./dashboard/db";
+import { deleteObject } from "./storage";
 import type { ScheduledPost } from "./dashboard/types";
 import { DuplicateMediaError, findContentMatch, fingerprintStored, type Fingerprint } from "./media-fingerprint";
 
@@ -258,4 +259,31 @@ export async function setPostSchedule(id: string, dateStr: string, timeStr: stri
     .update({ scheduled_at: pktToScheduledAt(dateStr, timeStr), time_manual: true })
     .eq("id", id);
   if (error) throw new Error(error.message);
+}
+
+/** Statuses of a row that still needs its upload: it hasn't gone out yet. */
+const WAITING_STATUSES = ["pending_caption", "needs_changes", "scheduled"] as const;
+
+/**
+ * Deletes a published post's upload(s), but only the keys no other waiting
+ * row uses. Story folders (lib/story-drive.ts) reuse one key per Drive file,
+ * so the same story can sit in the queue twice; deleting it after the first
+ * one went out left the second with nothing to send (a 404 for Facebook,
+ * error 2207076 for Instagram). Best-effort: never throws.
+ */
+export async function deleteUploadsIfUnused(postId: string, keys: (string | null | undefined)[]): Promise<void> {
+  for (const key of keys.filter((k): k is string => Boolean(k))) {
+    try {
+      const { count, error } = await db
+        .from("scheduled_posts")
+        .select("id", { count: "exact", head: true })
+        .neq("id", postId)
+        .in("status", [...WAITING_STATUSES])
+        .or(`media_key.eq.${key},cover_key.eq.${key}`);
+      if (error || count) continue; // unsure or still needed: keep it
+      await deleteObject(key);
+    } catch {
+      /* orphaned object, cleaned up by a future storage audit — not fatal */
+    }
+  }
 }

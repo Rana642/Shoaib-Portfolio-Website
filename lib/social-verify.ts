@@ -7,7 +7,8 @@ import { GRAPH_BASE, deleteFacebookPostStrict, postFacebookPhoto, publishFaceboo
 import { mintFacebookMediaUrl } from "./social-facebook-media";
 import { restorePublishedMedia } from "./social-media-restore";
 import type { PlatformPostResult } from "./social-post";
-import { deleteObject, headObject, presignDownload } from "./storage";
+import { deleteUploadsIfUnused } from "./scheduled-posts";
+import { headObject, presignDownload } from "./storage";
 
 /**
  * Every Facebook post the Planner counts as sent is checked on Facebook
@@ -186,9 +187,7 @@ export async function verifyFacebookPosts(deadline: number): Promise<number> {
     // A posted row whose Facebook copies are all confirmed: its upload is no longer needed.
     const after = { ...row, result };
     if (row.status === "posted" && !nowFailed && fbEntries(after).every((r) => r.verified_at)) {
-      for (const key of [row.media_key, row.cover_key].filter((k): k is string => Boolean(k))) {
-        await deleteObject(key).catch(() => {});
-      }
+      await deleteUploadsIfUnused(row.id, [row.media_key, row.cover_key]);
     }
   }
 
