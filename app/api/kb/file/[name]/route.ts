@@ -1,5 +1,5 @@
 import sharp from "sharp";
-import { verifyKbFile, sniff } from "@/lib/kb-files";
+import { verifyKbFile, sniff, OFFICE_TYPES } from "@/lib/kb-files";
 import { fetchObject, presignDownload, isStorageConfigured } from "@/lib/storage";
 
 export const runtime = "nodejs";
@@ -36,7 +36,7 @@ export async function GET(request: Request) {
     return new Response("Not found", { status: 404, headers: HEADERS });
   }
 
-  const detected = sniff(file.buffer);
+  const detected = sniff(file.buffer, key);
   const mime = detected?.mime ?? file.contentType;
   const cache = "public, max-age=31536000, s-maxage=31536000, immutable";
   const name = decodeURIComponent(url.pathname.split("/").pop() ?? "file").replace(/["\r\n]/g, "");
@@ -47,6 +47,13 @@ export async function GET(request: Request) {
     }
     return new Response(new Uint8Array(file.buffer), {
       headers: { ...HEADERS, "Content-Type": mime, "Content-Disposition": `inline; filename="${name}"`, "Cache-Control": cache },
+    });
+  }
+
+  if (Object.values(OFFICE_TYPES).includes(mime)) {
+    if (file.buffer.length > MAX_DIRECT_BYTES) return Response.redirect(await presignDownload(key, undefined, 6 * 3600), 302);
+    return new Response(new Uint8Array(file.buffer), {
+      headers: { ...HEADERS, "Content-Type": mime, "Content-Disposition": `attachment; filename="${name}"`, "Cache-Control": cache },
     });
   }
 

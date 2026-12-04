@@ -69,10 +69,10 @@ export async function POST(request: Request) {
       }
       try {
         const { buffer } = await fetchObject(key);
-        const type = buffer.length <= MAX_FILE_BYTES ? sniff(buffer) : null;
+        const type = buffer.length <= MAX_FILE_BYTES ? sniff(buffer, name) : null;
         if (!type || (IMAGE_KINDS.has(token.k) && !type.mime.startsWith("image/"))) {
           await deleteObject(key).catch(() => undefined);
-          results.push({ name, ok: false, error: IMAGE_KINDS.has(token.k) ? "Not a supported image (png/jpg/webp/gif)." : "Not a supported file (image or PDF)." });
+          results.push({ name, ok: false, error: IMAGE_KINDS.has(token.k) ? "Not a supported image (png/jpg/webp/gif)." : "Not a supported file (image, PDF, Word, Excel or PowerPoint)." });
           continue;
         }
         const title = files.length === 1 ? token.t : `${token.t} — ${name.replace(/\.[^.]+$/, "")}`;

@@ -1938,3 +1938,90 @@ grant execute on function public.wa_auto_cron_status() to service_role;
 grant execute on function public.wa_auto_cron_set(boolean) to service_role;
 -- Start with it OFF:
 select public.wa_auto_cron_set(false);
+
+-- ── Client collaboration on the user MCP (2026-12-03) ────────────────
+-- Shoaib: a client (first: Ahmed Jahanzaib Shah, Tad Pharma + Meezab Z) works
+-- with his own Claude on HIS projects only: writes KB docs (group kb_write),
+-- and shares tasks, fact checks, approval/document requests and messages with
+-- Shoaib (group collab). Every row belongs to one project; the user MCP only
+-- ever touches the projects granted in mcp_users.project_ids.
+
+-- Old version of a doc before a client changed it (undo / audit).
+create table if not exists kb_doc_history (
+  id uuid primary key default gen_random_uuid(),
+  project_id uuid not null references client_projects (id) on delete cascade,
+  doc_type text not null,
+  slug text not null,
+  title text,
+  content text,                        -- null = the doc did not exist before
+  changed_by text not null,            -- email
+  changed_at timestamptz not null default now()
+);
+create index if not exists kb_doc_history_doc_idx on kb_doc_history (project_id, doc_type, slug, changed_at desc);
+alter table kb_doc_history enable row level security;
+
+create table if not exists collab_tasks (
+  id uuid primary key default gen_random_uuid(),
+  project_id uuid not null references client_projects (id) on delete cascade,
+  title text not null,
+  details text,
+  status text not null default 'todo' check (status in ('todo', 'doing', 'blocked', 'done', 'dropped')),
+  owner text not null default 'shoaib' check (owner in ('shoaib', 'client', 'both')),
+  due_date date,
+  progress_note text,
+  created_by text not null,
+  updated_by text,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  done_at timestamptz
+);
+create index if not exists collab_tasks_project_idx on collab_tasks (project_id, status);
+alter table collab_tasks enable row level security;
+
+-- Source of facts: a claim from the KB marked verified / wrong / unsure, with proof.
+create table if not exists collab_fact_checks (
+  id uuid primary key default gen_random_uuid(),
+  project_id uuid not null references client_projects (id) on delete cascade,
+  doc_type text,
+  slug text,
+  claim text not null,
+  verdict text not null check (verdict in ('verified', 'wrong', 'unsure')),
+  correct_value text,
+  evidence text,
+  source_url text,
+  checked_by text not null,
+  created_at timestamptz not null default now()
+);
+create index if not exists collab_fact_checks_project_idx on collab_fact_checks (project_id, created_at desc);
+alter table collab_fact_checks enable row level security;
+
+-- Shoaib asks: approve something, or send a document. The client answers.
+create table if not exists collab_requests (
+  id uuid primary key default gen_random_uuid(),
+  project_id uuid not null references client_projects (id) on delete cascade,
+  kind text not null check (kind in ('approval', 'document')),
+  title text not null,
+  details text,
+  link text,
+  status text not null default 'open' check (status in ('open', 'approved', 'changes', 'rejected', 'sent', 'cancelled')),
+  response text,
+  asset_ids uuid[] not null default '{}',
+  created_by text not null,
+  responded_by text,
+  created_at timestamptz not null default now(),
+  responded_at timestamptz
+);
+create index if not exists collab_requests_project_idx on collab_requests (project_id, status);
+alter table collab_requests enable row level security;
+
+create table if not exists collab_messages (
+  id uuid primary key default gen_random_uuid(),
+  project_id uuid not null references client_projects (id) on delete cascade,
+  sender text not null check (sender in ('shoaib', 'client')),
+  sender_email text not null,
+  body text not null,
+  created_at timestamptz not null default now(),
+  read_at timestamptz                  -- when the OTHER side read it
+);
+create index if not exists collab_messages_project_idx on collab_messages (project_id, created_at desc);
+alter table collab_messages enable row level security;

@@ -55,7 +55,7 @@ export default function KbUploader({ token, imagesOnly }: { token: string; image
           ref={inputRef}
           type="file"
           multiple
-          accept={imagesOnly ? "image/png,image/jpeg,image/webp,image/gif" : "image/png,image/jpeg,image/webp,image/gif,application/pdf"}
+          accept={imagesOnly ? "image/png,image/jpeg,image/webp,image/gif" : "image/png,image/jpeg,image/webp,image/gif,application/pdf,.docx,.xlsx,.pptx"}
           className="sr-only"
           onChange={(e) => {
             setFiles(Array.from(e.target.files ?? []).slice(0, 10));

@@ -7,6 +7,7 @@ import { registerMarketingTools } from "@/lib/mcp-marketing-tools";
 import { registerKnowledgeTools, KB_SERVER_INSTRUCTIONS } from "@/lib/mcp-knowledge-tools";
 import { registerSociallySnapPlatformTool, registerWhatsAppTools } from "@/lib/mcp-whatsapp-tools";
 import { registerMcpUserAdminTools } from "@/lib/mcp-user-admin-tools";
+import { registerCollabAdminTools } from "@/lib/mcp-collab-admin-tools";
 import { registerDriveBackupTools } from "@/lib/mcp-drive-backup-tools";
 
 /**
@@ -42,6 +43,7 @@ ${PLANNER_INSTRUCTIONS}` });
   registerWhatsAppTools(server);
   registerSociallySnapPlatformTool(server);
   registerMcpUserAdminTools(server);
+  registerCollabAdminTools(server);
   registerDriveBackupTools(server);
 
   const transport = new WebStandardStreamableHTTPServerTransport({ sessionIdGenerator: undefined });

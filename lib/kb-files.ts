@@ -32,16 +32,30 @@ function safeEqual(a: string, b: string): boolean {
 }
 
 /** Detects png/jpeg/webp/gif/pdf from the bytes — never trust a declared type. */
-export function sniff(buf: Buffer): { mime: string; ext: string } | null {
+/** Office files are ZIPs inside; the file name (or storage key) tells which one. */
+export const OFFICE_TYPES: Record<string, string> = {
+  docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+  pptx: "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+};
+
+export function sniff(buf: Buffer, name?: string): { mime: string; ext: string } | null {
   if (buf.length > 12) {
     if (buf[0] === 0x89 && buf[1] === 0x50 && buf[2] === 0x4e && buf[3] === 0x47) return { mime: "image/png", ext: "png" };
     if (buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff) return { mime: "image/jpeg", ext: "jpg" };
     if (buf.toString("ascii", 0, 4) === "RIFF" && buf.toString("ascii", 8, 12) === "WEBP") return { mime: "image/webp", ext: "webp" };
     if (buf.toString("ascii", 0, 4) === "GIF8") return { mime: "image/gif", ext: "gif" };
     if (buf.toString("ascii", 0, 4) === "%PDF") return { mime: "application/pdf", ext: "pdf" };
+    if (name && buf[0] === 0x50 && buf[1] === 0x4b && buf[2] === 0x03 && buf[3] === 0x04) {
+      const ext = name.toLowerCase().split(".").pop() ?? "";
+      if (OFFICE_TYPES[ext]) return { mime: OFFICE_TYPES[ext], ext };
+    }
   }
   return null;
 }
+
+/** A stored document that is not an image (PDF or Office): served as a download. */
+export const isDocumentMime = (mime: string) => mime === "application/pdf" || Object.values(OFFICE_TYPES).includes(mime);
 
 const slugify = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 60) || "file";
 
