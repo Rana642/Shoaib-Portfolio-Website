@@ -128,13 +128,14 @@ export const SECTIONS: Section[] = [
     label: "Clients",
     icon: Users,
     description: "Your clients, their monthly reports and letters.",
-    match: [`${D}/clients`, `${D}/reports`, `${D}/letterhead`],
+    match: [`${D}/clients`, `${D}/reports`, `${D}/letterhead`, `${D}/collab`],
     groups: [
       {
         title: "Clients",
         items: [
           { href: `${D}/clients`, label: "Clients", icon: Users },
           { href: `${D}/reports`, label: "Monthly reports", icon: FileBarChart },
+          { href: `${D}/collab`, label: "Client inbox", icon: MessageSquareText },
         ],
       },
       {

@@ -6,6 +6,7 @@ import { kbScope } from "./kb-scope";
 import { registerKnowledgeTools } from "./mcp-knowledge-tools";
 import { DESIGN_INSTRUCTIONS, registerUserDesignTools } from "./mcp-user-design-tools";
 import { PLANNER_INSTRUCTIONS, registerUserPlannerTools } from "./mcp-user-planner-tools";
+import { COLLAB_INSTRUCTIONS, KB_WRITE_INSTRUCTIONS, registerUserCollabTools } from "./mcp-user-collab-tools";
 
 /**
  * Tools of the restricted USER MCP (/api/mcp-user). The user gets only what the
@@ -24,9 +25,19 @@ export const USER_SERVER_INSTRUCTIONS =
 export function userServerInstructions(groups: string[]): string {
   const design = groups.includes("kb_design");
   const planner = groups.includes("planner");
-  if (!design && !planner) return USER_SERVER_INSTRUCTIONS;
+  const write = groups.includes("kb_write");
+  const collab = groups.includes("collab");
+  if (!design && !planner && !write && !collab) return USER_SERVER_INSTRUCTIONS;
   const base = USER_SERVER_INSTRUCTIONS.replace("a restricted, read-only view of", "a restricted view of");
-  return [base, design ? `You may also save pictures to your own project's knowledge base. ${DESIGN_INSTRUCTIONS}` : "", planner ? PLANNER_INSTRUCTIONS : ""].filter(Boolean).join(" ");
+  return [
+    base,
+    design ? `You may also save pictures to your own project's knowledge base. ${DESIGN_INSTRUCTIONS}` : "",
+    planner ? PLANNER_INSTRUCTIONS : "",
+    write ? KB_WRITE_INSTRUCTIONS : "",
+    collab ? COLLAB_INSTRUCTIONS : "",
+  ]
+    .filter(Boolean)
+    .join(" ");
 }
 
 /** Read-only KB tools that take a projectName (scoped by kbScope) or are safe as they are. */
@@ -93,6 +104,9 @@ export function registerUserTools(server: McpServer, user: McpUser): void {
 
   // Group "planner": the person's own client-portal Planner access (lib/mcp-user-planner-tools.ts).
   if (user.groups.includes("planner")) registerUserPlannerTools(server, user);
+
+  // Groups "kb_write" (write docs, save documents) and "collab" (tasks, fact checks, requests, messages with Shoaib): lib/mcp-user-collab-tools.ts.
+  if (user.groups.includes("kb_write") || user.groups.includes("collab")) registerUserCollabTools(server, user);
 
   // Always-available, harmless: who am I and what may I do.
   server.registerTool(

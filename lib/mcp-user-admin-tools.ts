@@ -9,7 +9,7 @@ import { db } from "./dashboard/db";
  * changing access needs confirm=true; without it you only get a preview.
  */
 
-const GROUPS = ["kb_read", "kb_design", "planner"] as const;
+const GROUPS = ["kb_read", "kb_design", "planner", "kb_write", "collab"] as const;
 const READ = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false };
 const WRITE = { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false };
 const text = (t: string) => ({ content: [{ type: "text" as const, text: t }] });
@@ -73,7 +73,7 @@ Args:
   - email (string): the person's Google email.
   - name (string, optional).
   - projects (string[]): project names or "Client — Project" labels; each must match exactly one project. REPLACES the person's project list.
-  - groups (string[], default ["kb_read"]): "kb_read" = read-only Knowledge Base of their projects. "kb_design" = design graphics from their chat under the project's design_guide doc: design_brief, plus saving pictures (their photo, references, finished designs) into their own project's knowledge base (kb_save_image, kb_create_upload_link). No deletes, no docs, no Planner. "planner" = the person's own client-portal Planner access (same email): list, upload, edit, delete and publish exactly as far as their portal features allow, re-checked on every call; delete and publish need confirm.
+  - groups (string[], default ["kb_read"]): "kb_read" = read-only Knowledge Base of their projects. "kb_design" = design graphics from their chat under the project's design_guide doc: design_brief, plus saving pictures (their photo, references, finished designs) into their own project's knowledge base (kb_save_image, kb_create_upload_link). No deletes, no docs, no Planner. "planner" = the person's own client-portal Planner access (same email): list, upload, edit, delete and publish exactly as far as their portal features allow, re-checked on every call; delete and publish need confirm. "kb_write" = create/update knowledge docs of their projects (never delete; old version kept in kb_doc_history; Shoaib is emailed) and save documents (PDF, Word, Excel, PowerPoint, images). "collab" = shared task list, fact checks, answering Shoaib's approval/document requests, and messages with Shoaib (collab_* tools on the admin MCP).
   - active (boolean, default true).
   - confirm (boolean).`,
       inputSchema: {
