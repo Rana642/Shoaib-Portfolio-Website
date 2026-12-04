@@ -17,6 +17,20 @@ context (decisions, gotchas, rules) is in the second-brain vault:
 - **Emails:** go through Resend to `RESEND_TO_EMAIL` (Shoaib) and to the client's MCP email; nothing is sent if Resend isn't configured.
 - **Client connects:** Claude → custom connector `https://adsbyshoaib.com/api/mcp-user`, Google sign-in with the granted email.
 
+## 2026-12-04 — Planner fixes: failing stories, Jumma posts, T&G
+- **Story 404s:** R2 keys deleted before the Dec 3 `deleteUploadsIfUnused` fix. 12 T&G files restored from Drive. "Before and Aftar Makeup.mp4" (T&G story Dec 9, id 38783d94…) has no Drive file any more: Shoaib removes it from the dashboard.
+- **60-second limit:** IG and FB stories via the API reject videos over 60s (error 2207082 or "Fatal"). It is the length, not 4K. Fix: speed up to 58.5s with ffmpeg (`setpts=PTS/s`, `atempo=s`, s = duration/58.5, libx264 crf 22, aac 128k, +faststart).
+  - ROOM-304 (IG, Dec 4 17:30 PKT), ROOM-305 (Dec 5 11:30), ROOM-306 (Dec 6 11:30): sped up, same R2 key.
+  - ROOM-103 reel (Dec 7, IG): 4K downscaled to 1080x1920.
+- **T&G 109.mp4 (61s):** a 58.5s copy was scheduled for Dec 4 at 19:45 PKT on FB and IG (post 2b2b79a7…) and uploaded to the T&G Drive folder as "109 (58s).mp4" (Drive id 1AUxcUNj0mzYXdnW59L1E-9diMnwHHMY7). The old 109.mp4 is in `hold_file_ids`, so the sync skips it.
+- **T&G bridal:** 2 stories from Shoaib's Drive links added for Dec 4; after that the folder runs on random sync.
+- **Jumma posts** for all projects moved to 13:30–14:30 PKT on Friday (the times had passed). The Avenza Avenue caption was rewritten because it was a near-duplicate.
+- **Pending:**
+  - Check the ROOM-304 IG story after 17:30 PKT on Dec 4.
+  - Friday Dec 11 posts reuse R2 keys deleted on Oct 9. They are photos, so they should restore themselves; check on Dec 10.
+  - The ROOM-201 reel video is missing: Shoaib needs to provide it.
+  - Danish posts for Dec 5, 7 and 8 still need captions.
+
 ## 2026-12-03 — API Vault rebuilt, server load cut, admin behind Cloudflare
 - **Shared upload fix (main f225f2d):** a Drive story file used by several posts was deleted from R2 after the first one posted. `deleteUploadsIfUnused` now keeps it while any waiting post uses it.
 - **API Vault is its own page (main 93aaaf2):** `/dashboard/api-vault`, out of the Password Vault. `scripts/api-vault-push.mjs` reads `Shared/secrets/abs-api-vault.env` (never committed). Commands: `template`, `check`, or push with section names. It encrypts with the server key and reads each value back to check it. Values are never printed.
