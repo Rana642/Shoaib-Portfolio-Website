@@ -20,7 +20,7 @@ import { PLATFORMS, type ConnectionStatus, type PlatformDef, type PlatformKey, t
 import type { ProjectOption } from "@/lib/dashboard/types";
 import type { PageChoice } from "@/lib/social-fb";
 import type { DiscoveredOrganization } from "@/lib/social-linkedin";
-import PlatformTile, { type TileAccount, type TileAction } from "./PlatformTile";
+import PlatformTile, { type TikTokVideo, type TileAccount, type TileAction } from "./PlatformTile";
 import ConnectionsMatrix from "./ConnectionsMatrix";
 import ImportModal, { type ImportChoice, type ImportItem } from "./ImportModal";
 import IssuePopover from "./IssuePopover";
@@ -60,7 +60,7 @@ const byKey = (key: PlatformKey) => PLATFORMS.find((p) => p.key === key) as Plat
 export default function ConnectionsHub({
   projects,
   accounts,
-  tiktokFollowers,
+  tiktokStats,
   youtubeSubscribers,
   facebookLogin,
   facebookLogin2,
@@ -78,7 +78,7 @@ export default function ConnectionsHub({
 }: {
   projects: ProjectOption[];
   accounts: HubAccount[];
-  tiktokFollowers: Record<string, number | null>;
+  tiktokStats: Record<string, { followers: number; likes: number; videos: TikTokVideo[] } | null>;
   youtubeSubscribers: Record<string, number | null>;
   facebookLogin: WorkspaceLogin;
   /** A second Facebook profile with access to other clients' Pages. */
@@ -234,14 +234,15 @@ export default function ConnectionsHub({
         id: r.id,
         label: r.label,
         detail:
-          def.key === "tiktok" && tiktokFollowers[r.id] != null
-            ? `${tiktokFollowers[r.id]!.toLocaleString()} followers`
+          def.key === "tiktok" && tiktokStats[r.id]
+            ? `${tiktokStats[r.id]!.followers.toLocaleString()} followers · ${tiktokStats[r.id]!.likes.toLocaleString()} likes`
             : def.key === "youtube" && youtubeSubscribers[r.id] != null
               ? `${youtubeSubscribers[r.id]!.toLocaleString()} subscribers`
               : owner?.via
                 ? `via ${owner.via}`
                 : undefined,
         problem,
+        videos: def.key === "tiktok" ? (tiktokStats[r.id]?.videos ?? []) : undefined,
       };
     });
 

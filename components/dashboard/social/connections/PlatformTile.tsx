@@ -11,7 +11,11 @@ import IssuePopover from "./IssuePopover";
 
 /** `problem`: what's wrong with this account's connection (its token's login
  *  lacks a permission, or the token is dead) — behind a warning sign. */
-export type TileAccount = { id: string; label: string; detail?: string; problem?: string };
+export type TikTokVideo = { id: string; title?: string; cover_image_url?: string; share_url?: string };
+
+/** `videos`: the account's latest TikTok videos (TikTok's video.list scope),
+ *  shown as a thumbnail strip under the account. Undefined for other platforms. */
+export type TileAccount = { id: string; label: string; detail?: string; problem?: string; videos?: TikTokVideo[] };
 
 export type TileAction =
   | { kind: "link"; label: string; href: string }
@@ -71,7 +75,8 @@ function AccountRow({ account }: { account: TileAccount }) {
   const [confirming, setConfirming] = useState(false);
   const [pending, startTransition] = useTransition();
   return (
-    <li className="flex items-center justify-between gap-2 rounded-lg bg-ink/[0.03] px-3 py-2">
+    <li className="rounded-lg bg-ink/[0.03] px-3 py-2">
+      <div className="flex items-center justify-between gap-2">
       <span className="flex items-center gap-2 min-w-0">
         <span className="flex items-center justify-center size-6 rounded-full bg-white border border-ink/10 text-tag font-semibold shrink-0">
           {account.label.charAt(0).toUpperCase()}
@@ -106,7 +111,36 @@ function AccountRow({ account }: { account: TileAccount }) {
           <Trash2 className="size-4" aria-hidden />
         </button>
       )}
+      </div>
+      {account.videos && <VideoStrip videos={account.videos} />}
     </li>
+  );
+}
+
+function VideoStrip({ videos }: { videos: TikTokVideo[] }) {
+  if (!videos.length) return <p className="mt-2 text-tag text-ink-subtle">No videos on this account yet.</p>;
+  return (
+    <div className="mt-2">
+      <p className="text-tag text-ink-subtle mb-1">Latest videos</p>
+      <ul className="flex gap-1.5 overflow-x-auto">
+        {videos.map((v) => (
+          <li key={v.id} className="shrink-0">
+            <a
+              href={v.share_url}
+              target="_blank"
+              rel="noopener noreferrer"
+              title={v.title || "TikTok video"}
+              className="block w-12 aspect-[9/16] overflow-hidden rounded-md bg-ink/10"
+            >
+              {v.cover_image_url && (
+                // eslint-disable-next-line @next/next/no-img-element -- TikTok CDN cover, short-lived signed URL
+                <img src={v.cover_image_url} alt={v.title || "TikTok video"} className="size-full object-cover" loading="lazy" />
+              )}
+            </a>
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }
 

@@ -155,11 +155,11 @@ export async function queryTikTokUserInfo(accessToken: string): Promise<TikTokUs
   return user;
 }
 
-export type TikTokVideoSummary = { id: string; title: string };
+export type TikTokVideoSummary = { id: string; title?: string; cover_image_url?: string; share_url?: string };
 
 export async function listTikTokVideos(accessToken: string, maxCount = 5): Promise<TikTokVideoSummary[]> {
   const url = new URL(`${TIKTOK_API_BASE}/v2/video/list/`);
-  url.searchParams.set("fields", "id,title");
+  url.searchParams.set("fields", "id,title,cover_image_url,share_url");
   const res = await fetch(url.toString(), {
     method: "POST",
     headers: { "Content-Type": "application/json; charset=UTF-8", Authorization: `Bearer ${accessToken}` },
