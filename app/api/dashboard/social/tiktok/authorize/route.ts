@@ -6,8 +6,11 @@ import { getTikTokAppCredentials } from "@/lib/social-tiktok";
 /** Matches the scopes already added to the TikTok app's Login Kit + Content
  *  Posting API products (see the "Add scopes" step done in the Developer
  *  Portal): profile + stats (shown on the connections page), video.list (the
- *  recent-videos preview), video.publish/video.upload (posting itself). */
-const SCOPES = "user.info.basic,user.info.stats,video.list,video.publish,video.upload";
+ *  recent-videos preview), video.upload (posting: every post goes to the
+ *  creator's TikTok inbox as a draft). video.publish (Direct Post) was
+ *  dropped on 2026-12-04: the app never direct-posts, and asking for it in
+ *  App Review needs the full Direct Post UX we don't have. */
+const SCOPES = "user.info.basic,user.info.stats,video.list,video.upload";
 
 /** Step 1 of the real TikTok connect flow — redirects to TikTok's own
  *  authorize screen, carrying the target project id as `state` so

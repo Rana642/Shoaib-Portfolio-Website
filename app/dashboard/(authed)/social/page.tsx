@@ -45,11 +45,13 @@ export default async function SocialConnectionsPage({
 
   const allAccounts = (accounts ?? []) as ClientSocialAccount[];
   const tiktokAccounts = allAccounts.filter((a) => a.platform === "tiktok");
-  const tiktokFollowers = Object.fromEntries(
+  // Followers, likes and the latest videos per TikTok account: shown on the
+  // tile, so each granted scope (user.info.stats, video.list) is visibly used.
+  const tiktokStats = Object.fromEntries(
     await Promise.all(
       tiktokAccounts.map(async (a) => {
         const summary = await getTikTokAccountSummary(a);
-        return [a.id, summary.ok ? summary.follower_count : null] as const;
+        return [a.id, summary.ok ? { followers: summary.follower_count, likes: summary.likes_count, videos: summary.videos } : null] as const;
       })
     )
   );
@@ -130,7 +132,7 @@ export default async function SocialConnectionsPage({
       <ConnectionsHub
         projects={projects}
         accounts={hubAccounts}
-        tiktokFollowers={tiktokFollowers}
+        tiktokStats={tiktokStats}
         youtubeSubscribers={youtubeSubscribers}
         facebookLogin={{
           provider: "facebook",
