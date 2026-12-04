@@ -4,6 +4,19 @@ Newest first. Short notes so work can continue on any machine. The full
 context (decisions, gotchas, rules) is in the second-brain vault:
 `Obsidian-my-2nd-Brain/03-Projects/Shoaib-Nabi-Noor/memory/MEMORY.md`.
 
+## 2026-12-04 — Client collaboration on the user MCP (main e3e6a6a)
+- **Why:** Shoaib wants a client to work with his own Claude on HIS projects only: read and write the KB, keep a shared task list, check facts, answer approvals, send documents, and message Shoaib. First user: Ahmed Jahanzaib Shah (ahmadjahanzaibshah@gmail.com), projects Tad Pharma + Meezab Z International.
+- **New user-MCP groups:**
+  - `kb_write`: kb_write_doc, kb_doc_history, kb_save_file, kb_upload_link. Docs can be created and updated but never deleted. The old version goes to `kb_doc_history` and Shoaib is emailed.
+  - `collab`: collab_inbox, task_list/add/update, fact_check(+_list), request_list/answer, message_send/list.
+  - Every tool resolves the project from the user's own project_ids.
+- **Admin MCP:** collab_inbox, collab_request_create (needs confirm, emails the client), collab_request_list/cancel, collab_message_send (needs confirm), collab_messages, collab_task_list/add/update, collab_fact_checks.
+- **Dashboard:** Clients → Client inbox (`/dashboard/collab`): messages, requests, tasks, fact checks and doc changes per project, with send/add forms.
+- **Files:** KB uploads now take Word, Excel and PowerPoint as well as PDF and images. `sniff()` reads the file name for Office ZIPs; `/api/kb/file` serves Office files as a download.
+- **SQL:** 5 tables (`kb_doc_history`, `collab_tasks`, `collab_fact_checks`, `collab_requests`, `collab_messages`) were run in the Supabase SQL editor on 2026-12-04.
+- **Emails:** go through Resend to `RESEND_TO_EMAIL` (Shoaib) and to the client's MCP email; nothing is sent if Resend isn't configured.
+- **Client connects:** Claude → custom connector `https://adsbyshoaib.com/api/mcp-user`, Google sign-in with the granted email.
+
 ## 2026-12-03 — API Vault rebuilt, server load cut, admin behind Cloudflare
 - **Shared upload fix (main f225f2d):** a Drive story file used by several posts was deleted from R2 after the first one posted. `deleteUploadsIfUnused` now keeps it while any waiting post uses it.
 - **API Vault is its own page (main 93aaaf2):** `/dashboard/api-vault`, out of the Password Vault. `scripts/api-vault-push.mjs` reads `Shared/secrets/abs-api-vault.env` (never committed). Commands: `template`, `check`, or push with section names. It encrypts with the server key and reads each value back to check it. Values are never printed.
