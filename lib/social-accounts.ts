@@ -11,7 +11,7 @@ import {
   type DiscoveredPage,
   type PageChoice,
 } from "./social-fb";
-import { listManagedOrganizations, type DiscoveredOrganization } from "./social-linkedin";
+import { listManagedOrganizations, revokeLinkedInCompanyToken, type DiscoveredOrganization } from "./social-linkedin";
 import type { ClientSocialAccount, SocialPlatform } from "./dashboard/types";
 
 export async function listAllSocialAccounts(): Promise<ClientSocialAccount[]> {
@@ -518,6 +518,23 @@ export async function connectLinkedInAccount(memberToken: string, expiresIn: num
       .in("external_id", admined);
   }
   return orgs;
+}
+
+/** Removes the LinkedIn login: revokes its token at LinkedIn and clears it
+ *  here. Imported Company Pages keep their rows; their copy of the token is
+ *  dead once revoked (LinkedIn has no per-Page token), so they post again
+ *  only after the next connect, which gives them the new token. */
+export async function disconnectLinkedInLogin(): Promise<void> {
+  const { data, error } = await db.from("social_connections").select("li_user_token_encrypted").eq("id", 1).maybeSingle();
+  if (error) throw new Error(error.message);
+  if (data?.li_user_token_encrypted) {
+    await revokeLinkedInCompanyToken(decryptToken(data.li_user_token_encrypted));
+  }
+  const cleared = await db
+    .from("social_connections")
+    .update({ li_user_token_encrypted: null, li_token_expires_at: null, li_connected_at: null })
+    .eq("id", 1);
+  if (cleared.error) throw new Error(cleared.error.message);
 }
 
 export async function rediscoverLinkedInOrganizations(): Promise<DiscoveredOrganization[]> {
