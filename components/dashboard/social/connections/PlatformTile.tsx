@@ -133,25 +133,34 @@ function VideoStrip({ videos }: { videos: TikTokVideo[] }) {
               aria-label={v.title || "TikTok video"}
               className="block w-12 aspect-[9/16] overflow-hidden rounded-md bg-ink/10"
             >
-              {v.cover_image_url && (
-                // Decorative (the link carries the title). A cover TikTok won't
-                // serve is hidden, leaving the grey box instead of alt text.
-                // eslint-disable-next-line @next/next/no-img-element -- TikTok CDN cover, short-lived signed URL
-                <img
-                  src={v.cover_image_url}
-                  alt=""
-                  className="size-full object-cover"
-                  loading="lazy"
-                  onError={(e) => {
-                    e.currentTarget.style.display = "none";
-                  }}
-                />
-              )}
+              {v.cover_image_url && <VideoCover src={v.cover_image_url} />}
             </a>
           </li>
         ))}
       </ul>
     </div>
+  );
+}
+
+/** Decorative cover (the link carries the title). A cover TikTok won't serve
+ *  is dropped, leaving the grey box. The page is server-rendered, so the image
+ *  can fail before React hydrates and onError never fires; the ref check on
+ *  mount catches that case too. */
+function VideoCover({ src }: { src: string }) {
+  const [failed, setFailed] = useState(false);
+  if (failed) return null;
+  return (
+    // eslint-disable-next-line @next/next/no-img-element -- TikTok CDN cover, short-lived signed URL
+    <img
+      ref={(img) => {
+        if (img && img.complete && img.naturalWidth === 0) setFailed(true);
+      }}
+      src={src}
+      alt=""
+      className="size-full object-cover"
+      loading="lazy"
+      onError={() => setFailed(true)}
+    />
   );
 }
 
