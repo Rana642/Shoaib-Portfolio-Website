@@ -130,11 +130,22 @@ function VideoStrip({ videos }: { videos: TikTokVideo[] }) {
               target="_blank"
               rel="noopener noreferrer"
               title={v.title || "TikTok video"}
+              aria-label={v.title || "TikTok video"}
               className="block w-12 aspect-[9/16] overflow-hidden rounded-md bg-ink/10"
             >
               {v.cover_image_url && (
+                // Decorative (the link carries the title). A cover TikTok won't
+                // serve is hidden, leaving the grey box instead of alt text.
                 // eslint-disable-next-line @next/next/no-img-element -- TikTok CDN cover, short-lived signed URL
-                <img src={v.cover_image_url} alt={v.title || "TikTok video"} className="size-full object-cover" loading="lazy" />
+                <img
+                  src={v.cover_image_url}
+                  alt=""
+                  className="size-full object-cover"
+                  loading="lazy"
+                  onError={(e) => {
+                    e.currentTarget.style.display = "none";
+                  }}
+                />
               )}
             </a>
           </li>
