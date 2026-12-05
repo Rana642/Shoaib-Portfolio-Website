@@ -24,7 +24,8 @@ export const PORTAL_FEATURES = [
   { key: "wa_automation", label: "WhatsApp automation", hint: "Automatic replies, follow-ups and quick replies for their WhatsApp number." },
   { key: "contacts", label: "Contacts", hint: "Their saved contact book: website guests, WhatsApp chats and people added by hand." },
   { key: "bookings", label: "See bookings", hint: "Website + WhatsApp bookings and which ad each came from." },
-  { key: "reports", label: "See reports", hint: "Ads and page performance (coming soon)." },
+  { key: "linkedin", label: "Connect LinkedIn Pages", hint: "Sign in with LinkedIn and bring their Company Pages onto their projects, so the planner can post to them." },
+  { key: "reports", label: "See page insights", hint: "Followers, impressions, clicks and top posts of their connected LinkedIn Company Pages." },
   { key: "team", label: "Add team members", hint: "The Owner can invite people and give them some of these." },
 ] as const;
 
