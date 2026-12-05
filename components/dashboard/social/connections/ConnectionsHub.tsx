@@ -8,6 +8,7 @@ import {
   connectLinkedIn,
   refreshFacebookPages,
   refreshLinkedInOrgs,
+  removeLinkedInLogin,
   removeSecondFacebookLogin,
   saveLinkedInMappings,
   saveMappings,
@@ -355,6 +356,17 @@ export default function ConnectionsHub({
             primary={{ label: linkedinLogin.connectedAt ? "Reconnect" : "Connect with LinkedIn", href: "/api/dashboard/social/linkedin/authorize" }}
             onImport={linkedinLogin.connectedAt ? () => openImport("linkedin") : undefined}
             importing={loading === "linkedin"}
+            onRemove={
+              linkedinLogin.connectedAt
+                ? () =>
+                    startTransition(async () => {
+                      const res = await removeLinkedInLogin();
+                      if (res?.error) setError(res.error);
+                      else router.refresh();
+                    })
+                : undefined
+            }
+            removeConfirm="Remove the LinkedIn login? Its access is revoked at LinkedIn, and the imported Company Pages stop posting until you connect LinkedIn again."
           />
         </div>
         {otherBlocked.map((b) => (
@@ -524,6 +536,7 @@ function LoginCard({
   onImport,
   importing,
   onRemove,
+  removeConfirm = "Remove this Facebook login? Pages already imported through it keep posting.",
   hint,
 }: {
   platform: PlatformDef;
@@ -536,6 +549,8 @@ function LoginCard({
   onImport?: () => void;
   importing: boolean;
   onRemove?: () => void;
+  /** The confirm question shown before onRemove runs. */
+  removeConfirm?: string;
   hint?: string;
 }) {
   const expiresSoon = Boolean(login.expiresSoon);
@@ -619,7 +634,7 @@ function LoginCard({
               <button
                 type="button"
                 onClick={() => {
-                  if (window.confirm("Remove this Facebook login? Pages already imported through it keep posting.")) onRemove();
+                  if (window.confirm(removeConfirm)) onRemove();
                 }}
                 className={buttonStyles.danger}
               >

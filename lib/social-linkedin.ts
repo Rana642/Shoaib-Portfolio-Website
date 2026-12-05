@@ -100,6 +100,22 @@ export async function exchangeLinkedInCompanyCode(code: string, origin: string):
   return { accessToken: tok.access_token, expiresIn: tok.expires_in ?? null };
 }
 
+/** Tells LinkedIn to revoke a member token of the Company Page app, so the
+ *  next connect asks the member for permission again. Best effort: an
+ *  already-dead token is not an error. */
+export async function revokeLinkedInCompanyToken(token: string): Promise<void> {
+  const { clientId, clientSecret } = await companyAppCredentials();
+  const res = await fetch("https://www.linkedin.com/oauth/v2/revoke", {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({ client_id: clientId, client_secret: clientSecret, token }),
+    cache: "no-store",
+  });
+  if (!res.ok && res.status !== 400 && res.status !== 401) {
+    throw new Error(`LinkedIn didn't revoke the token (HTTP ${res.status}).`);
+  }
+}
+
 // ── Company Pages the member administers ──────────────────────────
 
 export type DiscoveredOrganization = {

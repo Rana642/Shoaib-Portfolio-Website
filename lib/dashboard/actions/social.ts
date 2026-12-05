@@ -7,6 +7,7 @@ import { getAdminUser } from "../auth";
 import {
   connectFacebookAccount,
   disconnectFacebookLogin,
+  disconnectLinkedInLogin,
   facebookPageChoices,
   saveFacebookPageMappings,
   connectLinkedInAccount,
@@ -64,6 +65,17 @@ export async function removeSecondFacebookLogin() {
     return { ok: true };
   } catch (error) {
     return { error: error instanceof Error ? error.message : "Couldn't remove the second Facebook login." };
+  }
+}
+
+export async function removeLinkedInLogin() {
+  await assertAuthed();
+  try {
+    await disconnectLinkedInLogin();
+    revalidatePath("/dashboard/social");
+    return { ok: true };
+  } catch (error) {
+    return { error: error instanceof Error ? error.message : "Couldn't remove the LinkedIn login." };
   }
 }
 
