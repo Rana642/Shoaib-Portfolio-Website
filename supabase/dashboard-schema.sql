@@ -2025,3 +2025,16 @@ create table if not exists collab_messages (
 );
 create index if not exists collab_messages_project_idx on collab_messages (project_id, created_at desc);
 alter table collab_messages enable row level security;
+
+-- Client portal: each client's own LinkedIn login (2026-12-05). A client
+-- connects the LinkedIn member that administers their Company Pages; its
+-- token is copied onto the Pages they import into their own projects, the
+-- same way social_connections row 1 does for Shoaib's login. Never touches
+-- other clients' rows.
+create table if not exists portal_linkedin_logins (
+  client_id uuid primary key references clients (id) on delete cascade,
+  token_encrypted text not null,
+  token_expires_at timestamptz,
+  connected_at timestamptz not null default now()
+);
+alter table portal_linkedin_logins enable row level security;

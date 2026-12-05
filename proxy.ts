@@ -64,6 +64,8 @@ function buildCsp(pathname: string): string {
     imgSrc.push("https://*.fbcdn.net", "https://*.cdninstagram.com", "https://media.licdn.com", "https://*.tiktokcdn.com", "https://*.tiktokcdn-us.com", "https://*.tiktokcdn-eu.com");
   // YouTube page: channel avatars and video thumbnails from Google's image CDNs.
   if (pathname.startsWith("/dashboard/youtube")) imgSrc.push("https://*.ytimg.com", "https://yt3.ggpht.com", "https://yt3.googleusercontent.com");
+  // The client portal's Insights: LinkedIn Company Page post images.
+  if (pathname === "/portal/insights") imgSrc.push("https://media.licdn.com");
   // Reels: the upload preview plays a local blob:, the Planner plays the
   // uploaded video from R2 — same pages as the R2 images above.
   const mediaSrc = ["'self'", "blob:"];

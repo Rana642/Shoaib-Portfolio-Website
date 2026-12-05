@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { AlertTriangle, ArrowRight, CalendarDays, ChartLine, Clock, FileText, Lock, Send, ShieldCheck } from "lucide-react";
+import { AlertTriangle, ArrowRight, CalendarDays, ChartLine, Clock, FileText, Lock, Send, Share2, ShieldCheck } from "lucide-react";
 import { db } from "@/lib/dashboard/db";
 import { can, requirePortalUser } from "@/lib/portal/auth";
 import { portalAccountSections, type AccountStatus } from "@/lib/portal/status";
@@ -18,8 +18,12 @@ const STATUS: Record<AccountStatus, { label: string; className: string; icon: ty
 };
 
 // Switched-on features whose screens are still being built.
-const COMING: { feature: PortalFeature; icon: typeof Clock; title: string; body: string }[] = [
-  { feature: "reports", icon: ChartLine, title: "Reports", body: "How your ads and pages are performing." },
+const COMING: { feature: PortalFeature; icon: typeof Clock; title: string; body: string }[] = [];
+
+// Built screens beyond the planner, shown as the same link rows.
+const LINKS: { feature: PortalFeature; href: string; icon: typeof Clock; title: string; body: string }[] = [
+  { feature: "linkedin", href: "/portal/linkedin", icon: Share2, title: "LinkedIn Pages", body: "Connect LinkedIn and choose the Company Pages the planner posts to" },
+  { feature: "reports", href: "/portal/insights", icon: ChartLine, title: "Page insights", body: "Followers, impressions, clicks and top posts" },
 ];
 
 export default async function PortalHomePage() {
@@ -79,6 +83,21 @@ export default async function PortalHomePage() {
           <ArrowRight className="size-4 text-ink-subtle" aria-hidden />
         </Link>
       )}
+
+      {LINKS.filter((l) => can(ctx, l.feature)).map((l) => (
+        <Link
+          key={l.href}
+          href={l.href}
+          className="mt-8 flex items-center gap-3 rounded-xl border border-ink/10 bg-white px-5 py-4 hover:border-ink/25 transition-colors"
+        >
+          <l.icon className="size-5 text-ink-muted shrink-0" aria-hidden />
+          <span className="flex-1">
+            <span className="block font-medium">{l.title}</span>
+            <span className="block text-small text-ink-muted">{l.body}</span>
+          </span>
+          <ArrowRight className="size-4 text-ink-subtle" aria-hidden />
+        </Link>
+      ))}
 
       {can(ctx, "intakes") && (
         <Link
