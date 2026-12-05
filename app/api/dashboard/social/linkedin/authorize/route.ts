@@ -15,11 +15,14 @@ export async function GET(request: Request) {
   const user = await getAdminUser();
   if (!user) return NextResponse.redirect(new URL("/dashboard/login", request.url));
 
-  const url = new URL(request.url);
   const state = randomBytes(16).toString("hex");
   try {
     const res = NextResponse.redirect(await linkedinCompanyAuthorizeUrl(publicOrigin(request), state));
-    res.cookies.set(STATE_COOKIE, state, { httpOnly: true, secure: true, sameSite: "lax", path: "/", maxAge: 600 });
+    // The dashboard runs on admin.adsbyshoaib.com but LinkedIn returns to
+    // adsbyshoaib.com/api/social/linkedin-callback, so the cookie must cover
+    // both hosts (same domain as the login cookie, lib/auth-cookies.ts).
+    const domain = process.env.NEXT_PUBLIC_AUTH_COOKIE_DOMAIN || undefined;
+    res.cookies.set(STATE_COOKIE, state, { httpOnly: true, secure: true, sameSite: "lax", path: "/", maxAge: 600, ...(domain ? { domain } : {}) });
     return res;
   } catch (error) {
     const message = error instanceof Error ? error.message : "Couldn't start the LinkedIn sign-in.";

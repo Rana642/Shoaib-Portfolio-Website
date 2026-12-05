@@ -19,7 +19,9 @@ export async function GET(request: NextRequest) {
   const url = new URL(request.url);
   const back = (q: string) => {
     const res = NextResponse.redirect(new URL(`/dashboard/social?${q}`, publicOrigin(request)));
-    res.cookies.delete(STATE_COOKIE);
+    // Same domain the authorize route set it on, or the delete misses it.
+    const domain = process.env.NEXT_PUBLIC_AUTH_COOKIE_DOMAIN || undefined;
+    res.cookies.delete({ name: STATE_COOKIE, path: "/", ...(domain ? { domain } : {}) });
     return res;
   };
   const fail = (message: string) => back(`li_company_error=${encodeURIComponent(message.slice(0, 300))}`);
