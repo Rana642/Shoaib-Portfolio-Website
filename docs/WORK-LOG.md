@@ -4,6 +4,23 @@ Newest first. Short notes so work can continue on any machine. The full
 context (decisions, gotchas, rules) is in the second-brain vault:
 `Obsidian-my-2nd-Brain/03-Projects/Shoaib-Nabi-Noor/memory/MEMORY.md`.
 
+## 2026-12-05 — TikTok app submitted for review (main 015bb11, 68cd483, 2352f64, ba929ec)
+- **Dashboard:** TikTok tile shows followers, likes and the latest 5 videos (user.info.stats, video.list). `video.publish` dropped from the authorize scopes. CSP allows the tiktokcdn hosts on /dashboard/social. Covers TikTok won't serve are hidden, also when they fail before hydration (VideoCover).
+- **TikTok portal:** Production form for "Ads by Shoaib Planner" refilled and **submitted for review 2026-12-05**:
+  - Products: Login Kit + Content Posting API. Direct Post is off.
+  - Scopes: user.info.basic/stats, video.list, video.upload.
+  - Demo video: `C:\Users\shoai\Videos\2026-12-05 16-56-37.mp4` (sandbox, OBS + scrcpy phone mirror). It shows the consent screen, stats and videos, Planner Publish now, and the draft in the TikTok inbox.
+  - adsbyshoaib.com is still verified.
+- **Gotchas:**
+  - The portal form is lost if the tab closes before Save. Save needs a demo video.
+  - TikTok skips the consent screen when the account already authorized the app. To record it, remove the app's access in the TikTok app first.
+  - The scrcpy shortcut on the Desktop uses always-on-top. The OPPO phone blocks adb from changing settings, so stay-awake has to be set on the phone.
+- **Ahmed's user MCP** moved to infomeezabz@gmail.com. The old ahmadjahanzaibshah@ entry is disabled, not deleted.
+- **Pending:**
+  - Wait for TikTok's review email.
+  - On approval, put the production client key and secret into the vault `tiktok` entry. Shoaib pastes them.
+  - Other reviews still open: LinkedIn Community Management, Meta Planner and ABS Marketing.
+
 ## 2026-12-04 — Client collaboration on the user MCP (main e3e6a6a)
 - **Why:** Shoaib wants a client to work with his own Claude on HIS projects only: read and write the KB, keep a shared task list, check facts, answer approvals, send documents, and message Shoaib. First user: Ahmed Jahanzaib Shah (ahmadjahanzaibshah@gmail.com), projects Tad Pharma + Meezab Z International.
 - **New user-MCP groups:**
