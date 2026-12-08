@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { db } from "@/lib/dashboard/db";
 import { can, canSeeProject, requirePortalUser } from "@/lib/portal/auth";
 import { presignDownload, isStorageConfigured } from "@/lib/storage";
+import { postMediaUrls } from "@/lib/post-thumbs";
 import { Card, PageHeader } from "@/components/dashboard/ui";
 import PlannerCalendar from "@/components/dashboard/social/PlannerCalendar";
 import { plannerDayNotes } from "@/lib/planner-day-notes";
@@ -58,7 +59,7 @@ export default async function PortalPlannerScreen({ project, section }: { projec
     // A post I uploaded and held back is mine to fix — to the client it's
     // just "being prepared".
     .map((p) => (p.status === "needs_changes" && !p.uploaded_by_email ? { ...p, status: "pending_caption" as const, review_note: null } : p));
-  const withUrls = await Promise.all(posts.map(async (p) => ({ ...p, imageUrl: await presignDownload(p.media_key).catch(() => null) })));
+  const withUrls = await Promise.all(posts.map(async (p) => ({ ...p, ...(await postMediaUrls(p)) })));
 
   // Their uploads that need a change, across every project they can see —
   // the popup and banner above the calendar. Fixing needs "uploads".

@@ -1,6 +1,7 @@
 import "server-only";
 import { db } from "./dashboard/db";
 import { deleteObject } from "./storage";
+import { keepPostThumbnail } from "./post-thumbs";
 import type { ScheduledPost } from "./dashboard/types";
 import { DuplicateMediaError, findContentMatch, fingerprintStored, type Fingerprint } from "./media-fingerprint";
 
@@ -272,6 +273,8 @@ const WAITING_STATUSES = ["pending_caption", "needs_changes", "scheduled"] as co
  * error 2207076 for Instagram). Best-effort: never throws.
  */
 export async function deleteUploadsIfUnused(postId: string, keys: (string | null | undefined)[]): Promise<void> {
+  // A small copy stays, so the planner can still show the post (cover first for a Reel).
+  await keepPostThumbnail(postId, [...keys].reverse());
   for (const key of keys.filter((k): k is string => Boolean(k))) {
     try {
       const { count, error } = await db
