@@ -58,8 +58,11 @@ export default function PortalLinkedIn({
       setNotice(null);
       const res = await fn();
       if ("error" in res) return setError(res.error);
-      setNotice(done);
-      router.refresh();
+      // Shown together with the refreshed page, not a few seconds before it.
+      startTransition(() => {
+        setNotice(done);
+        router.refresh();
+      });
     });
 
   const chosen = orgs?.filter((o) => picks[o.organization_urn]?.checked) ?? [];
@@ -70,9 +73,11 @@ export default function PortalLinkedIn({
       if (chosen.some((o) => !picks[o.organization_urn].projectId)) return setError("Pick a project for each Page.");
       const res = await portalImportLinkedIn(chosen.map((o) => ({ urn: o.organization_urn, name: o.name, projectId: picks[o.organization_urn].projectId })));
       if ("error" in res) return setError(res.error);
-      setOrgs(null);
-      setNotice(res.added ? `${res.added} Page${res.added === 1 ? "" : "s"} added. The planner can post to ${res.added === 1 ? "it" : "them"} now.` : "Those Pages were already added.");
-      router.refresh();
+      startTransition(() => {
+        setOrgs(null);
+        setNotice(res.added ? `${res.added} Page${res.added === 1 ? "" : "s"} added. The planner can post to ${res.added === 1 ? "it" : "them"} now.` : "Those Pages were already added.");
+        router.refresh();
+      });
     });
 
   const disconnect = () => {

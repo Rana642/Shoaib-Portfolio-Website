@@ -41,7 +41,13 @@ export async function postMediaUrls(p: Listable, expiresIn = 3600): Promise<{ im
   if (p.status === "posted") {
     const thumb = postThumbKey(p.id);
     const has = await headObject(thumb).catch(() => null);
-    const url = has ? await presignDownload(thumb, undefined, expiresIn).catch(() => null) : null;
+    // Just after publishing, the thumbnail is still being made and the
+    // original is still there: show that meanwhile.
+    const url = has
+      ? await presignDownload(thumb, undefined, expiresIn).catch(() => null)
+      : (await headObject(p.media_key).catch(() => null)) && !isVideo(p.media_key)
+        ? await presignDownload(p.media_key, undefined, expiresIn).catch(() => null)
+        : null;
     // Shown as a still: for a Reel it stands in for the cover.
     return { imageUrl: url, coverUrl: url };
   }

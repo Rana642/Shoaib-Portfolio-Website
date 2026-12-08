@@ -130,7 +130,11 @@ export type DiscoveredOrganization = {
  *  So names already known (Pages imported earlier) aren't looked up again,
  *  the rest go one GET at a time, and a 429 stops the lookups — those Pages
  *  keep their URN until the quota resets (00:00 UTC). */
-export async function listManagedOrganizations(token: string, knownNames: Map<string, string> = new Map()): Promise<DiscoveredOrganization[]> {
+export async function listManagedOrganizations(
+  token: string,
+  knownNames: Map<string, string> = new Map(),
+  { withNames = true }: { withNames?: boolean } = {}
+): Promise<DiscoveredOrganization[]> {
   const urns: string[] = [];
   for (let start = 0; start < 500; start += 100) {
     const res = await restFetch(`/organizationAcls?q=roleAssignee&role=ADMINISTRATOR&state=APPROVED&count=100&start=${start}`, token);
@@ -143,20 +147,27 @@ export async function listManagedOrganizations(token: string, knownNames: Map<st
   const names = new Map<string, string>();
   for (const urn of unique) {
     const known = knownNames.get(urn);
-    if (known) {
-      names.set(urn, known);
-      continue;
-    }
-    try {
-      const res = await restFetch(`/organizations/${urn.split(":").pop()}`, token);
-      const org = (await res.json()) as { localizedName?: string };
-      if (org.localizedName) names.set(urn, org.localizedName);
-    } catch (error) {
-      const message = error instanceof Error ? error.message : String(error);
-      console.error("[linkedin] organization name lookup failed:", message);
-      if (/HTTP 429/.test(message)) break; // daily quota used up — don't spend more calls
-    }
+    if (known) names.set(urn, known);
   }
+  // Callers that only check which Pages are admined skip the name lookups.
+  // The rest run a few at a time (one by one took ~20 s for 20+ Pages).
+  const todo = withNames ? unique.filter((u) => !names.has(u)) : [];
+  let quotaHit = false;
+  const worker = async () => {
+    while (todo.length && !quotaHit) {
+      const urn = todo.shift()!;
+      try {
+        const res = await restFetch(`/organizations/${urn.split(":").pop()}`, token);
+        const org = (await res.json()) as { localizedName?: string };
+        if (org.localizedName) names.set(urn, org.localizedName);
+      } catch (error) {
+        const message = error instanceof Error ? error.message : String(error);
+        console.error("[linkedin] organization name lookup failed:", message);
+        if (/HTTP 429/.test(message)) quotaHit = true; // daily quota used up — don't spend more calls
+      }
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(5, todo.length) }, worker));
   return unique.map((urn) => ({ organization_urn: urn, name: names.get(urn) ?? urn }));
 }
 
