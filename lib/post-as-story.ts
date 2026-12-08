@@ -29,7 +29,16 @@ const NO_AUTO_STORY_PROJECT_IDS = new Set([
   "28d48765-41cf-47d8-b414-c22414301223", // Clif - Come Live in France
 ]);
 
+/**
+ * Off for every project (Shoaib, 2026-12-08). Meta Developer Policies 2.6:
+ * Stories published through the app must carry no logos, watermarks,
+ * calls-to-action or promotional content, and our posts carry all of them.
+ * Stories scheduled on purpose (post_type "story") are unaffected.
+ */
+const AUTO_STORY_COPY = false;
+
 export async function queueStoryCopy(post: ScheduledPost): Promise<"queued" | "skipped"> {
+  if (!AUTO_STORY_COPY) return "skipped";
   if (NO_AUTO_STORY_PROJECT_IDS.has(post.project_id)) return "skipped";
   if ((post.post_type ?? "post") === "story" || post.story_of_post_id) return "skipped";
   const accounts = await listSocialAccountsForProject(post.project_id);
