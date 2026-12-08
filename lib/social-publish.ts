@@ -1,4 +1,5 @@
 import "server-only";
+import { after } from "next/server";
 import { db } from "@/lib/dashboard/db";
 import type { ScheduledPost } from "@/lib/dashboard/types";
 import { deleteUploadsIfUnused, markPostResult } from "@/lib/scheduled-posts";
@@ -207,23 +208,31 @@ export async function publishOne(post: ScheduledPost, run: RunState): Promise<{ 
     await markPostResult(post.id, ok, { platforms: allResults });
     if (heldBefore) run.lateDoneProjects.add(post.project_id);
 
-    // Every published post / Reel / video is shared as a Story too — copied
-    // before the original file is deleted below. Best-effort.
-    if (allResults.some((r) => r.ok) && post.post_type !== "story") {
-      try {
-        await queueStoryCopy(post);
-      } catch {
-        /* the post itself went out; a missing story copy isn't fatal */
+    // Housekeeping after a post goes out runs once the reply is sent, so
+    // "Publish now" doesn't wait on it (outside a request it runs inline).
+    //  1. Every published post / Reel / video is shared as a Story too,
+    //     copied before the original file is deleted. Best-effort.
+    //  2. Once every connected account has confirmed the post live, Meta/IG
+    //     already hold their own copy and the original in R2 is no longer
+    //     needed. A natively scheduled Facebook copy isn't confirmed yet: the
+    //     Facebook check (lib/social-verify.ts) clears the upload once it is.
+    //     Best-effort: a storage failure must never turn a success into a failure.
+    const housekeeping = async () => {
+      if (allResults.some((r) => r.ok) && post.post_type !== "story") {
+        try {
+          await queueStoryCopy(post);
+        } catch {
+          /* the post itself went out; a missing story copy isn't fatal */
+        }
       }
-    }
-
-    // Once every connected account has confirmed the post live, Meta/IG
-    // already hold their own copy — the original in R2 is no longer
-    // needed. A natively scheduled Facebook copy isn't confirmed yet: the
-    // Facebook check (lib/social-verify.ts) clears the upload once it is.
-    // Best-effort: a storage failure must never turn a success into a failure.
-    if (ok && !allResults.some((r) => r.platform === "facebook" && r.native)) {
-      await deleteUploadsIfUnused(post.id, [post.media_key, post.cover_key]);
+      if (ok && !allResults.some((r) => r.platform === "facebook" && r.native)) {
+        await deleteUploadsIfUnused(post.id, [post.media_key, post.cover_key]).catch(() => undefined);
+      }
+    };
+    try {
+      after(housekeeping);
+    } catch {
+      await housekeeping();
     }
 
     const peakUsage = Math.max(0, ...allResults.map((r) => r.usagePercent ?? 0));

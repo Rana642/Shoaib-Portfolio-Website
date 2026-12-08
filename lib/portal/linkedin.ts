@@ -1,4 +1,5 @@
 import "server-only";
+import { after } from "next/server";
 import { db } from "@/lib/dashboard/db";
 import { decryptToken, encryptToken } from "@/lib/social-crypto";
 import { listManagedOrganizations, revokeLinkedInCompanyToken, type DiscoveredOrganization } from "@/lib/social-linkedin";
@@ -99,7 +100,7 @@ export async function portalLinkedInState(ctx: PortalContext): Promise<PortalLin
  *  on the Pages of THEIR projects that this member administers. */
 export async function connectPortalLinkedIn(clientId: string, memberToken: string, expiresIn: number | null): Promise<void> {
   const projectIds = await allProjectIds(clientId);
-  const orgs = await listManagedOrganizations(memberToken, await knownNames(projectIds));
+  const orgs = await listManagedOrganizations(memberToken, undefined, { withNames: false });
   const encrypted = encryptToken(memberToken);
   const expiresAt = expiresIn ? new Date(Date.now() + expiresIn * 1000).toISOString() : null;
   const saved = await db
@@ -144,7 +145,7 @@ export async function importPortalLinkedIn(ctx: PortalContext, picks: { urn: str
   if (picks.some((p) => !projects.has(p.projectId))) throw new Error("That project isn't one of yours.");
 
   const names = new Map(picks.map((p) => [p.urn, p.name.trim().slice(0, 200) || p.urn]));
-  const admined = new Set((await listManagedOrganizations(decryptToken(login.token_encrypted), names)).map((o) => o.organization_urn));
+  const admined = new Set((await listManagedOrganizations(decryptToken(login.token_encrypted), names, { withNames: false })).map((o) => o.organization_urn));
   if (picks.some((p) => !admined.has(p.urn))) throw new Error("Your LinkedIn login isn't an admin of one of those Pages any more.");
 
   const { data: existing, error: existingErr } = await db
@@ -193,7 +194,13 @@ export async function removePortalLinkedInPage(ctx: PortalContext, accountId: st
 export async function disconnectPortalLinkedIn(ctx: PortalContext): Promise<void> {
   const login = await loadLogin(ctx.clientId);
   if (!login) return;
-  await revokeLinkedInCompanyToken(decryptToken(login.token_encrypted));
   const removed = await db.from("portal_linkedin_logins").delete().eq("client_id", ctx.clientId);
   if (removed.error) throw new Error(removed.error.message);
+  // Revoked at LinkedIn after the reply, so the screen doesn't wait on it.
+  const revoke = () => revokeLinkedInCompanyToken(decryptToken(login.token_encrypted)).catch(() => undefined);
+  try {
+    after(revoke);
+  } catch {
+    await revoke(); // outside a request (scripts)
+  }
 }
