@@ -1,0 +1,52 @@
+import "server-only";
+import sharp from "sharp";
+import { fetchObject, headObject, presignDownload, uploadObject } from "./storage";
+
+/**
+ * A small picture of each published post, so the planner can still show it
+ * after the upload itself is deleted (lib/scheduled-posts.ts deletes the
+ * original once the post is live, to save storage). Kept at a fixed key per
+ * post: thumbs/<post id>.jpg, about 480 px wide.
+ */
+
+export const postThumbKey = (postId: string) => `thumbs/${postId}.jpg`;
+
+const isVideo = (key: string) => /\.(mp4|mov|m4v|webm)$/i.test(key);
+
+/** Saves the thumbnail from the post's picture (or a video's cover). Best-effort: never throws. */
+export async function keepPostThumbnail(postId: string, keys: (string | null | undefined)[]): Promise<void> {
+  const source = keys.find((k): k is string => Boolean(k) && !isVideo(k as string));
+  if (!source) return;
+  try {
+    const { buffer } = await fetchObject(source);
+    const jpeg = await sharp(buffer, { failOn: "none" })
+      .rotate()
+      .flatten({ background: "#ffffff" })
+      .resize({ width: 480, withoutEnlargement: true })
+      .jpeg({ quality: 72 })
+      .toBuffer();
+    await uploadObject(postThumbKey(postId), jpeg, "image/jpeg");
+  } catch {
+    /* no thumbnail: the planner shows an empty tile, as before */
+  }
+}
+
+type Listable = { id: string; status: string; media_key: string; cover_key?: string | null };
+
+/**
+ * The URLs the planner shows for a post. A post that has gone out uses its
+ * thumbnail (the original upload is gone), or nothing if it has none.
+ */
+export async function postMediaUrls(p: Listable, expiresIn = 3600): Promise<{ imageUrl: string | null; coverUrl: string | null }> {
+  if (p.status === "posted") {
+    const thumb = postThumbKey(p.id);
+    const has = await headObject(thumb).catch(() => null);
+    const url = has ? await presignDownload(thumb, undefined, expiresIn).catch(() => null) : null;
+    // Shown as a still: for a Reel it stands in for the cover.
+    return { imageUrl: url, coverUrl: url };
+  }
+  return {
+    imageUrl: await presignDownload(p.media_key, undefined, expiresIn).catch(() => null),
+    coverUrl: p.cover_key ? await presignDownload(p.cover_key, undefined, expiresIn).catch(() => null) : null,
+  };
+}

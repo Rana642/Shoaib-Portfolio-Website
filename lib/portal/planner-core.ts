@@ -8,6 +8,7 @@ import { createScheduledPost, dateToScheduledAt, deleteScheduledPost, getSchedul
 import { DuplicateMediaError } from "@/lib/media-fingerprint";
 import { preflightPost } from "@/lib/post-preflight";
 import { deleteObject, presignDownload } from "@/lib/storage";
+import { postMediaUrls } from "@/lib/post-thumbs";
 import { changePostCaption, changePostTime, removePost, replacePostMedia } from "@/lib/planner-post-ops";
 import { publishNow, type PublishNowResult } from "@/lib/social-publish-now";
 import { markClientActivity, type ClientActivity } from "@/lib/upload-digest";
@@ -78,7 +79,7 @@ export async function listPosts(actor: PlannerActor, projectId: string, range: {
   const posts = ((data ?? []) as ScheduledPost[])
     .filter((p) => canView || p.uploaded_by_email)
     .map((p) => (p.status === "needs_changes" && !p.uploaded_by_email ? { ...p, status: "pending_caption" as const, review_note: null } : p));
-  return Promise.all(posts.map(async (p) => ({ ...p, imageUrl: p.status === "posted" ? null : await presignDownload(p.media_key, undefined, 600).catch(() => null) })));
+  return Promise.all(posts.map(async (p) => ({ ...p, imageUrl: (await postMediaUrls(p, 600)).imageUrl })));
 }
 
 // ── Edit posts / Publish now ─────────────────────────────────────────

@@ -1,5 +1,5 @@
 import { db } from "@/lib/dashboard/db";
-import { presignDownload } from "@/lib/storage";
+import { postMediaUrls } from "@/lib/post-thumbs";
 import { GBP_PLATFORM, gbpPlannerLocation } from "@/lib/gbp";
 import { listProjectOptions } from "@/lib/dashboard/projects";
 import { PageHeader, EmptyState, LinkButton } from "@/components/dashboard/ui";
@@ -67,8 +67,8 @@ export default async function PlannerScreen({
     ((posts ?? []) as ScheduledPost[]).map(async (p) => ({
       ...p,
       // For a Reel this is the video; its cover (if any) comes separately.
-      imageUrl: await presignDownload(p.media_key).catch(() => null),
-      coverUrl: p.cover_key ? await presignDownload(p.cover_key).catch(() => null) : null,
+      // A post that went out shows its saved thumbnail (the upload is gone).
+      ...(await postMediaUrls(p)),
     }))
   );
 
