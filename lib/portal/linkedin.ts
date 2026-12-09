@@ -197,10 +197,43 @@ export async function disconnectPortalLinkedIn(ctx: PortalContext): Promise<void
   const removed = await db.from("portal_linkedin_logins").delete().eq("client_id", ctx.clientId);
   if (removed.error) throw new Error(removed.error.message);
   // Revoked at LinkedIn after the reply, so the screen doesn't wait on it.
-  const revoke = () => revokeLinkedInCompanyToken(decryptToken(login.token_encrypted)).catch(() => undefined);
+  // LinkedIn hands the same member the same token on every login to this
+  // app, so a portal login by someone who also runs the dashboard's
+  // LinkedIn login holds the dashboard's token: revoking it would cut every
+  // dashboard Company Page off (2026-12-09). Such a token is only forgotten here.
+  const revoke = async () => {
+    const token = decryptToken(login.token_encrypted);
+    if (await linkedInTokenUsedElsewhere(token)) return;
+    await revokeLinkedInCompanyToken(token);
+  };
+  const revokeQuietly = () => revoke().catch(() => undefined);
   try {
-    after(revoke);
+    after(revokeQuietly);
   } catch {
-    await revoke(); // outside a request (scripts)
+    await revokeQuietly(); // outside a request (scripts)
   }
+}
+
+/** Whether the dashboard's LinkedIn login, a dashboard Company Page or
+ *  another portal login still holds this token. */
+async function linkedInTokenUsedElsewhere(token: string): Promise<boolean> {
+  const [conn, pages, portal] = await Promise.all([
+    db.from("social_connections").select("li_user_token_encrypted").eq("id", 1).maybeSingle(),
+    db.from("client_social_accounts").select("access_token_encrypted").eq("platform", "linkedin"),
+    db.from("portal_linkedin_logins").select("token_encrypted"),
+  ]);
+  if (conn.error || pages.error || portal.error) return true; // unsure: never revoke
+  const held = [
+    conn.data?.li_user_token_encrypted,
+    ...(pages.data ?? []).map((r) => r.access_token_encrypted),
+    ...(portal.data ?? []).map((r) => r.token_encrypted),
+  ];
+  return held.some((enc) => {
+    if (!enc) return false;
+    try {
+      return decryptToken(enc) === token;
+    } catch {
+      return false;
+    }
+  });
 }
