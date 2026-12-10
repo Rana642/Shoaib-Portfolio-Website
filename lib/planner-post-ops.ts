@@ -3,7 +3,7 @@ import { db } from "@/lib/dashboard/db";
 import { deleteObject, headObject } from "@/lib/storage";
 import { DuplicateMediaError, findContentMatch, fingerprintBuffer, fingerprintStored, type Fingerprint } from "@/lib/media-fingerprint";
 import { connectedPlatforms, loadStoredMedia, MAX_VIDEO_BYTES } from "@/lib/planner-intake";
-import { lengthProblem, takes } from "@/lib/planner-rules";
+import { defaultPlatforms, lengthProblem, takes } from "@/lib/planner-rules";
 import type { PostType } from "@/lib/dashboard/types";
 import { deleteScheduledPost, getScheduledPost, nativeDraftChangeable, pktToScheduledAt, setCaptionAndSchedule, setPostSchedule } from "@/lib/scheduled-posts";
 import { cancelPostEverywhere, rescheduleNativePosts, submitNativeScheduleForPost } from "@/lib/social-post";
@@ -78,7 +78,7 @@ export async function replacePostMedia(id: string, file: { key: string; name: st
   if (!video && (kind === "reel" || kind === "video")) throw new Error("This post is a video. Choose an MP4 or MOV video.");
   if (video && kind === "post") throw new Error("This post is a picture. Choose a JPG, PNG or WebP image.");
   if (video && fp.seconds !== null) {
-    const targets = (post.target_platforms ?? (await connectedPlatforms(post.project_id))).filter((p) => takes(kind, p));
+    const targets = (post.target_platforms ?? defaultPlatforms(await connectedPlatforms(post.project_id))).filter((p) => takes(kind, p));
     const tooLong = targets.map((p) => lengthProblem(kind, p, fp.seconds)).filter((m): m is string => Boolean(m));
     if (tooLong.length) throw new Error(tooLong.join(" "));
   }

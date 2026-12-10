@@ -6,7 +6,7 @@ import { cancelPostEverywhere, rescheduleNativePosts } from "@/lib/social-post";
 import { checkCaption, type Finding } from "@/lib/post-preflight-checks";
 import { fingerprintStored, hashDistance, SAME_LOOK_BITS } from "@/lib/media-fingerprint";
 import { connectedPlatforms, updatePlannerPost } from "@/lib/planner-intake";
-import { lengthProblem, planBulkDates, pktToday, pktTomorrow, takes } from "@/lib/planner-rules";
+import { defaultPlatforms, lengthProblem, planBulkDates, pktToday, pktTomorrow, takes } from "@/lib/planner-rules";
 import type { PostType, ScheduledPost } from "@/lib/dashboard/types";
 
 /**
@@ -182,7 +182,7 @@ export async function auditPlanner(projectId: string): Promise<AuditResult> {
     const kind = kindOf(p);
     const seconds = p.media_seconds ?? null;
     if (p.target_platforms === null) {
-      if (connected.length && !connected.some((x) => takes(kind, x))) {
+      if (connected.length && !defaultPlatforms(connected).some((x) => takes(kind, x))) {
         items.push({ key: `plat:${p.id}`, severity: "fix", title: `No connected platform takes ${label(p)}`, detail: `Connected: ${connected.join(", ")}.`, action: { type: "open", postId: p.id } });
       }
       continue;

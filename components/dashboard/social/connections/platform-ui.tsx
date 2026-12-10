@@ -1,5 +1,5 @@
 import { MapPin, Megaphone } from "lucide-react";
-import { FacebookIcon, InstagramIcon, LinkedinIcon, TikTokIcon, YoutubeIcon } from "@/components/ui/SocialIcons";
+import { FacebookIcon, InstagramIcon, LinkedinIcon, PinterestIcon, TikTokIcon, YoutubeIcon } from "@/components/ui/SocialIcons";
 import { cn } from "@/lib/utils";
 import type { ConnectionStatus, PlatformDef, PlatformKey } from "@/lib/social-platforms";
 
@@ -9,6 +9,7 @@ const ICONS: Record<PlatformKey, React.ComponentType<{ className?: string }>> = 
   linkedin: LinkedinIcon,
   tiktok: TikTokIcon,
   youtube: YoutubeIcon,
+  pinterest: PinterestIcon,
   meta_ads: Megaphone,
   google_business: MapPin,
 };

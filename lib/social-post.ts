@@ -16,6 +16,8 @@ import {
   scheduleFacebookPhoto,
 } from "./social-fb";
 import { postLinkedInPhoto } from "./social-linkedin";
+import { postPinterestPin } from "./social-pinterest";
+import { defaultPlatforms } from "./planner-rules";
 import { getFreshTikTokAccessToken, publishTikTokPhotoPost, publishTikTokVideoDraft, mintTikTokMediaUrl } from "./social-tiktok";
 import { uploadYouTubeVideo } from "./social-youtube";
 import { mintInstagramMediaUrl } from "./social-instagram-media";
@@ -172,6 +174,8 @@ async function postToOneAccount(
       const result = await publishTikTokPhotoPost(token, [mintTikTokMediaUrl(mediaKey)], caption);
       if (result.status === "FAILED") throw new Error(result.failReason || "TikTok rejected the post.");
       post_id = result.publish_id;
+    } else if (account.platform === "pinterest") {
+      post_id = (await postPinterestPin(account, mintFacebookMediaUrl(mediaKey), caption)).post_id;
     } else {
       const token = decryptAccountToken(account);
       if (account.platform === "facebook") {
@@ -229,6 +233,12 @@ export async function postToAllProjectAccounts(
   let remaining = all.filter((a) => !excludeExternalIds.includes(a.external_id));
   if (targetPlatforms && targetPlatforms.length > 0) {
     remaining = remaining.filter((a) => targetPlatforms.includes(a.platform));
+  } else {
+    const everywhere = defaultPlatforms(all.map((a) => a.platform));
+    if (everywhere.length === 0) {
+      return [{ platform: "-", label: "-", external_id: "-", ok: false, error: "Only Pinterest is connected, and it must be ticked on the post." }];
+    }
+    remaining = remaining.filter((a) => everywhere.includes(a.platform));
   }
   if (reel) remaining = remaining.filter((a) => PLATFORMS_FOR[reel.kind].includes(a.platform));
   else remaining = remaining.filter((a) => !VIDEO_ONLY_PLATFORMS.includes(a.platform));

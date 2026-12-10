@@ -15,6 +15,11 @@ const KIND_PLATFORMS: Record<Exclude<PostType, "post">, string[]> = {
 };
 const VIDEO_ONLY_PLATFORMS = ["youtube"];
 
+/** Never part of "everywhere": only posts that name them go there. Pinterest
+ *  requires that the user picks each Pin. */
+const OPT_IN_PLATFORMS = ["pinterest"];
+export const defaultPlatforms = (connected: string[]) => connected.filter((p) => !OPT_IN_PLATFORMS.includes(p));
+
 export const takes = (kind: PostType, platform: string) =>
   kind === "post" ? !VIDEO_ONLY_PLATFORMS.includes(platform) : KIND_PLATFORMS[kind].includes(platform);
 

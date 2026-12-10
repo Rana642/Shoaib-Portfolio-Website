@@ -74,7 +74,7 @@ export type Client = {
   is_active: boolean;
 };
 
-export type SocialPlatform = "facebook" | "instagram" | "linkedin" | "tiktok" | "youtube";
+export type SocialPlatform = "facebook" | "instagram" | "linkedin" | "tiktok" | "youtube" | "pinterest";
 
 /** A client_projects row flattened with its parent client's name, for
  *  project-picker dropdowns across the social poster UI/MCP. Social
@@ -102,6 +102,10 @@ export type ClientSocialAccount = {
   access_token_encrypted: string;
   refresh_token_encrypted: string | null;
   token_expires_at: string | null;
+  /** Pinterest only: the board its Pins go to and the link they carry. */
+  pinterest_board_id?: string | null;
+  pinterest_board_name?: string | null;
+  pinterest_link?: string | null;
   is_active: boolean;
   /** Facebook/Instagram via a Page: the Facebook profile whose login gave
    *  the token, set on every reconnect. Null until then (or not Meta). */
@@ -680,6 +684,11 @@ export const API_SERVICE_PRESETS: ApiServicePreset[] = [
     value: "linkedin_company",
     label: "LinkedIn — Company Pages (Community Management API app)",
     suggestedFields: ["client_id", "client_secret"],
+  },
+  {
+    value: "pinterest",
+    label: "Pinterest — Planner Pins (mode: sandbox or live)",
+    suggestedFields: ["client_id", "client_secret", "mode"],
   },
   {
     value: "gmb",

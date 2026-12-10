@@ -18,7 +18,7 @@ import {
 import { preflightPost } from "@/lib/post-preflight";
 import type { Finding } from "@/lib/post-preflight-checks";
 import { rescheduleNativePosts, submitNativeScheduleForPost } from "@/lib/social-post";
-import { lengthProblem, planBulkDates, pktToday, pktTomorrow, takes } from "@/lib/planner-rules";
+import { defaultPlatforms, lengthProblem, planBulkDates, pktToday, pktTomorrow, takes } from "@/lib/planner-rules";
 import type { PostType, ScheduledPost, VideoPrivacy } from "@/lib/dashboard/types";
 
 /**
@@ -184,7 +184,7 @@ export async function connectedPlatforms(projectId: string): Promise<string[]> {
 
 const ALIASES: Record<string, string> = {
   fb: "facebook", ig: "instagram", insta: "instagram", yt: "youtube", gbp: "google_business", google: "google_business",
-  "google business": "google_business", "google business profile": "google_business", li: "linkedin", tt: "tiktok",
+  "google business": "google_business", "google business profile": "google_business", li: "linkedin", tt: "tiktok", pin: "pinterest",
 };
 const normalize = (p: string) => ALIASES[p.trim().toLowerCase()] ?? p.trim().toLowerCase().replace(/\s+/g, "_");
 
@@ -214,14 +214,18 @@ export function pickPlatforms(kind: PostType, connected: string[], requested: st
     const tooLong = list.map((p) => lengthProblem(kind, p, seconds)).filter((m): m is string => Boolean(m));
     if (tooLong.length) throw new Error(`${tooLong.join(" ")} Leave that platform out or trim the video.`);
   } else {
-    list = able.filter((p) => {
+    // Pinterest is never assumed: a post must name it.
+    const everywhere = defaultPlatforms(able);
+    if (everywhere.length === 0) throw new Error(`Name the platform for this post: ${able.join(", ")}.`);
+    list = everywhere.filter((p) => {
       const problem = lengthProblem(kind, p, seconds);
       if (problem) dropped.push(problem);
       return !problem;
     });
     if (list.length === 0) throw new Error(`The video's length doesn't fit any connected platform. ${dropped.join(" ")}`);
   }
-  const whole = list.length === connected.length && connected.every((p) => list.includes(p));
+  const all = defaultPlatforms(connected);
+  const whole = list.length === all.length && all.every((p) => list.includes(p));
   return { list, target: whole ? null : list, dropped };
 }
 
@@ -419,7 +423,7 @@ export async function updatePlannerPost(input: {
   // Platforms: given, or (when only the kind changes) the current ones that take the new kind.
   const connected = await connectedPlatforms(post.project_id);
   // What it really goes to: a Reel never reaches LinkedIn or Google, whatever is connected.
-  let list: string[] = (post.target_platforms ?? connected).filter((p) => takes(oldKind, p));
+  let list: string[] = (post.target_platforms ?? defaultPlatforms(connected)).filter((p) => takes(oldKind, p));
   const kindChanged = kind !== oldKind;
   if (input.platforms != null || kindChanged) {
     let requested: string[] | null = input.platforms === "all" ? null : input.platforms ?? post.target_platforms;

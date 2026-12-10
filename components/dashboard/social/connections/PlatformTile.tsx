@@ -15,7 +15,7 @@ export type TikTokVideo = { id: string; title?: string; cover_image_url?: string
 
 /** `videos`: the account's latest TikTok videos (TikTok's video.list scope),
  *  shown as a thumbnail strip under the account. Undefined for other platforms. */
-export type TileAccount = { id: string; label: string; detail?: string; problem?: string; videos?: TikTokVideo[] };
+export type TileAccount = { id: string; label: string; detail?: string; problem?: string; videos?: TikTokVideo[]; extra?: React.ReactNode };
 
 export type TileAction =
   | { kind: "link"; label: string; href: string }
@@ -113,6 +113,7 @@ function AccountRow({ account }: { account: TileAccount }) {
       )}
       </div>
       {account.videos && <VideoStrip videos={account.videos} />}
+      {account.extra}
     </li>
   );
 }

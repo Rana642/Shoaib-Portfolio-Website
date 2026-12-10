@@ -20,6 +20,7 @@ import { cn } from "@/lib/utils";
 import { PLATFORMS, type ConnectionStatus, type PlatformDef, type PlatformKey, type WorkspaceLogin } from "@/lib/social-platforms";
 import type { ProjectOption } from "@/lib/dashboard/types";
 import type { PageChoice } from "@/lib/social-fb";
+import PinterestSettings from "./PinterestSettings";
 import type { DiscoveredOrganization } from "@/lib/social-linkedin";
 import PlatformTile, { type TikTokVideo, type TileAccount, type TileAction } from "./PlatformTile";
 import ConnectionsMatrix from "./ConnectionsMatrix";
@@ -63,6 +64,7 @@ export default function ConnectionsHub({
   accounts,
   tiktokStats,
   youtubeSubscribers,
+  pinterest = {},
   facebookLogin,
   facebookLogin2,
   facebookHealth,
@@ -81,6 +83,8 @@ export default function ConnectionsHub({
   accounts: HubAccount[];
   tiktokStats: Record<string, { followers: number; likes: number; videos: TikTokVideo[] } | null>;
   youtubeSubscribers: Record<string, number | null>;
+  /** By account id: the board and link each Pinterest account posts with. */
+  pinterest?: Record<string, { board: string | null; link: string | null }>;
   facebookLogin: WorkspaceLogin;
   /** A second Facebook profile with access to other clients' Pages. */
   facebookLogin2: WorkspaceLogin;
@@ -239,11 +243,16 @@ export default function ConnectionsHub({
             ? `${tiktokStats[r.id]!.followers.toLocaleString()} followers · ${tiktokStats[r.id]!.likes.toLocaleString()} likes`
             : def.key === "youtube" && youtubeSubscribers[r.id] != null
               ? `${youtubeSubscribers[r.id]!.toLocaleString()} subscribers`
+              : def.key === "pinterest"
+                ? pinterest[r.id]?.board
+                  ? `Board: ${pinterest[r.id].board}`
+                  : "No board chosen yet"
               : owner?.via
                 ? `via ${owner.via}`
                 : undefined,
         problem,
         videos: def.key === "tiktok" ? (tiktokStats[r.id]?.videos ?? []) : undefined,
+        extra: def.key === "pinterest" ? <PinterestSettings accountId={r.id} board={pinterest[r.id]?.board ?? null} link={pinterest[r.id]?.link ?? null} /> : undefined,
       };
     });
 
@@ -267,6 +276,11 @@ export default function ConnectionsHub({
         : def.connectHref
           ? { kind: "link", label: "Connect YouTube", href: def.connectHref(pid) }
           : null;
+    } else if (def.key === "pinterest") {
+      note = rows.length
+        ? "A post goes here only when you tick Pinterest on it. While the app is on Trial access, Pins show only to you."
+        : "Sign in with this client's Pinterest account.";
+      action = def.connectHref ? { kind: "link", label: rows.length ? "Reconnect Pinterest" : "Connect Pinterest", href: def.connectHref(pid) } : null;
     } else if (def.mode === "project_oauth") {
       note = `Authorize ${def.label} for this project.`;
       action = def.connectHref ? { kind: "link", label: rows.length ? "Connect another" : `Connect ${def.label}`, href: def.connectHref(pid) } : null;
