@@ -27,6 +27,8 @@ export default async function SocialConnectionsPage({
     instagram_error?: string;
     youtube?: string;
     youtube_error?: string;
+    pinterest?: string;
+    pinterest_error?: string;
   }>;
 }) {
   const params = await searchParams;
@@ -134,6 +136,9 @@ export default async function SocialConnectionsPage({
         accounts={hubAccounts}
         tiktokStats={tiktokStats}
         youtubeSubscribers={youtubeSubscribers}
+        pinterest={Object.fromEntries(
+          allAccounts.filter((a) => a.platform === "pinterest").map((a) => [a.id, { board: a.pinterest_board_name ?? null, link: a.pinterest_link ?? null }])
+        )}
         facebookLogin={{
           provider: "facebook",
           connectedAt: connection?.connected_at ?? null,
@@ -173,6 +178,10 @@ export default async function SocialConnectionsPage({
             ? { kind: "error", text: `YouTube: ${params.youtube_error.slice(0, 300)}` }
             : params.youtube
             ? { kind: "ok", text: `YouTube channel ${params.youtube.slice(0, 80)} connected. Until Google's YouTube API audit is approved, videos posted from here upload as private.` }
+            : params.pinterest_error
+            ? { kind: "error", text: `Pinterest: ${params.pinterest_error.slice(0, 300)}` }
+            : params.pinterest
+            ? { kind: "ok", text: `Pinterest ${params.pinterest.slice(0, 80)} connected. Now choose its board on the Pinterest tile.` }
             : params.fb_error
             ? { kind: "error", text: `Facebook: ${params.fb_error.slice(0, 300)}` }
             : params.instagram_error

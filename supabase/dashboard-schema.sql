@@ -705,7 +705,7 @@ create table if not exists client_social_accounts (
 -- `create table if not exists` above only applies to a brand-new database.
 alter table client_social_accounts drop constraint if exists client_social_accounts_platform_check;
 alter table client_social_accounts add constraint client_social_accounts_platform_check
-  check (platform in ('facebook', 'instagram', 'linkedin', 'tiktok', 'youtube'));
+  check (platform in ('facebook', 'instagram', 'linkedin', 'tiktok', 'youtube', 'pinterest'));
 alter table client_social_accounts add column if not exists refresh_token_encrypted text;
 -- Facebook/Instagram via a Page: which Facebook profile's login gave the
 -- token (set on every reconnect), so a blocked-login alert names the profile
@@ -2038,3 +2038,12 @@ create table if not exists portal_linkedin_logins (
   connected_at timestamptz not null default now()
 );
 alter table portal_linkedin_logins enable row level security;
+
+-- Pinterest (2026-12-10): picture Pins from the Planner, one login per
+-- project, with the board its Pins go to and the link they carry.
+alter table client_social_accounts drop constraint if exists client_social_accounts_platform_check;
+alter table client_social_accounts add constraint client_social_accounts_platform_check
+  check (platform in ('facebook', 'instagram', 'linkedin', 'tiktok', 'youtube', 'pinterest'));
+alter table client_social_accounts add column if not exists pinterest_board_id text;
+alter table client_social_accounts add column if not exists pinterest_board_name text;
+alter table client_social_accounts add column if not exists pinterest_link text;

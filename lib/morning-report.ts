@@ -38,7 +38,7 @@ type Row = {
 };
 type Res = { platform: string; ok: boolean; error?: string; resent?: { at: string; why: string } };
 
-const PLATFORM = { facebook: "FB", instagram: "IG", linkedin: "LinkedIn", google_business: "Google", tiktok: "TikTok", youtube: "YouTube" } as Record<string, string>;
+const PLATFORM = { facebook: "FB", instagram: "IG", linkedin: "LinkedIn", google_business: "Google", tiktok: "TikTok", youtube: "YouTube", pinterest: "Pinterest" } as Record<string, string>;
 const FEED = ["post", "reel", "video"];
 
 /** PKT calendar day ("2026-10-31") of an instant. */
@@ -69,7 +69,7 @@ const REASONS: [RegExp, string][] = [
   [/aspect ratio|resolution|duration|too (long|short)|video.*(length|size)|file size/i, "video ka size ya lambai platform ki shart ke mutabiq nahi"],
   [/duplicate/i, "ye post pehle hi lag chuki hai (duplicate)"],
 ];
-const PLATFORM_LONG = { facebook: "Facebook", instagram: "Instagram", linkedin: "LinkedIn", google_business: "Google", tiktok: "TikTok", youtube: "YouTube" } as Record<string, string>;
+const PLATFORM_LONG = { facebook: "Facebook", instagram: "Instagram", linkedin: "LinkedIn", google_business: "Google", tiktok: "TikTok", youtube: "YouTube", pinterest: "Pinterest" } as Record<string, string>;
 const firstError = (r: Row) => {
   const held = (r.result?.held as { error?: string } | undefined)?.error;
   const failed = results(r).find((p) => !p.ok);

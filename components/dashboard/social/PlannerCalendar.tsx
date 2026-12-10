@@ -7,7 +7,7 @@ import type { DayNote } from "@/lib/planner-day-notes";
 import { ChevronLeft, ChevronRight, Plus, Trash2, LoaderCircle, UploadCloud, Heart, MessageCircle, Share2, Check, MapPin, Clapperboard, CircleDashed, AlertTriangle, Film, ThumbsUp, LayoutGrid, Download, Send, X, ShieldCheck, ImageUp } from "lucide-react";
 import { clearPostChanges, createPlannerPost, deletePost, importDriveFileForBulk, listDriveFolderForBulk, movePost, verifyDriveImportForBulk, fetchPlannerMediaFromLink, discardPlannerMedia, replacePostFile, postDownloadUrl, publishPostNow, reorderDay, setPostTime, updatePostCaption } from "@/lib/dashboard/actions/social";
 import type { DriveImportFile } from "@/lib/planner-drive";
-import { lengthFits, planBulkDates, takes } from "@/lib/planner-rules";
+import { defaultPlatforms, lengthFits, planBulkDates, takes } from "@/lib/planner-rules";
 import type { Finding } from "@/lib/post-preflight-checks";
 import type { PlatformPostResult } from "@/lib/social-post";
 import { ReplaceImageButton } from "@/components/portal/NeedsChangesAlert";
@@ -17,7 +17,7 @@ import PlannerAudit from "@/components/dashboard/social/PlannerAudit";
 import { portalDeletePost, portalDownloadUrl, portalPublishNow, portalReplacePostFile, portalSetPostTime, portalUpdateCaption } from "@/lib/portal/post-actions";
 import { inputClasses, buttonStyles, Card } from "@/components/dashboard/ui";
 import { cn } from "@/lib/utils";
-import { FacebookIcon, InstagramIcon, LinkedinIcon, TikTokIcon, YoutubeIcon } from "@/components/ui/SocialIcons";
+import { FacebookIcon, InstagramIcon, LinkedinIcon, PinterestIcon, TikTokIcon, YoutubeIcon } from "@/components/ui/SocialIcons";
 import type { PostType, ProjectOption, ScheduledPost } from "@/lib/dashboard/types";
 
 type PostWithUrl = ScheduledPost & { imageUrl: string | null; coverUrl?: string | null };
@@ -1136,6 +1136,7 @@ const PLATFORM_LABELS: Record<string, string> = {
   linkedin: "LinkedIn",
   tiktok: "TikTok",
   youtube: "YouTube",
+  pinterest: "Pinterest",
   google_business: "Google Business",
 };
 
@@ -1145,7 +1146,14 @@ const PLATFORM_ICONS: Record<string, React.ComponentType<React.SVGProps<SVGSVGEl
   linkedin: LinkedinIcon,
   tiktok: TikTokIcon,
   youtube: YoutubeIcon,
+  pinterest: PinterestIcon,
   google_business: MapPin as unknown as React.ComponentType<React.SVGProps<SVGSVGElement>>,
+};
+
+/** The selection is just "everywhere", so it's stored as no list at all. */
+const isEverywhere = (selected: Set<string>, connected: string[]) => {
+  const all = defaultPlatforms(connected);
+  return selected.size === all.length && all.every((p) => selected.has(p));
 };
 
 /** One post, one image, composed with an explicit "which channels" step and
@@ -1180,7 +1188,7 @@ function UploadModal({
   const [videoSeconds, setVideoSeconds] = useState<number | null>(null);
   // Defaults to every connected platform selected — matches the original
   // "one image goes everywhere" behavior unless something's deselected.
-  const [selectedPlatforms, setSelectedPlatforms] = useState<Set<string>>(() => new Set(connectedPlatforms.filter((p) => takes(kinds[0], p))));
+  const [selectedPlatforms, setSelectedPlatforms] = useState<Set<string>>(() => new Set(defaultPlatforms(connectedPlatforms).filter((p) => takes(kinds[0], p))));
   const [file, setFile] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [dragOver, setDragOver] = useState(false);
@@ -1246,7 +1254,7 @@ function UploadModal({
     setCoverFile(null);
     setVideoSeconds(null);
     setError(null);
-    setSelectedPlatforms(new Set(connectedPlatforms.filter((p) => takes(next, p))));
+    setSelectedPlatforms(new Set(defaultPlatforms(connectedPlatforms).filter((p) => takes(next, p))));
   };
 
   const pickFile = (picked: File | null) => {
@@ -1377,7 +1385,7 @@ function UploadModal({
       // Only send `platforms` when it's a strict subset of every connected
       // platform — otherwise omit it so the post keeps meaning "everywhere
       // this project is connected" even if a new platform gets connected later.
-      const isSubset = selectedPlatforms.size > 0 && selectedPlatforms.size < connectedPlatforms.filter((p) => takes("post", p)).length;
+      const isSubset = selectedPlatforms.size > 0 && !isEverywhere(selectedPlatforms, connectedPlatforms.filter((p) => takes("post", p)));
       if (kind === "post" && isSubset) fd.set("platforms", JSON.stringify([...selectedPlatforms]));
       const result = await createPlannerPost(fd);
       if (result?.error) {
@@ -1776,7 +1784,7 @@ function BulkUploadModal({
   const [startDate, setStartDate] = useState(() => new Date().toISOString().slice(0, 10));
   // Same "post to" selection as the single-post composer — applied to
   // every file in the batch, since a bulk upload has no per-image UI.
-  const [selectedPlatforms, setSelectedPlatforms] = useState<Set<string>>(() => new Set(connectedPlatforms));
+  const [selectedPlatforms, setSelectedPlatforms] = useState<Set<string>>(() => new Set(defaultPlatforms(connectedPlatforms)));
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -1839,8 +1847,8 @@ function BulkUploadModal({
       // Nothing connected yet: the same as a PC upload, the post waits with no platforms picked.
       if (connectedPlatforms.length === 0) return { fit: [file.kind], all: true };
       const fit = chosen.filter((p) => takes(file.kind, p) && (file.kind !== "reel" || lengthFits("reel", p, file.seconds)));
-      const everywhere = connectedPlatforms.filter((p) => takes(file.kind, p));
-      return { fit, all: fit.length === everywhere.length && selectedPlatforms.size === connectedPlatforms.length };
+      const everywhere = defaultPlatforms(connectedPlatforms).filter((p) => takes(file.kind, p));
+      return { fit, all: fit.length === everywhere.length && isEverywhere(selectedPlatforms, connectedPlatforms) };
     };
     const ready = driveFiles.filter((f) => targetsFor(f).fit.length > 0);
     const skipped = driveFiles.filter((f) => targetsFor(f).fit.length === 0).map((f) => `${f.name}: no chosen platform takes it${f.kind === "reel" ? " at this length" : ""}`);
@@ -1940,7 +1948,7 @@ function BulkUploadModal({
       // Only send `platforms` when it's a strict subset of every connected
       // platform — otherwise omit it so a post keeps meaning "everywhere
       // this project is connected" even if a new platform gets connected later.
-      const isSubset = selectedPlatforms.size > 0 && selectedPlatforms.size < connectedPlatforms.length;
+      const isSubset = selectedPlatforms.size > 0 && !isEverywhere(selectedPlatforms, connectedPlatforms);
       for (const [i, file] of fileArr.entries()) {
         setStatus(`Uploading ${file.name} (${++done}/${fileArr.length})…`);
         const urlRes = await fetch("/api/dashboard/social/upload-url", {
