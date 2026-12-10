@@ -17,6 +17,8 @@ export const metadata: Metadata = {
   // Fallback net — every page already sets this via lib/seo.ts pageMetadata(),
   // this covers any page that doesn't. Flip SITE_IS_LIVE, not this line.
   robots: SITE_IS_LIVE ? { index: true, follow: true } : { index: false, follow: false },
+  // Pinterest website claim.
+  verification: { other: { "p:domain_verify": "81060d283e233f2b704689dd2d8615f5" } },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
