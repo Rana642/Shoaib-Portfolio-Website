@@ -78,7 +78,7 @@ export default function ApiVaultPanel({ ready, onLock }: { ready: boolean; onLoc
           </p>
         )
       ) : (
-        <CredentialsList credentials={credentials} onChanged={load} />
+        <CredentialsList credentials={credentials} ready={ready} onChanged={load} />
       )}
     </>
   );

@@ -9,6 +9,11 @@ context (decisions, gotchas, rules) is in the second-brain vault:
 - **Fix:** `lib/portal/post-view.ts` decides what a client sees. Out on at least one platform = "Posted", listing only where it's live; the failures and Meta's error text stay on Shoaib's dashboard. Failed everywhere = still hidden. The social cron now marks a retried post "posted" once every account has it (last 14 days).
 - **Hotel Elegant 14.png (14 Dec):** Facebook and Instagram had failed on a Meta error; checked that neither had it, then sent again to those two only.
 
+## 2026-12-15 — API Vault: empty slots for the media APIs
+- **What:** "Paid APIs" always shows ElevenLabs, OpenAI (gpt-image-2), BytePlus (Seedance 2.0), Gemini (Veo) and Pixabay. Each has an "Add key" button until a key is saved. Presets: `elevenlabs`, `openai`, `byteplus`, `gemini`, `pixabay`, one `api_key` field each (`slotName` in `API_SERVICE_PRESETS`).
+- Pixabay is free but sits under Paid, as Shoaib asked.
+- **Pending:** Shoaib pastes the keys. No tool reads them yet.
+
 ## 2026-11-30 — WhatsApp watcher for Claude Code
 - **What:**
   - `scripts/wa-watch.mjs` polls `GET /api/wa-watch/v1/new` every 15 s and prints one line per new inbound WhatsApp message.

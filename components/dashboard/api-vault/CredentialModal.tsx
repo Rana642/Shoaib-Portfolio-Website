@@ -16,18 +16,23 @@ type FieldRow = { name: string; value: string };
  *  scratch. */
 export default function CredentialModal({
   editing,
+  initialService,
   onSaved,
   onClose,
 }: {
   editing?: Omit<ApiCredential, "fields"> & { fieldNames: string[] };
+  /** Add mode only: the service picked when the form opens. */
+  initialService?: string;
   onSaved?: () => void;
   onClose: () => void;
 }) {
   const [pending, startTransition] = useTransition();
   const [loading, setLoading] = useState(Boolean(editing));
   const [error, setError] = useState<string | null>(null);
-  const [service, setService] = useState(editing?.service ?? API_SERVICE_PRESETS[0].value);
-  const [label, setLabel] = useState(editing?.label ?? "");
+  const [service, setService] = useState(editing?.service ?? initialService ?? API_SERVICE_PRESETS[0].value);
+  const [label, setLabel] = useState(
+    editing?.label ?? API_SERVICE_PRESETS.find((p) => p.value === initialService)?.slotName ?? "",
+  );
   const [notes, setNotes] = useState(editing?.notes ?? "");
   const [rows, setRows] = useState<FieldRow[]>(() => {
     if (editing) return [];

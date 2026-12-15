@@ -582,6 +582,8 @@ export type ApiServicePreset = {
   suggestedFields: string[];
   /** The API itself charges per call or message (shown under "Paid APIs" in the vault). */
   paid?: true;
+  /** Set to show an empty "Add key" slot in the vault until a key is saved. */
+  slotName?: string;
 };
 
 export const API_SERVICE_PRESETS: ApiServicePreset[] = [
@@ -711,6 +713,42 @@ export const API_SERVICE_PRESETS: ApiServicePreset[] = [
     label: "DataForSEO API (login + password from app.dataforseo.com → API Access)",
     suggestedFields: ["login", "password"],
     paid: true,
+  },
+  {
+    value: "elevenlabs",
+    label: "ElevenLabs API (Urdu voiceover and transcription)",
+    suggestedFields: ["api_key"],
+    paid: true,
+    slotName: "ElevenLabs",
+  },
+  {
+    value: "openai",
+    label: "OpenAI API (gpt-image-2)",
+    suggestedFields: ["api_key"],
+    paid: true,
+    slotName: "OpenAI",
+  },
+  {
+    value: "byteplus",
+    label: "BytePlus ModelArk API (Seedance 2.0)",
+    suggestedFields: ["api_key"],
+    paid: true,
+    slotName: "BytePlus",
+  },
+  {
+    value: "gemini",
+    label: "Gemini API (Veo)",
+    suggestedFields: ["api_key"],
+    paid: true,
+    slotName: "Gemini",
+  },
+  {
+    // Pixabay itself is free; Shoaib wants it listed with the paid media APIs (2026-12-15).
+    value: "pixabay",
+    label: "Pixabay API (stock photos and videos)",
+    suggestedFields: ["api_key"],
+    paid: true,
+    slotName: "Pixabay",
   },
   { value: "custom", label: "Custom / other", suggestedFields: ["api_key"] },
 ];

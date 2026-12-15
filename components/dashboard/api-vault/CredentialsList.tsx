@@ -1,14 +1,14 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { Eye, EyeOff, Copy, Check, Pencil, Trash2, LoaderCircle, Power } from "lucide-react";
+import { Eye, EyeOff, Copy, Check, Pencil, Plus, Trash2, LoaderCircle, Power } from "lucide-react";
 import {
   revealCredential,
   deleteCredential,
   setCredentialActive,
 } from "@/lib/dashboard/actions/api-vault";
-import { Card, EmptyState, buttonStyles } from "@/components/dashboard/ui";
-import { API_SERVICE_PRESETS, type ApiCredential } from "@/lib/dashboard/types";
+import { Card, buttonStyles } from "@/components/dashboard/ui";
+import { API_SERVICE_PRESETS, type ApiCredential, type ApiServicePreset } from "@/lib/dashboard/types";
 import CredentialModal from "./CredentialModal";
 
 type ListedCredential = Omit<ApiCredential, "fields"> & { fieldNames: string[] };
@@ -163,29 +163,54 @@ function CredentialCard({ cred, onChanged }: { cred: ListedCredential; onChanged
   );
 }
 
+/** A service with no key saved yet: one click opens the form for it. */
+function EmptySlot({ preset, ready, onChanged }: { preset: ApiServicePreset; ready: boolean; onChanged?: () => void }) {
+  const [adding, setAdding] = useState(false);
+  return (
+    <>
+      <Card className="p-5 flex items-center justify-between gap-3 border-dashed">
+        <div>
+          <p className="font-medium">{preset.slotName}</p>
+          <p className="text-small text-ink-subtle mt-1">{preset.label}</p>
+        </div>
+        <button
+          type="button"
+          onClick={() => setAdding(true)}
+          disabled={!ready}
+          aria-label={`Add ${preset.slotName} key`}
+          className={`${buttonStyles.secondary} !py-1.5 !px-3 text-small shrink-0`}
+        >
+          <Plus className="size-3.5" aria-hidden /> Add key
+        </button>
+      </Card>
+
+      {adding && <CredentialModal initialService={preset.value} onSaved={onChanged} onClose={() => setAdding(false)} />}
+    </>
+  );
+}
+
 /** `onChanged` reloads the list after a change — it lives inside the
  *  unlocked Password Vault, which loads it client-side (no page refresh). */
 export default function CredentialsList({
   credentials,
+  ready,
   onChanged,
 }: {
   credentials: ListedCredential[];
+  ready: boolean;
   onChanged?: () => void;
 }) {
-  if (credentials.length === 0) {
-    return (
-      <EmptyState
-        title="No API credentials saved yet"
-        description="Add Google Ads, Meta Marketing API, GA4, GTM, GSC or Google Business Profile credentials with “Add credential”."
-      />
-    );
-  }
-
   const isPaid = (service: string) => Boolean(API_SERVICE_PRESETS.find((p) => p.value === service)?.paid);
+  const emptySlots = API_SERVICE_PRESETS.filter((p) => p.slotName && !credentials.some((c) => c.service === p.value));
   const groups = [
-    { title: "Paid APIs", hint: "Charged per call or message.", items: credentials.filter((c) => isPaid(c.service)) },
-    { title: "Free APIs", hint: "No charge for the API calls themselves.", items: credentials.filter((c) => !isPaid(c.service)) },
-  ].filter((g) => g.items.length > 0);
+    { title: "Paid APIs", hint: "Charged per call or message.", items: credentials.filter((c) => isPaid(c.service)), slots: emptySlots },
+    {
+      title: "Free APIs",
+      hint: "No charge for the API calls themselves.",
+      items: credentials.filter((c) => !isPaid(c.service)),
+      slots: [],
+    },
+  ].filter((g) => g.items.length + g.slots.length > 0);
 
   return (
     <div className="space-y-8">
@@ -200,6 +225,9 @@ export default function CredentialsList({
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {group.items.map((cred) => (
               <CredentialCard key={cred.id} cred={cred} onChanged={onChanged} />
+            ))}
+            {group.slots.map((preset) => (
+              <EmptySlot key={preset.value} preset={preset} ready={ready} onChanged={onChanged} />
             ))}
           </div>
         </section>
