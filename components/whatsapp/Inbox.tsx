@@ -186,27 +186,46 @@ export default async function Inbox({
       source === "none"
         ? list.is("ref_source", null)
         : list.eq("ref_source", source);
-  const { data } = list
-    ? await list
-        .order("last_message_at", { ascending: false, nullsFirst: false })
-        .limit(300)
-    : { data: [] };
+  // Hotel words only for numbers whose business has a hotel booking source; everyone else gets general sales words.
+  const loadKinds = async () => {
+    const { data: accRows } = await db.from("wa_accounts").select("id, project_id").in("id", accountIds);
+    const projectIds = (accRows ?? [])
+      .map((a) => a.project_id as string | null)
+      .filter((x): x is string => !!x);
+    const { data: hotelRows } = projectIds.length
+      ? await db
+          .from("project_booking_sources")
+          .select("project_id")
+          .in("project_id", projectIds)
+      : { data: [] };
+    return { accRows, hotelRows };
+  };
+  const none = { data: null };
+
+  // Everything at once: each trip to the database takes a third of a second from the server. The open
+  // chat's messages are read before its account is checked, and only used once `active` is found below.
+  const [{ data }, { accRows, hotelRows }, { data: messages }, { data: allQuickReplies }] = await Promise.all([
+    list ? list.order("last_message_at", { ascending: false, nullsFirst: false }).limit(300) : none,
+    accountIds.length ? loadKinds() : { accRows: null, hotelRows: null },
+    chatId && accountIds.length
+      ? db
+          .from("wa_messages")
+          .select("id, direction, via, type, body, status, sent_at, error:raw->error")
+          .eq("contact_id", chatId)
+          .order("sent_at", { ascending: false })
+          .limit(500)
+      : none,
+    chatId && accountIds.length
+      ? db
+          .from("wa_quick_replies")
+          .select("id, title, body, account_id")
+          .in("account_id", accountIds)
+          .order("sort_order")
+      : none,
+  ]);
 
   const contacts = (data ?? []) as Contact[];
 
-  // Hotel words only for numbers whose business has a hotel booking source; everyone else gets general sales words.
-  const { data: accRows } = accountIds.length
-    ? await db.from("wa_accounts").select("id, project_id").in("id", accountIds)
-    : { data: [] };
-  const projectIds = (accRows ?? [])
-    .map((a) => a.project_id as string | null)
-    .filter((x): x is string => !!x);
-  const { data: hotelRows } = projectIds.length
-    ? await db
-        .from("project_booking_sources")
-        .select("project_id")
-        .in("project_id", projectIds)
-    : { data: [] };
   const hotelProjects = new Set(
     (hotelRows ?? []).map((h) => h.project_id as string),
   );
@@ -254,22 +273,8 @@ export default async function Inbox({
     if (one) active = { ...(one as Contact), stage: chatStage(one as Contact) };
   }
 
-  const [{ data: messages }, { data: quickReplies }] = active
-    ? await Promise.all([
-        db
-          .from("wa_messages")
-          .select("id, direction, via, type, body, status, sent_at, error:raw->error")
-          .eq("contact_id", active.id)
-          .order("sent_at", { ascending: false })
-          .limit(500),
-        db
-          .from("wa_quick_replies")
-          .select("id, title, body")
-          .eq("account_id", active.account_id)
-          .order("sort_order"),
-      ])
-    : [{ data: [] }, { data: [] }];
-  const thread = (messages ?? []).reverse();
+  const thread = active ? (messages ?? []).reverse() : [];
+  const quickReplies = (allQuickReplies ?? []).filter((r) => r.account_id === active?.account_id);
 
   const href = (opts: { chat?: string; tab?: string }) => {
     const p = new URLSearchParams(query ?? "");
@@ -312,6 +317,7 @@ export default async function Inbox({
             {TABS.map((t) => (
               <Link
                 key={t.stage}
+                prefetch={false}
                 href={href({ tab: t.stage, chat: active?.id })}
                 title={t.hint}
                 className={`flex-1 text-center whitespace-nowrap px-1 py-3 font-mono uppercase text-[11px] tracking-wide border-b-2 ${
@@ -347,6 +353,7 @@ export default async function Inbox({
             {shown.map((c) => (
               <li key={c.id}>
                 <Link
+                  prefetch={false}
                   href={href({ chat: c.id })}
                   className={`flex gap-3 px-4 py-3 border-b border-ink/5 hover:bg-ink/[0.03] ${c.id === active?.id ? "bg-ink/[0.05]" : ""}`}
                 >
@@ -492,7 +499,7 @@ export default async function Inbox({
                   key={active.id}
                   windowOpen={replyWindowOpen(active.last_inbound_at)}
                   onSend={actions.reply.bind(null, active.id)}
-                  quickReplies={quickReplies ?? []}
+                  quickReplies={quickReplies}
                   templates={
                     active.opted_out_at
                       ? undefined

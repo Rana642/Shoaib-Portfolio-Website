@@ -12,7 +12,9 @@ import { activeProject } from "@/lib/portal/active-project";
  */
 export default async function PortalAppLayout({ children }: { children: React.ReactNode }) {
   const ctx = await requirePortalUser();
-  const { data: client } = await db.from("clients").select("name, vault_share").eq("id", ctx.clientId).maybeSingle();
+  const { data: client, error } = await db.from("clients").select("name, vault_share").eq("id", ctx.clientId).maybeSingle();
+  // Not "this portal isn't active": the database just didn't answer.
+  if (error) throw new Error(`Client portal: couldn't load the client (${error.code}).`);
   const { projects, active } = await activeProject(ctx);
 
   const links: PortalLink[] = [

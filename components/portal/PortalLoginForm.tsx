@@ -8,6 +8,7 @@ import { LoaderCircle } from "lucide-react";
 import { Field, buttonStyles, inputClasses } from "@/components/dashboard/ui";
 import { isAdmin, portalClientId } from "@/lib/dashboard/roles";
 import { authCookieOptions } from "@/lib/auth-cookies";
+import { LOGIN_REASONS, loginReason } from "@/lib/portal/login-reason";
 
 export default function PortalLoginForm() {
   const router = useRouter();
@@ -16,6 +17,7 @@ export default function PortalLoginForm() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const reason = loginReason(searchParams);
 
   const onSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -74,6 +76,7 @@ export default function PortalLoginForm() {
           className={inputClasses}
         />
       </Field>
+      {reason && !error && <p className="text-small text-ink-muted">{LOGIN_REASONS[reason]}</p>}
       {error && <p className="text-small text-red-700 bg-red-500/10 border border-red-600/20 rounded-lg px-3 py-2">{error}</p>}
       <button type="submit" disabled={loading} className={`${buttonStyles.primary} w-full`}>
         {loading && <LoaderCircle className="size-4 animate-spin" aria-hidden />}

@@ -3,6 +3,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import type { User } from "@supabase/supabase-js";
 import { isAdmin, portalClientId } from "@/lib/dashboard/roles";
 import { authCookieOptions } from "@/lib/auth-cookies";
+import { loginReason } from "@/lib/portal/login-reason";
 
 /**
  * Two jobs on every request:
@@ -226,7 +227,9 @@ export async function proxy(request: NextRequest) {
       return NextResponse.redirect(loginUrl);
     }
 
-    if (allowed && pathname === area.login) {
+    // A page that turned this session away (lib/portal/auth.ts) says why; sending
+    // it home again would loop.
+    if (allowed && pathname === area.login && !loginReason(request.nextUrl.searchParams)) {
       const homeUrl = request.nextUrl.clone();
       homeUrl.pathname = area.home;
       homeUrl.search = "";

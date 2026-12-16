@@ -45,9 +45,26 @@ export async function findAuthUserByEmail(email: string): Promise<User | null> {
 
 /** The features Shoaib has turned on for a client's portal. */
 export async function getClientFeatures(clientId: string): Promise<PortalFeature[]> {
-  const { data, error } = await db.from("clients").select("portal_features").eq("id", clientId).maybeSingle();
-  if (error || !data) return DEFAULT_CLIENT_FEATURES;
-  return ((data.portal_features as string[] | null) ?? []).filter(isFeature);
+  const found = await lookupClientFeatures(clientId);
+  return found.failed ? DEFAULT_CLIENT_FEATURES : found.value;
+}
+
+/** A read that tells "the database didn't answer" apart from "there is no such row". */
+export type Lookup<T> = { failed: true } | { failed: false; value: T };
+
+/** PostgREST can wait a minute for a connection; a page shouldn't. */
+const LOOKUP_TIMEOUT_MS = 8_000;
+
+export async function lookupClientFeatures(clientId: string): Promise<Lookup<PortalFeature[]>> {
+  const { data, error } = await db
+    .from("clients")
+    .select("portal_features")
+    .eq("id", clientId)
+    .abortSignal(AbortSignal.timeout(LOOKUP_TIMEOUT_MS))
+    .maybeSingle();
+  if (error && error.code !== MISSING_COLUMN) return { failed: true };
+  if (error || !data) return { failed: false, value: DEFAULT_CLIENT_FEATURES };
+  return { failed: false, value: ((data.portal_features as string[] | null) ?? []).filter(isFeature) };
 }
 
 export type PortalMember = {
@@ -91,15 +108,21 @@ const BASIC = "id, user_id, email, last_invited_at";
 /** A portal login's membership row (who they are to their client). Before
  *  the roles SQL runs, everyone reads as an Owner. */
 export async function loadPortalMember(userId: string): Promise<PortalMember | null> {
-  const full = await db.from("client_portal_users").select(FULL).eq("user_id", userId).maybeSingle();
+  const found = await lookupPortalMember(userId);
+  return found.failed ? null : found.value;
+}
+
+export async function lookupPortalMember(userId: string): Promise<Lookup<PortalMember | null>> {
+  const signal = AbortSignal.timeout(LOOKUP_TIMEOUT_MS);
+  const full = await db.from("client_portal_users").select(FULL).eq("user_id", userId).abortSignal(signal).maybeSingle();
   let row = full.data as MemberRow | null;
   let error = full.error;
   if (error?.code === MISSING_COLUMN) {
-    const basic = await db.from("client_portal_users").select(BASIC).eq("user_id", userId).maybeSingle();
+    const basic = await db.from("client_portal_users").select(BASIC).eq("user_id", userId).abortSignal(signal).maybeSingle();
     row = basic.data as MemberRow | null;
     error = basic.error;
   }
-  return !error && row ? toMember(row) : null;
+  return error ? { failed: true } : { failed: false, value: row ? toMember(row) : null };
 }
 
 /** Who can sign in to a client's portal. */

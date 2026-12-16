@@ -4,6 +4,14 @@ Newest first. Short notes so work can continue on any machine. The full
 context (decisions, gotchas, rules) is in the second-brain vault:
 `Obsidian-my-2nd-Brain/03-Projects/Shoaib-Nabi-Noor/memory/MEMORY.md`.
 
+## 2026-12-16 — Portal redirect loop fixed, WhatsApp inbox faster
+- **Reported:** the client portal "crashes, goes up and down". The server itself was fine (no errors in 40 rounds of checks).
+- **Loop:** when the database didn't answer the membership lookup, or the membership had been removed, the portal sent the visitor to /portal/login and `proxy.ts` sent them straight back, forever. Reproduced against a fake database.
+  - Database didn't answer: `app/portal/error.tsx` with Try again (lookups stop after 8 s).
+  - No membership, or no session: `/portal/login?reason=…` (`lib/portal/login-reason.ts`). The proxy never bounces a login URL that carries a reason, and the form explains it.
+- **Inbox (dashboard and portal):** its database reads now run together instead of one after another; the 8 s refresh waits for the last one to finish; chat and tab links no longer prefetch.
+- **Not confirmed:** nobody saw the loop live, so ask for a screenshot if it is reported again. Portal pages without section tabs are 16 px taller than the window in the inbox (not fixed).
+
 ## 2026-12-16 — Portal planner: a partly failed post no longer disappears
 - **Problem:** a post that failed on one platform was "failed" as a whole, so the client portal (and the user MCP's planner list) hid it although it was live elsewhere. After a retry the row stayed "failed" too.
 - **Fix:** `lib/portal/post-view.ts` decides what a client sees. Out on at least one platform = "Posted", listing only where it's live; the failures and Meta's error text stay on Shoaib's dashboard. Failed everywhere = still hidden. The social cron now marks a retried post "posted" once every account has it (last 14 days).

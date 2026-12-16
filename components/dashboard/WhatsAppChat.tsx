@@ -10,15 +10,18 @@ import { TemplatePicker, type TemplateActions } from "@/components/whatsapp/Temp
 type Result = { error?: string; ok?: boolean } | undefined;
 type ChatPatch = { handoff?: "intervene" | "resolve"; tags?: string[]; notes?: string };
 
-/** Re-fetches the inbox every few seconds so new messages appear without a reload. */
+/** Re-fetches the inbox every few seconds so new messages appear without a reload.
+ *  The wait starts when the last refresh has finished, so a slow one never piles up. */
 export function InboxAutoRefresh({ seconds = 8 }: { seconds?: number }) {
   const router = useRouter();
+  const [refreshing, startRefresh] = useTransition();
   useEffect(() => {
+    if (refreshing) return;
     const t = setInterval(() => {
-      if (document.visibilityState === "visible") router.refresh();
+      if (document.visibilityState === "visible") startRefresh(() => router.refresh());
     }, seconds * 1000);
     return () => clearInterval(t);
-  }, [router, seconds]);
+  }, [router, seconds, refreshing]);
   return null;
 }
 
