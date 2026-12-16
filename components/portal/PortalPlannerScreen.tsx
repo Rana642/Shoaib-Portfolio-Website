@@ -2,13 +2,14 @@ import { redirect } from "next/navigation";
 import { db } from "@/lib/dashboard/db";
 import { can, canSeeProject, requirePortalUser } from "@/lib/portal/auth";
 import { presignDownload, isStorageConfigured } from "@/lib/storage";
-import { postMediaUrls } from "@/lib/post-thumbs";
+import { calendarMediaUrls } from "@/lib/post-thumbs";
 import { clientPostView } from "@/lib/portal/post-view";
 import { Card, PageHeader } from "@/components/dashboard/ui";
 import PlannerCalendar from "@/components/dashboard/social/PlannerCalendar";
 import { plannerDayNotes } from "@/lib/planner-day-notes";
 import NeedsChangesAlert, { type FlaggedPost } from "@/components/portal/NeedsChangesAlert";
 import { plannerDayLabel } from "@/lib/post-review";
+import { plannerWindow } from "@/lib/portal/planner-window";
 import type { ScheduledPost } from "@/lib/dashboard/types";
 
 /**
@@ -19,7 +20,7 @@ import type { ScheduledPost } from "@/lib/dashboard/types";
  * uploads. A post that failed everywhere never shows here (it's mine to
  * fix); one that reached some platforms shows as posted there.
  */
-export default async function PortalPlannerScreen({ project, section }: { project?: string; section: "feed" | "stories" }) {
+export default async function PortalPlannerScreen({ project, month, section }: { project?: string; month?: string; section: "feed" | "stories" }) {
   const ctx = await requirePortalUser();
   if (section === "stories" && !can(ctx, "planner")) redirect("/portal/planner");
   const canView = can(ctx, "planner");
@@ -47,19 +48,26 @@ export default async function PortalPlannerScreen({ project, section }: { projec
   }
   const selected = projects.find((p) => p.id === project) ?? projects[0];
 
-  const [{ data }, day] = await Promise.all([
+  // Only the days on screen, and only this side of the Posts / Stories toggle.
+  const loaded = plannerWindow(month);
+  const [{ data, error }, day] = await Promise.all([
     db
       .from("scheduled_posts")
       .select("*")
       .eq("project_id", selected.id)
+      .filter("post_type", section === "stories" ? "eq" : "neq", "story")
+      .gte("scheduled_at", `${loaded.from}T00:00:00Z`)
+      .lte("scheduled_at", `${loaded.to}T23:59:59.999Z`)
       .order("scheduled_at", { ascending: true }),
     plannerDayNotes(selected.id as string),
   ]);
+  // An empty calendar would read as "nothing planned".
+  if (error) throw new Error(`Client portal: couldn't load the planner (${error.code}).`);
   const posts = ((data ?? []) as ScheduledPost[])
     .filter((p) => canView || p.uploaded_by_email)
     .map(clientPostView)
     .filter((p) => p !== null);
-  const withUrls = await Promise.all(posts.map(async (p) => ({ ...p, ...(await postMediaUrls(p)) })));
+  const withUrls = await Promise.all(posts.map(async (p) => ({ ...p, ...(await calendarMediaUrls(p)) })));
 
   // Their uploads that need a change, across every project they can see —
   // the popup and banner above the calendar. Fixing needs "uploads".
@@ -105,6 +113,7 @@ export default async function PortalPlannerScreen({ project, section }: { projec
         projects={projects.map((p) => ({ id: p.id as string, label: p.name as string, name: p.name as string, client: "", client_id: ctx.clientId }))}
         selectedProjectId={selected.id as string}
         posts={withUrls}
+        loaded={loaded}
         connectedPlatforms={[]}
         dayNotes={day.notes}
         weatherCity={day.city}

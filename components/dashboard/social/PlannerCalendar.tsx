@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useRef, useState, useTransition } from "react";
+import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { DayNote } from "@/lib/planner-day-notes";
@@ -12,6 +12,8 @@ import type { Finding } from "@/lib/post-preflight-checks";
 import type { PlatformPostResult } from "@/lib/social-post";
 import { ReplaceImageButton } from "@/components/portal/NeedsChangesAlert";
 import { deletePortalUpload } from "@/lib/portal/planner";
+import { orNoAnswer } from "@/lib/portal/no-answer";
+import { monthToLoad, type PlannerWindow } from "@/lib/portal/planner-window";
 import PlannerUploader from "@/components/portal/PlannerUploader";
 import PlannerAudit from "@/components/dashboard/social/PlannerAudit";
 import { portalDeletePost, portalDownloadUrl, portalPublishNow, portalReplacePostFile, portalSetPostTime, portalUpdateCaption } from "@/lib/portal/post-actions";
@@ -20,7 +22,7 @@ import { cn } from "@/lib/utils";
 import { FacebookIcon, InstagramIcon, LinkedinIcon, PinterestIcon, TikTokIcon, YoutubeIcon } from "@/components/ui/SocialIcons";
 import type { PostType, ProjectOption, ScheduledPost } from "@/lib/dashboard/types";
 
-type PostWithUrl = ScheduledPost & { imageUrl: string | null; coverUrl?: string | null };
+type PostWithUrl = ScheduledPost & { imageUrl: string | null; coverUrl?: string | null; fallbackUrl?: string | null };
 
 /** Which platforms take each kind: lib/planner-rules.ts (shared with the MCP tools). */
 type Kind = PostType;
@@ -38,6 +40,30 @@ const FEED_TABS: { key: FeedTab; label: string }[] = [
 ];
 const KIND_NAME: Record<Kind, string> = { post: "post", reel: "Reel / Short", video: "video", story: "story" };
 
+/** Tries each picture in turn, then shows an empty tile. */
+function Still({ urls, className, ring }: { urls: string[]; className: string; ring: string }) {
+  const [failed, setFailed] = useState<string[]>([]);
+  // By file, not by link: every refresh signs new links for the same files.
+  const file = (url: string) => url.split("?")[0];
+  const src = urls.find((u) => !failed.includes(file(u)));
+  if (!src) return <div className={cn(className, "bg-ink/10 ring-2", ring)} />;
+  const fail = () => setFailed((f) => (f.includes(file(src)) ? f : [...f, file(src)]));
+  return (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img
+      key={file(src)}
+      // It may have failed before React was listening.
+      ref={(el) => {
+        if (el?.complete && el.naturalWidth === 0) fail();
+      }}
+      src={src}
+      alt=""
+      onError={fail}
+      className={cn(className, "object-cover ring-2", ring)}
+    />
+  );
+}
+
 /** A post's picture on the calendar: the photo, or for a Reel its cover
  *  (else the video's first frame) with a small Reel badge. */
 function PostMedia({ post, className, ring, badge = true }: { post: PostWithUrl; className: string; ring: string; badge?: boolean }) {
@@ -47,8 +73,7 @@ function PostMedia({ post, className, ring, badge = true }: { post: PostWithUrl;
   return (
     <div className="relative">
       {still ? (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img src={still} alt="" className={cn(className, "object-cover ring-2", ring)} />
+        <Still urls={[still, post.fallbackUrl].filter((u): u is string => Boolean(u))} className={className} ring={ring} />
       ) : isVideo && post.imageUrl ? (
         <video src={post.imageUrl} muted playsInline preload="metadata" className={cn(className, "object-cover ring-2 bg-ink", ring)} />
       ) : (
@@ -166,7 +191,7 @@ function PostTimeEditor({ post, client, clientEdit = false }: { post: ScheduledP
 
   const save = () =>
     startTransition(async () => {
-      const res = await (client ? portalSetPostTime : setPostTime)(post.id, date, time);
+      const res = await orNoAnswer(() => (client ? portalSetPostTime : setPostTime)(post.id, date, time));
       if (res && "error" in res && res.error) setError(res.error);
       else setOpen(false);
     });
@@ -216,6 +241,7 @@ export default function PlannerCalendar({
   projects,
   selectedProjectId,
   posts,
+  loaded,
   connectedPlatforms,
   mode = "admin",
   canUpload = true,
@@ -229,6 +255,9 @@ export default function PlannerCalendar({
   projects: ProjectOption[];
   selectedProjectId: string;
   posts: PostWithUrl[];
+  /** The days `posts` covers, when that isn't everything (the client portal):
+   *  moving past them loads the next month. */
+  loaded?: PlannerWindow;
   /** Platforms this project has an active connected account for — drives
    *  the upload modal's "post to" checkboxes. */
   connectedPlatforms: string[];
@@ -278,11 +307,13 @@ export default function PlannerCalendar({
   const modalKinds: Kind[] = isStories ? ["story"] : tab === "all" ? ["post", "reel", "video"] : [tab];
   const router = useRouter();
   const [view, setView] = useState<ViewMode>("week");
+  // A reload while looking at another month stays on that month.
+  const openOn = () => (loaded && loaded.month !== new Date().toISOString().slice(0, 7) ? new Date(`${loaded.month}-01`) : new Date());
   const [monthCursor, setMonthCursor] = useState(() => {
-    const now = new Date();
+    const now = openOn();
     return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
   });
-  const [weekStart, setWeekStart] = useState(() => startOfWeek(new Date()));
+  const [weekStart, setWeekStart] = useState(() => startOfWeek(openOn()));
   // The post open in the details window, by id so a refresh shows its new state.
   const [detailsId, setDetailsId] = useState<string | null>(null);
   const detailsPost = detailsId ? (posts.find((p) => p.id === detailsId) ?? null) : null;
@@ -291,6 +322,13 @@ export default function PlannerCalendar({
   const [auditOpen, setAuditOpen] = useState(false);
   const [dragOverKey, setDragOverKey] = useState<string | null>(null);
   const [, startMoveTransition] = useTransition();
+  // What went wrong with a card's Remove or a drag; the cards are too small to say it.
+  const [notice, setNotice] = useState<string | null>(null);
+  const runOnCard = async (run: () => Promise<unknown>) => {
+    setNotice(null);
+    const res = await orNoAnswer(run);
+    if (res && typeof res === "object" && "error" in res && typeof res.error === "string") setNotice(res.error);
+  };
 
   const postsByDate = useMemo(() => {
     const map = new Map<string, PostWithUrl[]>();
@@ -318,9 +356,7 @@ export default function PlannerCalendar({
     setDragOverKey(null);
     const postId = e.dataTransfer.getData(DRAG_MIME);
     if (!postId) return;
-    startMoveTransition(() => {
-      movePost(postId, targetKey);
-    });
+    startMoveTransition(() => runOnCard(() => movePost(postId, targetKey)));
   };
 
   const dayDropProps = (key: string) => isClient ? {} : ({
@@ -357,9 +393,7 @@ export default function PlannerCalendar({
             if (!postId || postId === target.id) return;
             const order = dayPosts.map((p) => p.id).filter((id) => id !== postId);
             order.splice(order.indexOf(target.id) + (after ? 1 : 0), 0, postId);
-            startMoveTransition(() => {
-              reorderDay(dayKey, order);
-            });
+            startMoveTransition(() => runOnCard(() => reorderDay(dayKey, order)));
           },
         };
 
@@ -380,6 +414,15 @@ export default function PlannerCalendar({
     weekStart.getUTCMonth(),
     weekStart.getUTCDate() + i
   ))));
+
+  const shown = view === "week" ? weekKeys : monthCells.filter((k) => k !== null);
+  const needMonth = loaded ? monthToLoad(loaded, shown[0], shown[shown.length - 1]) : null;
+  useEffect(() => {
+    if (!needMonth) return;
+    const params = new URLSearchParams(window.location.search);
+    params.set("month", needMonth);
+    router.replace(`${plannerPath}?${params}`, { scroll: false });
+  }, [needMonth, plannerPath, router]);
 
   // The week view slides a day at a time, so its 7 days often span two months.
   const weekLabel = (() => {
@@ -511,6 +554,22 @@ export default function PlannerCalendar({
         </div>
       </div>
 
+      {needMonth && (
+        <p role="status" className="flex items-center gap-2 text-small text-ink-muted">
+          <LoaderCircle className="size-4 animate-spin" aria-hidden />
+          Loading posts…
+        </p>
+      )}
+      {notice && (
+        <p role="alert" className="flex items-start gap-2 text-small text-red-700">
+          <AlertTriangle className="size-4 shrink-0 mt-0.5" aria-hidden />
+          <span className="flex-1">{notice}</span>
+          <button type="button" onClick={() => setNotice(null)} aria-label="Dismiss" className="text-ink-subtle hover:text-ink">
+            <X className="size-4" aria-hidden />
+          </button>
+        </p>
+      )}
+
       {view === "week" ? (
         <Card className="p-0 overflow-x-auto">
           <div className="grid grid-cols-7 min-w-[980px] w-full divide-x divide-ink/10">
@@ -546,6 +605,7 @@ export default function PlannerCalendar({
                         key={p.id}
                         post={p}
                         client={isClient}
+                        onRemove={() => runOnCard(() => removePost(p, isClient))}
                         onOpen={isClient && !clientOpens ? undefined : () => setDetailsId(p.id)}
                         dropProps={cardDropProps(key, dayPosts, p)}
                         dropLine={dropTarget?.id === p.id ? (dropTarget.after ? "after" : "before") : null}
@@ -622,7 +682,7 @@ export default function PlannerCalendar({
                   )}
                   <div className="flex flex-wrap gap-1">
                     {dayPosts.map((p) => (
-                      <DayPostThumb key={p.id} post={p} client={isClient} onOpen={isClient && !clientOpens ? undefined : () => setDetailsId(p.id)} />
+                      <DayPostThumb key={p.id} post={p} client={isClient} onRemove={() => runOnCard(() => removePost(p, isClient))} onOpen={isClient && !clientOpens ? undefined : () => setDetailsId(p.id)} />
                     ))}
                   </div>
                 </div>
@@ -733,9 +793,11 @@ function WeekPostCard({
   dropLine = null,
   onDragEnd,
   onOpen,
+  onRemove,
 }: {
   post: PostWithUrl;
   client?: boolean;
+  onRemove: () => Promise<void>;
   /** Opens the post's details window (admin). */
   onOpen?: () => void;
   /** Drop handlers for reordering within the day (admin week view). */
@@ -798,7 +860,7 @@ function WeekPostCard({
           type="button"
           aria-label="Remove post"
           disabled={pending}
-          onClick={() => startTransition(async () => void (await removePost(post, client)))}
+          onClick={() => startTransition(onRemove)}
           className="absolute top-1 right-1 hidden group-hover:flex items-center justify-center size-5 rounded-full bg-ink text-cloud"
         >
           {pending ? <LoaderCircle className="size-3 animate-spin" aria-hidden /> : <Trash2 className="size-3" aria-hidden />}
@@ -834,7 +896,8 @@ function PostDetails({ post, onClose, client }: { post: PostWithUrl; onClose: ()
   const publish = (confirmChecks: boolean) =>
     startTransition(async () => {
       setMessage(null);
-      const res = await (client ? portalPublishNow : publishPostNow)(post.id, confirmChecks);
+      const res = await orNoAnswer(() => (client ? portalPublishNow : publishPostNow)(post.id, confirmChecks));
+      if ("error" in res) return setMessage({ ok: false, text: res.error });
       if (res.status === "blocked") {
         setFindings(res.findings);
         setNeedsConfirm(false);
@@ -857,7 +920,7 @@ function PostDetails({ post, onClose, client }: { post: PostWithUrl; onClose: ()
   const saveCaption = () =>
     startTransition(async () => {
       setMessage(null);
-      const res = await (client ? portalUpdateCaption : updatePostCaption)(post.id, caption);
+      const res = await orNoAnswer(() => (client ? portalUpdateCaption : updatePostCaption)(post.id, caption));
       if ("error" in res) return setMessage({ ok: false, text: res.error });
       setFindings(res.findings.length ? res.findings : null);
       setNeedsConfirm(false);
@@ -867,19 +930,15 @@ function PostDetails({ post, onClose, client }: { post: PostWithUrl; onClose: ()
 
   const download = () =>
     startTransition(async () => {
-      const res = await (client ? portalDownloadUrl : postDownloadUrl)(post.id);
+      const res = await orNoAnswer(() => (client ? portalDownloadUrl : postDownloadUrl)(post.id), "Couldn't get the file. Please try again.");
       if ("error" in res) return setMessage({ ok: false, text: res.error });
       window.location.href = res.url;
     });
 
   const remove = () =>
     startTransition(async () => {
-      if (client) {
-        const res = await portalDeletePost(post.id);
-        if ("error" in res) return setMessage({ ok: false, text: res.error });
-      } else {
-        await deletePost(post.id);
-      }
+      const res = await orNoAnswer<unknown>(() => (client ? portalDeletePost : deletePost)(post.id));
+      if (res && typeof res === "object" && "error" in res) return setMessage({ ok: false, text: String(res.error) });
       onClose();
       router.refresh();
     });
@@ -1068,7 +1127,7 @@ function NeedsChangesNote({ post, client }: { post: PostWithUrl; client: boolean
           title="It can go out as it is — back to Needs caption"
           onClick={() =>
             startTransition(async () => {
-              const res = await clearPostChanges(post.id);
+              const res = await orNoAnswer(() => clearPostChanges(post.id));
               setError(res && "error" in res && res.error ? res.error : null);
             })
           }
@@ -1083,7 +1142,7 @@ function NeedsChangesNote({ post, client }: { post: PostWithUrl; client: boolean
   );
 }
 
-function DayPostThumb({ post, client = false, onOpen }: { post: PostWithUrl; client?: boolean; onOpen?: () => void }) {
+function DayPostThumb({ post, client = false, onOpen, onRemove }: { post: PostWithUrl; client?: boolean; onOpen?: () => void; onRemove: () => Promise<void> }) {
   const [pending, startTransition] = useTransition();
   const ring = STATUS_RING[post.status] ?? "ring-ink/20";
   const removable = !client || clientCanRemove(post);
@@ -1120,7 +1179,7 @@ function DayPostThumb({ post, client = false, onOpen }: { post: PostWithUrl; cli
           type="button"
           aria-label="Remove post"
           disabled={pending}
-          onClick={() => startTransition(async () => void (await removePost(post, client)))}
+          onClick={() => startTransition(onRemove)}
           className="absolute -top-1.5 -right-1.5 hidden group-hover:flex items-center justify-center size-4 rounded-full bg-ink text-cloud"
         >
           {pending ? <LoaderCircle className="size-2.5 animate-spin" aria-hidden /> : <Trash2 className="size-2.5" aria-hidden />}

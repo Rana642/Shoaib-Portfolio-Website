@@ -1,5 +1,5 @@
 import { db } from "@/lib/dashboard/db";
-import { postMediaUrls } from "@/lib/post-thumbs";
+import { calendarMediaUrls } from "@/lib/post-thumbs";
 import { GBP_PLATFORM, gbpPlannerLocation } from "@/lib/gbp";
 import { listProjectOptions } from "@/lib/dashboard/projects";
 import { PageHeader, EmptyState, LinkButton } from "@/components/dashboard/ui";
@@ -68,7 +68,7 @@ export default async function PlannerScreen({
       ...p,
       // For a Reel this is the video; its cover (if any) comes separately.
       // A post that went out shows its saved thumbnail (the upload is gone).
-      ...(await postMediaUrls(p)),
+      ...(await calendarMediaUrls(p)),
     }))
   );
 

@@ -4,6 +4,15 @@ Newest first. Short notes so work can continue on any machine. The full
 context (decisions, gotchas, rules) is in the second-brain vault:
 `Obsidian-my-2nd-Brain/03-Projects/Shoaib-Nabi-Noor/memory/MEMORY.md`.
 
+## 2026-12-16 — Portal planner loads only the days on screen; a lost reply no longer breaks the page
+- **Reported:** "This page couldn't load" in Fatima's portal (Avenza). Likely cause, not confirmed live: switching Business to Toni & Guy (526 posts) took about 37 s locally, and a reply cut off midway gave exactly that page.
+- **Portal planner:** loads one month plus a week either side (`lib/portal/planner-window.ts`), and only Posts or only Stories. Moving past the edge loads that month (`?month=YYYY-MM`).
+- **Pictures:** no storage check per posted post any more (`calendarMediaUrls`); the calendar tries the thumbnail, then the original, then shows an empty tile. Also on the dashboard planner, which still loads every post.
+- **Lost replies:** `orNoAnswer` (`lib/portal/no-answer.ts`) turns one into a message by the Business switch and the planner's buttons. It lets redirects through. Not yet used in portal Contacts, Team and LinkedIn.
+- **Business switch:** renders the page once, not twice, and now also works when the address carries `?project=`.
+- **Local test with Fatima's data (dev server):** switch to Toni & Guy about 3 s; six of its planners at once 2.8 s each. Old and new pictures matched on all 369 posts checked.
+- **Known, left:** posted video stories have no thumbnail, so they show an empty tile (as before).
+
 ## 2026-12-16 — Portal redirect loop fixed, WhatsApp inbox faster
 - **Reported:** the client portal "crashes, goes up and down". The server itself was fine (no errors in 40 rounds of checks).
 - **Loop:** when the database didn't answer the membership lookup, or the membership had been removed, the portal sent the visitor to /portal/login and `proxy.ts` sent them straight back, forever. Reproduced against a fake database.

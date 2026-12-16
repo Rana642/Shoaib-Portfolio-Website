@@ -4,6 +4,7 @@ import { useRef, useState, useSyncExternalStore, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { AlertTriangle, ImageUp, LoaderCircle, Trash2, X } from "lucide-react";
 import { replacePortalUpload, deletePortalUpload } from "@/lib/portal/planner";
+import { orNoAnswer } from "@/lib/portal/no-answer";
 import { buttonStyles } from "@/components/dashboard/ui";
 import { cn } from "@/lib/utils";
 
@@ -78,13 +79,17 @@ export function ReplaceImageButton({ postId, projectId, className }: { postId: s
 function RemoveButton({ postId }: { postId: string }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
+  const [error, setError] = useState<string | null>(null);
   return (
+    <span className="inline-flex flex-col gap-1">
     <button
       type="button"
       disabled={pending}
       onClick={() =>
         startTransition(async () => {
-          await deletePortalUpload(postId);
+          setError(null);
+          const res = await orNoAnswer(() => deletePortalUpload(postId));
+          if ("error" in res && res.error) return setError(res.error);
           router.refresh();
         })
       }
@@ -93,6 +98,8 @@ function RemoveButton({ postId }: { postId: string }) {
       {pending ? <LoaderCircle className="size-4 animate-spin" aria-hidden /> : <Trash2 className="size-4" aria-hidden />}
       Remove
     </button>
+    {error && <span className="text-tag text-red-700">{error}</span>}
+    </span>
   );
 }
 

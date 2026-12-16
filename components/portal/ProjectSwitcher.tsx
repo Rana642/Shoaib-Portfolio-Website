@@ -1,12 +1,15 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { setActiveProject } from "@/lib/portal/active-project-actions";
+import { orNoAnswer } from "@/lib/portal/no-answer";
 
 /** One business switch for the whole portal, under the logo: every page then shows that business. */
 export default function ProjectSwitcher({ projects, activeId }: { projects: { id: string; name: string }[]; activeId: string }) {
   const router = useRouter();
+  const pathname = usePathname();
+  const linked = useSearchParams().has("project");
   const [pending, start] = useTransition();
   const [error, setError] = useState<string | null>(null);
   if (projects.length < 2) return null;
@@ -19,14 +22,17 @@ export default function ProjectSwitcher({ projects, activeId }: { projects: { id
         id="portal-project"
         value={activeId}
         disabled={pending}
-        onChange={(e) =>
+        onChange={(e) => {
+          const id = e.target.value;
           start(async () => {
             setError(null);
-            const r = await setActiveProject(e.target.value);
+            const r = await orNoAnswer(() => setActiveProject(id), "The switch didn't go through. Please try again.");
             if ("error" in r) return setError(r.error);
-            router.refresh();
-          })
-        }
+            // The action's own reply already carries the page for the new business;
+            // a link that names a business in the address would keep the old one.
+            if (linked) router.replace(pathname);
+          });
+        }}
         className="w-full rounded-lg border border-cloud/15 bg-cloud/10 px-3 py-2 text-small font-medium text-cloud cursor-pointer disabled:opacity-60"
       >
         {projects.map((p) => (

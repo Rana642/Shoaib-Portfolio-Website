@@ -31,6 +31,21 @@ export async function keepPostThumbnail(postId: string, keys: (string | null | u
   }
 }
 
+/**
+ * The planner calendar's version of postMediaUrls: no storage check per post,
+ * which took many seconds on a project with hundreds of posts. A posted one
+ * gets its thumbnail, with the original as `fallbackUrl` for the minutes
+ * before the thumbnail exists; the calendar tries them in that order.
+ */
+export async function calendarMediaUrls(p: Listable, expiresIn = 3600): Promise<{ imageUrl: string | null; coverUrl: string | null; fallbackUrl: string | null }> {
+  const sign = (key: string | null | undefined) => (key ? presignDownload(key, undefined, expiresIn).catch(() => null) : null);
+  if (p.status === "posted") {
+    const thumb = await sign(postThumbKey(p.id));
+    return { imageUrl: thumb, coverUrl: thumb, fallbackUrl: isVideo(p.media_key) ? null : await sign(p.media_key) };
+  }
+  return { imageUrl: await sign(p.media_key), coverUrl: await sign(p.cover_key), fallbackUrl: null };
+}
+
 type Listable = { id: string; status: string; media_key: string; cover_key?: string | null };
 
 /**
