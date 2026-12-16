@@ -3,6 +3,7 @@ import { db } from "@/lib/dashboard/db";
 import { can, canSeeProject, requirePortalUser } from "@/lib/portal/auth";
 import { presignDownload, isStorageConfigured } from "@/lib/storage";
 import { postMediaUrls } from "@/lib/post-thumbs";
+import { clientPostView } from "@/lib/portal/post-view";
 import { Card, PageHeader } from "@/components/dashboard/ui";
 import PlannerCalendar from "@/components/dashboard/social/PlannerCalendar";
 import { plannerDayNotes } from "@/lib/planner-day-notes";
@@ -15,7 +16,8 @@ import type { ScheduledPost } from "@/lib/dashboard/types";
  * dashboard, in client mode: they see what's coming up and what's gone out
  * for one of their projects, and (with "uploads") add final graphics onto a
  * day. Someone with uploads but not the planner only sees their own team's
- * uploads. Failed posts never show here (they're mine to fix).
+ * uploads. A post that failed everywhere never shows here (it's mine to
+ * fix); one that reached some platforms shows as posted there.
  */
 export default async function PortalPlannerScreen({ project, section }: { project?: string; section: "feed" | "stories" }) {
   const ctx = await requirePortalUser();
@@ -50,15 +52,13 @@ export default async function PortalPlannerScreen({ project, section }: { projec
       .from("scheduled_posts")
       .select("*")
       .eq("project_id", selected.id)
-      .neq("status", "failed")
       .order("scheduled_at", { ascending: true }),
     plannerDayNotes(selected.id as string),
   ]);
   const posts = ((data ?? []) as ScheduledPost[])
     .filter((p) => canView || p.uploaded_by_email)
-    // A post I uploaded and held back is mine to fix — to the client it's
-    // just "being prepared".
-    .map((p) => (p.status === "needs_changes" && !p.uploaded_by_email ? { ...p, status: "pending_caption" as const, review_note: null } : p));
+    .map(clientPostView)
+    .filter((p) => p !== null);
   const withUrls = await Promise.all(posts.map(async (p) => ({ ...p, ...(await postMediaUrls(p)) })));
 
   // Their uploads that need a change, across every project they can see —

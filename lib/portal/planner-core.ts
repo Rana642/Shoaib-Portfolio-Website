@@ -9,6 +9,7 @@ import { DuplicateMediaError } from "@/lib/media-fingerprint";
 import { preflightPost } from "@/lib/post-preflight";
 import { deleteObject, presignDownload } from "@/lib/storage";
 import { postMediaUrls } from "@/lib/post-thumbs";
+import { clientPostView } from "@/lib/portal/post-view";
 import { changePostCaption, changePostTime, removePost, replacePostMedia } from "@/lib/planner-post-ops";
 import { publishNow, type PublishNowResult } from "@/lib/social-publish-now";
 import { markClientActivity, type ClientActivity } from "@/lib/upload-digest";
@@ -63,14 +64,14 @@ export type ListedPost = ScheduledPost & { imageUrl: string | null };
 
 /**
  * A project's planner as the portal shows it: "See the content planner" shows
- * everything but failed posts; "Upload graphics" alone shows only the client's
- * own uploads. A post Shoaib held back reads as "being prepared".
+ * everything but posts that failed everywhere; "Upload graphics" alone shows
+ * only the client's own uploads. A post Shoaib held back reads as "being prepared".
  */
 export async function listPosts(actor: PlannerActor, projectId: string, range: { from?: string; to?: string } = {}): Promise<ListedPost[] | { error: string }> {
   const canView = actorCan(actor, "planner");
   if (!canView && !actorCan(actor, "uploads")) return { error: "The planner isn't switched on for you." };
   if (!(await actorProject(actor, projectId))) return { error: "That project isn't one of yours." };
-  let query = db.from("scheduled_posts").select("*").eq("project_id", projectId).neq("status", "failed").order("scheduled_at", { ascending: true }).limit(200);
+  let query = db.from("scheduled_posts").select("*").eq("project_id", projectId).order("scheduled_at", { ascending: true }).limit(200);
   // Whole days in Pakistan time.
   if (range.from) query = query.gte("scheduled_at", pktToScheduledAt(range.from, "00:00"));
   if (range.to) query = query.lte("scheduled_at", pktToScheduledAt(range.to, "23:59"));
@@ -78,7 +79,8 @@ export async function listPosts(actor: PlannerActor, projectId: string, range: {
   if (error) return { error: error.message };
   const posts = ((data ?? []) as ScheduledPost[])
     .filter((p) => canView || p.uploaded_by_email)
-    .map((p) => (p.status === "needs_changes" && !p.uploaded_by_email ? { ...p, status: "pending_caption" as const, review_note: null } : p));
+    .map(clientPostView)
+    .filter((p) => p !== null);
   return Promise.all(posts.map(async (p) => ({ ...p, imageUrl: (await postMediaUrls(p, 600)).imageUrl })));
 }
 

@@ -4,6 +4,11 @@ Newest first. Short notes so work can continue on any machine. The full
 context (decisions, gotchas, rules) is in the second-brain vault:
 `Obsidian-my-2nd-Brain/03-Projects/Shoaib-Nabi-Noor/memory/MEMORY.md`.
 
+## 2026-12-16 — Portal planner: a partly failed post no longer disappears
+- **Problem:** a post that failed on one platform was "failed" as a whole, so the client portal (and the user MCP's planner list) hid it although it was live elsewhere. After a retry the row stayed "failed" too.
+- **Fix:** `lib/portal/post-view.ts` decides what a client sees. Out on at least one platform = "Posted", listing only where it's live; the failures and Meta's error text stay on Shoaib's dashboard. Failed everywhere = still hidden. The social cron now marks a retried post "posted" once every account has it (last 14 days).
+- **Hotel Elegant 14.png (14 Dec):** Facebook and Instagram had failed on a Meta error; checked that neither had it, then sent again to those two only.
+
 ## 2026-11-30 — WhatsApp watcher for Claude Code
 - **What:**
   - `scripts/wa-watch.mjs` polls `GET /api/wa-watch/v1/new` every 15 s and prints one line per new inbound WhatsApp message.

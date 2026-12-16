@@ -7,6 +7,7 @@ import { GRAPH_BASE, deleteFacebookPostStrict, postFacebookPhoto, publishFaceboo
 import { mintFacebookMediaUrl } from "./social-facebook-media";
 import { restorePublishedMedia } from "./social-media-restore";
 import type { PlatformPostResult } from "./social-post";
+import { wentOutEverywhere } from "./portal/post-view";
 import { deleteUploadsIfUnused } from "./scheduled-posts";
 import { headObject, presignDownload } from "./storage";
 
@@ -33,6 +34,7 @@ import { headObject, presignDownload } from "./storage";
 
 const GRACE_MS = 20 * 60_000;
 const WINDOW_MS = 3 * 24 * 3600_000;
+const SETTLE_WINDOW_MS = 14 * 24 * 3600_000;
 const MAX_RESENDS_PER_RUN = 2;
 const ALERT_AFTER_TRIES = 4;
 
@@ -115,9 +117,26 @@ function withUpdated(row: Row, updated: Map<string, FbResult>): Record<string, u
   return result;
 }
 
+/**
+ * A retry adds its success next to the old failure, which leaves the row on
+ * "failed" although the post is out everywhere. Marks those posted.
+ */
+async function settleRetriedPosts(now: number): Promise<void> {
+  const { data } = await db
+    .from("scheduled_posts")
+    .select("id, scheduled_at, result")
+    .eq("status", "failed")
+    .gte("scheduled_at", new Date(now - SETTLE_WINDOW_MS).toISOString());
+  for (const row of (data ?? []) as { id: string; scheduled_at: string; result: Record<string, unknown> | null }[]) {
+    if (!wentOutEverywhere(row.result)) continue;
+    await db.from("scheduled_posts").update({ status: "posted", posted_at: row.scheduled_at }).eq("id", row.id).eq("status", "failed");
+  }
+}
+
 /** Runs one pass; stops starting lookups at `deadline` (epoch ms). Returns how many results were checked. */
 export async function verifyFacebookPosts(deadline: number): Promise<number> {
   const now = Date.now();
+  await settleRetriedPosts(now);
   const { data } = await db
     .from("scheduled_posts")
     .select("id, project_id, status, post_type, scheduled_at, original_filename, caption, media_key, cover_key, result, claimed_until, project:client_projects(name)")

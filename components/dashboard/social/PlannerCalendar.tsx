@@ -91,8 +91,8 @@ const STATUS_LABEL: Record<string, { text: string; classes: string }> = {
   failed: { text: "Failed", classes: "bg-red-600/10 text-red-700" },
 };
 
-// What a client sees in the portal: failed posts never reach them (the page
-// filters those out), and "needs caption" is my job, not theirs.
+// What a client sees in the portal: "failed" never reaches them (see
+// lib/portal/post-view.ts), and "needs caption" is my job, not theirs.
 const CLIENT_STATUS_LABEL: Record<string, { text: string; classes: string }> = {
   pending_caption: { text: "Being prepared", classes: "bg-citrus/15 text-ink" },
   needs_changes: { text: "Needs changes", classes: "bg-orange-500/15 text-orange-800" },
