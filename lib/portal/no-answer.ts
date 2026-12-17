@@ -16,3 +16,16 @@ export async function orNoAnswer<T>(run: () => Promise<T>, message = NO_ANSWER):
     return { error: message };
   }
 }
+
+/** For reading only (a change may still go through after we stop waiting): also gives up after `ms`. */
+export async function orNoAnswerWithin<T>(ms: number, run: () => Promise<T>, message: string): Promise<T | { error: string }> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const tooLong = new Promise<{ error: string }>((resolve) => {
+    timer = setTimeout(() => resolve({ error: message }), ms);
+  });
+  try {
+    return await Promise.race([orNoAnswer(run, message), tooLong]);
+  } finally {
+    clearTimeout(timer);
+  }
+}

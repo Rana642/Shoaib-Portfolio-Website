@@ -4,6 +4,15 @@ Newest first. Short notes so work can continue on any machine. The full
 context (decisions, gotchas, rules) is in the second-brain vault:
 `Obsidian-my-2nd-Brain/03-Projects/Shoaib-Nabi-Noor/memory/MEMORY.md`.
 
+## 2026-12-17 — API Vault: latest AI models (labels only; no tool uses these keys yet)
+- **Keys saved and tested:** ElevenLabs (Free plan, Text to Speech works, Urdu on v3 and v4) and OpenAI (key accepted; balance and verification not tested, no picture made), Pixabay (one key for images and videos). Pending: Gemini, BytePlus.
+- **Use these when a tool is built** (checked 2026-12-17, check again then):
+  - OpenAI: `gpt-image-2.6-flare` (fast drafts) and `gpt-image-2.6-sunburst` (final work), same token price. Not `gpt-image-2`: it shuts down 2027-02-10.
+  - BytePlus: Seedance 2.5, or 2.5 Flash. 2.6 is announced, its API isn't open yet.
+  - Gemini: Gemini Omni Flash (`gemini-omni-1.2-flash`). The Veo 3.1 preview models were shut down on the Gemini API on 2026-10-22; Veo 3.1 is now on Google Cloud only.
+  - ElevenLabs: Eleven v4 / v4 Turbo.
+- **Vault windows:** Edit no longer hangs on "Decrypting current values…" when the server's reply is lost or takes over 15 s; it says so and blocks saving, because saving without the loaded values would erase them. Reveal, delete and on/off also show an error.
+
 ## 2026-12-17 — Portal error page shows a code and saves the cause
 - **Why:** Fatima still has an issue after yesterday's fix, and nothing recorded why a portal page failed.
 - **Error page:** shows a short code to send to Shoaib. Server errors are saved by `instrumentation.ts`, browser errors by `/api/portal/error-report` (signed-in portal users only). Both carry the same code when the server failed.

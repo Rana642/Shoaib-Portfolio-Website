@@ -3,11 +3,14 @@
 import { useEffect, useState, useTransition } from "react";
 import { Plus, Trash2, LoaderCircle } from "lucide-react";
 import { createCredential, updateCredential, revealCredential } from "@/lib/dashboard/actions/api-vault";
+import { orNoAnswer, orNoAnswerWithin } from "@/lib/portal/no-answer";
 import { inputClasses, buttonStyles, Field, labelClasses } from "@/components/dashboard/ui";
 import { API_SERVICE_PRESETS } from "@/lib/dashboard/types";
 import type { ApiCredential } from "@/lib/dashboard/types";
 
 type FieldRow = { name: string; value: string };
+
+export const NOT_LOADED = "Couldn't load the saved values. Reload the page and try again.";
 
 /** Add mode when `editing` is omitted; edit mode preloads real (decrypted)
  *  values via revealCredential() before the form is usable — this modal
@@ -28,6 +31,8 @@ export default function CredentialModal({
 }) {
   const [pending, startTransition] = useTransition();
   const [loading, setLoading] = useState(Boolean(editing));
+  // Saving sends every field, so without the saved values on screen it would erase them.
+  const [notLoaded, setNotLoaded] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [service, setService] = useState(editing?.service ?? initialService ?? API_SERVICE_PRESETS[0].value);
   const [label, setLabel] = useState(
@@ -43,9 +48,12 @@ export default function CredentialModal({
   useEffect(() => {
     if (!editing) return;
     let cancelled = false;
-    revealCredential(editing.id).then((result) => {
+    orNoAnswerWithin(15_000, () => revealCredential(editing.id), NOT_LOADED).then((result) => {
       if (cancelled) return;
-      if ("error" in result) {
+      if ("error" in result && result.error === NOT_LOADED) {
+        setError(NOT_LOADED);
+        setNotLoaded(true);
+      } else if ("error" in result) {
         setError(result.error);
         setRows(editing.fieldNames.map((name) => ({ name, value: "" })));
       } else {
@@ -81,8 +89,8 @@ export default function CredentialModal({
     fd.set("notes", notes);
     fd.set("fields", JSON.stringify(rows.filter((r) => r.name.trim())));
     startTransition(async () => {
-      const result = editing ? await updateCredential(editing.id, fd) : await createCredential(fd);
-      if (result?.error) setError(result.error);
+      const result = await orNoAnswer(() => (editing ? updateCredential(editing.id, fd) : createCredential(fd)));
+      if ("error" in result && result.error) setError(result.error);
       else {
         onSaved?.();
         onClose();
@@ -130,7 +138,7 @@ export default function CredentialModal({
             <p className="text-small text-ink-muted flex items-center gap-2">
               <LoaderCircle className="size-4 animate-spin" aria-hidden /> Decrypting current values…
             </p>
-          ) : (
+          ) : notLoaded ? null : (
             <div className="space-y-2">
               {rows.map((row, i) => (
                 <div key={i} className="flex gap-2">
@@ -186,7 +194,7 @@ export default function CredentialModal({
           <button
             type="button"
             onClick={onSubmit}
-            disabled={pending || loading || !label.trim()}
+            disabled={pending || loading || notLoaded || !label.trim()}
             className={buttonStyles.primary}
           >
             {pending && <LoaderCircle className="size-4 animate-spin" aria-hidden />}

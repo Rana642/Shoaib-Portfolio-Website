@@ -7,9 +7,10 @@ import {
   deleteCredential,
   setCredentialActive,
 } from "@/lib/dashboard/actions/api-vault";
+import { orNoAnswer, orNoAnswerWithin } from "@/lib/portal/no-answer";
 import { Card, buttonStyles } from "@/components/dashboard/ui";
 import { API_SERVICE_PRESETS, type ApiCredential, type ApiServicePreset } from "@/lib/dashboard/types";
-import CredentialModal from "./CredentialModal";
+import CredentialModal, { NOT_LOADED } from "./CredentialModal";
 
 type ListedCredential = Omit<ApiCredential, "fields"> & { fieldNames: string[] };
 
@@ -50,7 +51,7 @@ function CredentialCard({ cred, onChanged }: { cred: ListedCredential; onChanged
     }
     setRevealError(null);
     setRevealing(true);
-    const result = await revealCredential(cred.id);
+    const result = await orNoAnswerWithin(15_000, () => revealCredential(cred.id), NOT_LOADED);
     setRevealing(false);
     if ("error" in result) setRevealError(result.error);
     else setRevealed(result);
@@ -60,8 +61,10 @@ function CredentialCard({ cred, onChanged }: { cred: ListedCredential; onChanged
     if (!confirm(`Delete "${cred.label}"? This can't be undone.`)) return;
     setBusy(true);
     startTransition(async () => {
-      await deleteCredential(cred.id);
+      setRevealError(null);
+      const result = await orNoAnswer(() => deleteCredential(cred.id));
       setBusy(false);
+      if ("error" in result && result.error) return setRevealError(result.error);
       onChanged?.();
     });
   };
@@ -86,7 +89,9 @@ function CredentialCard({ cred, onChanged }: { cred: ListedCredential; onChanged
               type="button"
               onClick={() =>
                 startTransition(async () => {
-                  await setCredentialActive(cred.id, !cred.is_active);
+                  setRevealError(null);
+                  const result = await orNoAnswer(() => setCredentialActive(cred.id, !cred.is_active));
+                  if ("error" in result && result.error) return setRevealError(result.error);
                   onChanged?.();
                 })
               }
