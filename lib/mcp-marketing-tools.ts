@@ -8,6 +8,7 @@ import { metaMarketingRequest, listMetaAdAccounts } from "./meta-marketing-clien
 import { registerGbpTools } from "./mcp-gbp-tools";
 import { runPageSpeed } from "./pagespeed";
 import { registerDataForSeoTools } from "./mcp-dataforseo-tools";
+import { registerMediaTools } from "./mcp-media-tools";
 
 /**
  * Full-functionality marketing-API tools: Google Ads (audit/edit/create),
@@ -456,6 +457,9 @@ Args:
 
   // ── DataForSEO (login + password from the vault, paid per call) ──────
   registerDataForSeoTools(server);
+
+  // ── OpenAI, Gemini, BytePlus, ElevenLabs, Pixabay (keys from the vault) ──
+  registerMediaTools(server);
 
   // ── Google Search Console ────────────────────────────────────────────
   server.registerTool(

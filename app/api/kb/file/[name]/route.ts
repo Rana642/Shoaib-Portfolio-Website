@@ -57,6 +57,11 @@ export async function GET(request: Request) {
     });
   }
 
+  // Sound and video, and SVG, which can carry scripts: served from the storage host, never from this one.
+  if (/^(audio|video)\//.test(mime) || mime === "image/svg+xml") {
+    return new Response(null, { status: 302, headers: { ...HEADERS, Location: await presignDownload(key, undefined, 6 * 3600), "Cache-Control": "no-store" } });
+  }
+
   if (!mime.startsWith("image/")) return new Response("Unsupported file", { status: 415, headers: HEADERS });
 
   const width = Number(url.searchParams.get("w")) || 0;

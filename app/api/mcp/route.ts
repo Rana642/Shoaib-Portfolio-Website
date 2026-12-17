@@ -51,7 +51,8 @@ ${PLANNER_INSTRUCTIONS}` });
   return transport.handleRequest(request);
 }
 
-export const maxDuration = 60;
+// Pictures and short videos can take over a minute (lib/media-apis/server.ts stops at 90 s).
+export const maxDuration = 100;
 
 export const GET = handle;
 export const POST = handle;

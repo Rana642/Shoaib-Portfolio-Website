@@ -4,6 +4,13 @@ Newest first. Short notes so work can continue on any machine. The full
 context (decisions, gotchas, rules) is in the second-brain vault:
 `Obsidian-my-2nd-Brain/03-Projects/Shoaib-Nabi-Noor/memory/MEMORY.md`.
 
+## 2026-12-17 — Admin MCP: the AI and media APIs from the API Vault
+- **Tools** (`lib/mcp-media-tools.ts`, admin MCP only): `openai_request`, `gemini_request`, `byteplus_request`, `elevenlabs_request` (each reaches its whole API), `pixabay_search`, `media_save_url`, `media_apis_status`.
+- **Spending:** GET runs at once; anything else shows a preview until confirm=true. The cost is shown for ElevenLabs (credits) and OpenAI pictures (worked out from tokens).
+- **Files:** generated pictures, sound and video are kept in storage (`knowledge/ai-media/<day>/`) and come back as permanent links. The file route now sends sound, video and SVG to the storage host.
+- **Limits:** a call stops at 90 s (Cloudflare drops it at 100), so high-quality pictures and longer Gemini videos may not finish. BytePlus video runs as a task, so it isn't affected.
+- **Tested with free calls only:** all five keys work, search and saving work. No paid picture or video has been made yet.
+
 ## 2026-12-17 — Client portal: connect Google Business with the client's own login
 - **What:** Portal > Planner > Google Business: "Connect with Google", choose the profile, remove the login. One login per project, in `gbp_connections` with the new `portal_client_id` (column added live). Rules: `lib/portal/google-business.ts`. Switch: `google_business` in the portal features, off for everyone until tested.
 - **Privacy:** Shoaib's Google account manages 20 clients' profiles. A project he connected shows only its own location in the portal, never his account or list. The dashboard never reuses a client's login for other projects.
