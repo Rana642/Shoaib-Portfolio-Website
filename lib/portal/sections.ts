@@ -1,4 +1,4 @@
-import { BedDouble, CalendarDays, ChartLine, CircleDashed, Contact, FileText, Inbox, KeyRound, LayoutDashboard, Megaphone, MessageCircle, Share2, UserCircle, Users, Zap } from "lucide-react";
+import { BedDouble, CalendarDays, ChartLine, CircleDashed, Contact, FileText, Inbox, KeyRound, LayoutDashboard, Megaphone, MessageCircle, Share2, UserCircle, Users, Zap, MapPin } from "lucide-react";
 import type { Section, SectionItem } from "@/lib/dashboard/sections";
 
 /**
@@ -20,6 +20,7 @@ export type PortalLink =
   | "planner"
   | "stories"
   | "linkedin"
+  | "google_business"
   | "insights"
   | "intakes"
   | "team";
@@ -38,6 +39,7 @@ const ITEM: Record<PortalLink, SectionItem> = {
   // Reached from the Planner's Posts / Stories side toggle, not a tab.
   stories: { href: `${P}/stories`, label: "Stories", icon: CircleDashed, hidden: true },
   linkedin: { href: `${P}/linkedin`, label: "LinkedIn Pages", icon: Share2 },
+  google_business: { href: `${P}/google-business`, label: "Google Business", icon: MapPin },
   insights: { href: `${P}/insights`, label: "Insights", icon: ChartLine },
   passwords: { href: `${P}/passwords`, label: "Passwords", icon: KeyRound },
   intakes: { href: `${P}/intakes`, label: "Intake forms", icon: FileText },
@@ -65,7 +67,7 @@ const LAYOUT: { key: string; label: string; icon: Section["icon"]; description: 
     label: "Planner",
     icon: CalendarDays,
     description: "Your social media calendar, connected LinkedIn Pages and how they perform.",
-    links: ["planner", "stories", "linkedin", "insights"],
+    links: ["planner", "stories", "linkedin", "google_business", "insights"],
   },
   {
     key: "account",

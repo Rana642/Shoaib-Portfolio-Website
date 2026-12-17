@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { AlertTriangle, ArrowRight, CalendarDays, ChartLine, Clock, FileText, Lock, Send, Share2, ShieldCheck } from "lucide-react";
+import { AlertTriangle, ArrowRight, CalendarDays, ChartLine, Clock, FileText, Lock, MapPin, Send, Share2, ShieldCheck } from "lucide-react";
 import { db } from "@/lib/dashboard/db";
 import { can, requirePortalUser } from "@/lib/portal/auth";
 import { portalAccountSections, type AccountStatus } from "@/lib/portal/status";
@@ -23,6 +23,7 @@ const COMING: { feature: PortalFeature; icon: typeof Clock; title: string; body:
 // Built screens beyond the planner, shown as the same link rows.
 const LINKS: { feature: PortalFeature; href: string; icon: typeof Clock; title: string; body: string }[] = [
   { feature: "linkedin", href: "/portal/linkedin", icon: Share2, title: "LinkedIn Pages", body: "Connect LinkedIn and choose the Company Pages the planner posts to" },
+  { feature: "google_business", href: "/portal/google-business", icon: MapPin, title: "Google Business", body: "Connect Google and choose the Business Profile the planner posts to" },
   { feature: "reports", href: "/portal/insights", icon: ChartLine, title: "Page insights", body: "Followers, impressions, clicks and top posts" },
 ];
 

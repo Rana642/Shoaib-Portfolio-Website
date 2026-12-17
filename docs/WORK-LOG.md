@@ -4,6 +4,15 @@ Newest first. Short notes so work can continue on any machine. The full
 context (decisions, gotchas, rules) is in the second-brain vault:
 `Obsidian-my-2nd-Brain/03-Projects/Shoaib-Nabi-Noor/memory/MEMORY.md`.
 
+## 2026-12-17 — Client portal: connect Google Business with the client's own login
+- **What:** Portal > Planner > Google Business: "Connect with Google", choose the profile, remove the login. One login per project, in `gbp_connections` with the new `portal_client_id` (column added live). Rules: `lib/portal/google-business.ts`. Switch: `google_business` in the portal features, off for everyone until tested.
+- **Privacy:** Shoaib's Google account manages 20 clients' profiles. A project he connected shows only its own location in the portal, never his account or list. The dashboard never reuses a client's login for other projects.
+- **Safe takeover:** a client's login replaces Shoaib's only if it manages the location the project posts to now.
+- **Remove** forgets the login here but doesn't revoke it at Google: that would end every grant the account gave Socially Snap (other projects, YouTube, backups).
+- **LinkedIn:** API at Standard Tier since 2026-12-17; the portal switch is on for every client, and in the default for new ones (live database and schema file).
+- **Why here:** Shoaib will move the planner to the Socially Snap SaaS; this is the test run. Google's app is already Socially Snap's.
+- **Pending:** a real sign-in on the Demo client; Google's verification (needs a homepage and privacy policy on sociallysnap.app, which has no site yet, the domain verified, and a demo video).
+
 ## 2026-12-17 — API Vault: latest AI models (labels only; no tool uses these keys yet)
 - **Keys saved and tested:** ElevenLabs (Free plan, Text to Speech works, Urdu on v3 and v4) and OpenAI (key accepted; balance and verification not tested, no picture made), Pixabay (one key for images and videos). Pending: Gemini, BytePlus.
 - **Use these when a tool is built** (checked 2026-12-17, check again then):

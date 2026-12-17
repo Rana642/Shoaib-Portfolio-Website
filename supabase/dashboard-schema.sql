@@ -1053,7 +1053,8 @@ alter table settings add column if not exists access_identities jsonb not null d
 -- Owner(s) get); an Owner with 'team' adds team members and gives each a
 -- subset, optionally limited to some projects. Effective access is always
 -- re-checked against the client's current features (lib/portal/features.ts).
-alter table clients add column if not exists portal_features text[] not null default '{intakes,credentials}';
+alter table clients add column if not exists portal_features text[] not null default '{intakes,credentials,linkedin}';
+alter table clients alter column portal_features set default '{intakes,credentials,linkedin}';
 alter table client_portal_users add column if not exists role text not null default 'owner' check (role in ('owner', 'member'));
 alter table client_portal_users add column if not exists permissions text[] not null default '{}';
 alter table client_portal_users add column if not exists project_ids uuid[];      -- null = every project
@@ -1107,6 +1108,10 @@ create table if not exists gbp_connections (
   connected_at timestamptz not null default now()
 );
 alter table gbp_connections enable row level security;
+-- 2026-12-17: set when the client signed in with their own Google account in
+-- the portal; null = connected by Shoaib. The portal shows the locations of
+-- the first kind only, and the dashboard never reuses it for other projects.
+alter table gbp_connections add column if not exists portal_client_id uuid references clients (id) on delete cascade;
 
 -- Google-friendly pacing for Google Business Profile writes (replies,
 -- posts, edits): every write is logged so lib/gbp.ts can refuse bulk

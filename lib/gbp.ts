@@ -53,7 +53,8 @@ export async function appCredentials() {
   return { clientId: cred.client_id, clientSecret: cred.client_secret };
 }
 
-export async function authorizeUrl(origin: string, projectId: string): Promise<string> {
+/** `client` = from the client portal: they choose the Google account, and only this permission is asked for. */
+export async function authorizeUrl(origin: string, state: string, { client = false }: { client?: boolean } = {}): Promise<string> {
   const { clientId } = await appCredentials();
   const u = new URL("https://accounts.google.com/o/oauth2/v2/auth");
   u.searchParams.set("client_id", clientId);
@@ -62,9 +63,9 @@ export async function authorizeUrl(origin: string, projectId: string): Promise<s
   u.searchParams.set("scope", GBP_SCOPES.join(" "));
   // offline + consent: always hand back a refresh token, even on a reconnect.
   u.searchParams.set("access_type", "offline");
-  u.searchParams.set("prompt", "consent");
-  u.searchParams.set("include_granted_scopes", "true");
-  u.searchParams.set("state", projectId);
+  u.searchParams.set("prompt", client ? "consent select_account" : "consent");
+  if (!client) u.searchParams.set("include_granted_scopes", "true");
+  u.searchParams.set("state", state);
   return u.toString();
 }
 
@@ -153,7 +154,7 @@ export async function discoverLocations(token: string): Promise<GbpLocation[]> {
   return locations;
 }
 
-export async function saveConnection(projectId: string, refreshToken: string, email: string | null, locations: GbpLocation[], projectName?: string) {
+export async function saveConnection(projectId: string, refreshToken: string, email: string | null, locations: GbpLocation[], projectName?: string, portalClientId: string | null = null) {
   const { data: existing } = await db.from("gbp_connections").select("selected_location").eq("project_id", projectId).maybeSingle();
   const keep = existing?.selected_location && locations.some((l) => l.name === existing.selected_location);
   const { error } = await db.from("gbp_connections").upsert(
@@ -163,6 +164,7 @@ export async function saveConnection(projectId: string, refreshToken: string, em
       connected_email: email,
       locations,
       selected_location: keep ? existing!.selected_location : locations.length === 1 ? locations[0].name : (projectName ? matchLocation(locations, projectName)?.name ?? null : null),
+      portal_client_id: portalClientId,
       connected_at: new Date().toISOString(),
     },
     { onConflict: "project_id" }
@@ -316,9 +318,10 @@ export function matchLocation(locations: GbpLocation[], projectName: string): Gb
   return scored[0].l;
 }
 
-/** Existing grants, one per Google account (the newest project using it). */
+/** Existing grants, one per Google account (the newest project using it).
+ *  Never a client's own login from the portal: that one is for their project only. */
 export async function existingGrants(): Promise<{ sourceProjectId: string; email: string | null; locations: number }[]> {
-  const { data } = await db.from("gbp_connections").select("project_id, connected_email, locations, connected_at").order("connected_at", { ascending: false });
+  const { data } = await db.from("gbp_connections").select("project_id, connected_email, locations, connected_at").is("portal_client_id", null).order("connected_at", { ascending: false });
   const seen = new Map<string, { sourceProjectId: string; email: string | null; locations: number }>();
   for (const r of (data ?? []) as { project_id: string; connected_email: string | null; locations: GbpLocation[] }[]) {
     const k = r.connected_email ?? r.project_id;
@@ -334,6 +337,7 @@ export async function linkFromGrant(projectId: string, sourceProjectId: string, 
     .from("gbp_connections")
     .select("refresh_token_enc, connected_email, locations")
     .eq("project_id", sourceProjectId)
+    .is("portal_client_id", null)
     .maybeSingle();
   if (!src) throw new Error("That Google connection no longer exists.");
   const locations = src.locations as GbpLocation[];
@@ -345,6 +349,7 @@ export async function linkFromGrant(projectId: string, sourceProjectId: string, 
       connected_email: src.connected_email,
       locations,
       selected_location: match?.name ?? null,
+      portal_client_id: null,
       connected_at: new Date().toISOString(),
     },
     { onConflict: "project_id" }

@@ -25,6 +25,7 @@ export const PORTAL_FEATURES = [
   { key: "contacts", label: "Contacts", hint: "Their saved contact book: website guests, WhatsApp chats and people added by hand." },
   { key: "bookings", label: "See bookings", hint: "Website + WhatsApp bookings and which ad each came from." },
   { key: "linkedin", label: "Connect LinkedIn Pages", hint: "Sign in with LinkedIn and bring their Company Pages onto their projects, so the planner can post to them." },
+  { key: "google_business", label: "Connect Google Business", hint: "Sign in with Google and choose the Business Profile the planner posts to." },
   { key: "reports", label: "See page insights", hint: "Followers, impressions, clicks and top posts of their connected LinkedIn Company Pages." },
   { key: "team", label: "Add team members", hint: "The Owner can invite people and give them some of these." },
 ] as const;
@@ -37,7 +38,7 @@ export const FEATURE_KEYS = PORTAL_FEATURES.map((f) => f.key) as PortalFeature[]
 export const DELEGABLE: PortalFeature[] = FEATURE_KEYS.filter((k) => k !== "team");
 
 /** Features clients get unless Shoaib changes them. */
-export const DEFAULT_CLIENT_FEATURES: PortalFeature[] = ["intakes", "credentials"];
+export const DEFAULT_CLIENT_FEATURES: PortalFeature[] = ["intakes", "credentials", "linkedin"];
 
 export type PortalRole = "owner" | "member";
 

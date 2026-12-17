@@ -31,6 +31,7 @@ export default async function PortalAppLayout({ children }: { children: React.Re
     // Stories are view-only for clients (their uploads are photo posts).
     ...(can(ctx, "planner") ? (["stories"] as const) : []),
     ...(can(ctx, "linkedin") ? (["linkedin"] as const) : []),
+    ...(can(ctx, "google_business") ? (["google_business"] as const) : []),
     ...(can(ctx, "reports") ? (["insights"] as const) : []),
     ...(can(ctx, "intakes") ? (["intakes"] as const) : []),
     ...(ctx.role === "owner" && can(ctx, "team") ? (["team"] as const) : []),
