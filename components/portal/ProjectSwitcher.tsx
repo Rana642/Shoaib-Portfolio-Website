@@ -5,6 +5,8 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { setActiveProject } from "@/lib/portal/active-project-actions";
 import { orNoAnswer } from "@/lib/portal/no-answer";
 
+const LOST = "lost";
+
 /** One business switch for the whole portal, under the logo: every page then shows that business. */
 export default function ProjectSwitcher({ projects, activeId }: { projects: { id: string; name: string }[]; activeId: string }) {
   const router = useRouter();
@@ -26,7 +28,9 @@ export default function ProjectSwitcher({ projects, activeId }: { projects: { id
           const id = e.target.value;
           start(async () => {
             setError(null);
-            const r = await orNoAnswer(() => setActiveProject(id), "The switch didn't go through. Please try again.");
+            const r = await orNoAnswer(() => setActiveProject(id), LOST);
+            // The switch itself may have gone through, so load the page afresh to show which business is open.
+            if ("error" in r && r.error === LOST) return window.location.assign(pathname);
             if ("error" in r) return setError(r.error);
             // The action's own reply already carries the page for the new business;
             // a link that names a business in the address would keep the old one.

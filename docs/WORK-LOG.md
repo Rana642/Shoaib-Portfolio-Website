@@ -4,6 +4,13 @@ Newest first. Short notes so work can continue on any machine. The full
 context (decisions, gotchas, rules) is in the second-brain vault:
 `Obsidian-my-2nd-Brain/03-Projects/Shoaib-Nabi-Noor/memory/MEMORY.md`.
 
+## 2026-12-17 — A page whose answer was cut off loads again by itself
+- **Found:** the first error saved from Avenza's portal (code BD2D10DC, 14:46 PKT, /portal/planner) is "TypeError: network error": the server's answer broke off on the way to the browser. Why it broke off isn't known. 530 requests during a deploy on the same day all got through, so deploys aren't shown to be the cause.
+- **Reproduced:** cutting the planner's answer while changing the month gives exactly that error page.
+- **Fix:** the portal and dashboard error pages load the page again by themselves after a lost connection or in an outdated tab (`lib/lost-page.ts`), at most twice in five minutes, then show the error with its code. Real faults are shown at once. Each one is still saved.
+- **Business switch:** after a lost reply the portal loads afresh, because the switch may have gone through.
+- **If it keeps showing up** in `node scripts/portal-errors.mjs`: compare the times with Hostinger's logs and ask about the internet connection there.
+
 ## 2026-12-17 — Admin MCP: the AI and media APIs from the API Vault
 - **Tools** (`lib/mcp-media-tools.ts`, admin MCP only): `openai_request`, `gemini_request`, `byteplus_request`, `elevenlabs_request` (each reaches its whole API), `pixabay_search`, `media_save_url`, `media_apis_status`.
 - **Spending:** GET runs at once; anything else shows a preview until confirm=true. The cost is shown for ElevenLabs (credits) and OpenAI pictures (worked out from tokens).

@@ -3,11 +3,14 @@
 import { useEffect, useState } from "react";
 import AuthCard from "@/components/portal/AuthCard";
 import { buttonStyles } from "@/components/dashboard/ui";
+import { useLostPageReload } from "@/components/useLostPageReload";
 import { errorCode } from "@/lib/portal/error-report";
 
-/** Any portal page that couldn't load. Shows a code and reports it, so the cause can be looked up (scripts/portal-errors.mjs). */
+/** Any portal page that couldn't load. Shows a code and reports it, so the cause can be looked up (scripts/portal-errors.mjs).
+ *  A lost connection or an outdated tab is reported too, but reloads by itself. */
 export default function PortalError({ error, retry }: { error: Error & { digest?: string }; retry: () => void }) {
   const [code] = useState(() => errorCode(error.digest));
+  const reloading = useLostPageReload(error);
 
   useEffect(() => {
     void fetch("/api/portal/error-report", {
@@ -26,6 +29,16 @@ export default function PortalError({ error, retry }: { error: Error & { digest?
       keepalive: true,
     }).catch(() => undefined);
   }, [code, error]);
+
+  if (reloading) {
+    return (
+      <AuthCard title="One moment" intro="The connection dropped, so I'm loading the page again.">
+        <p role="status" className="text-small text-ink-muted">
+          Loading…
+        </p>
+      </AuthCard>
+    );
+  }
 
   return (
     <AuthCard title="This page couldn't load" intro="You're still signed in. Wait a few seconds, then try again.">
