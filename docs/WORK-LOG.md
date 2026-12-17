@@ -4,6 +4,15 @@ Newest first. Short notes so work can continue on any machine. The full
 context (decisions, gotchas, rules) is in the second-brain vault:
 `Obsidian-my-2nd-Brain/03-Projects/Shoaib-Nabi-Noor/memory/MEMORY.md`.
 
+## 2026-12-17 — Portal error page shows a code and saves the cause
+- **Why:** Fatima still has an issue after yesterday's fix, and nothing recorded why a portal page failed.
+- **Error page:** shows a short code to send to Shoaib. Server errors are saved by `instrumentation.ts`, browser errors by `/api/portal/error-report` (signed-in portal users only). Both carry the same code when the server failed.
+- **Where:** our private storage, `portal-errors/<day>/`, not the database, so it also works when the database is down. Kept: error, page (no query string), time, user id, browser, online or not, translated or not. Nothing deletes old records yet.
+- **Read it:** `node scripts/portal-errors.mjs` (last 3 days), `… 14` (days), `… <code>` (with the stack).
+- **Translation:** the portal now asks browsers not to auto-translate it; that can crash a React page. A guess at Fatima's cause, not confirmed.
+- **Tested:** full production build locally, one server and one browser error recorded, test records deleted.
+- **Pending:** wait for a code from Fatima, then look up the cause.
+
 ## 2026-12-16 — Portal planner loads only the days on screen; a lost reply no longer breaks the page
 - **Reported:** "This page couldn't load" in Fatima's portal (Avenza). Likely cause, not confirmed live: switching Business to Toni & Guy (526 posts) took about 37 s locally, and a reply cut off midway gave exactly that page.
 - **Portal planner:** loads one month plus a week either side (`lib/portal/planner-window.ts`), and only Posts or only Stories. Moving past the edge loads that month (`?month=YYYY-MM`).
