@@ -913,7 +913,7 @@ function PostDetails({ post, onClose, client }: { post: PostWithUrl; onClose: ()
         setNeedsConfirm(false);
         setJustPublished(res.platforms);
         setMessage({ ok: res.ok, text: res.ok ? "Published." : (res.note ?? "Published, but some platforms failed.") });
-        router.refresh();
+        if (!client) router.refresh(); // a portal action already sends the fresh page
       }
     });
 
@@ -925,7 +925,7 @@ function PostDetails({ post, onClose, client }: { post: PostWithUrl; onClose: ()
       setFindings(res.findings.length ? res.findings : null);
       setNeedsConfirm(false);
       setMessage({ ok: true, text: res.findings.length ? "Caption saved. Look at the notes below." : "Caption saved." });
-      router.refresh();
+      if (!client) router.refresh();
     });
 
   const download = () =>
@@ -940,7 +940,7 @@ function PostDetails({ post, onClose, client }: { post: PostWithUrl; onClose: ()
       const res = await orNoAnswer<unknown>(() => (client ? portalDeletePost : deletePost)(post.id));
       if (res && typeof res === "object" && "error" in res) return setMessage({ ok: false, text: String(res.error) });
       onClose();
-      router.refresh();
+      if (!client) router.refresh();
     });
 
   return (
@@ -1022,7 +1022,7 @@ function PostDetails({ post, onClose, client }: { post: PostWithUrl; onClose: ()
                   disabled={pending}
                   onDone={(text, ok) => {
                     setMessage({ ok, text });
-                    if (ok) router.refresh();
+                    if (ok && !client) router.refresh();
                   }}
                 />
               )}

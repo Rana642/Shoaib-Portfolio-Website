@@ -1,7 +1,6 @@
 "use client";
 
 import { useRef, useState, useSyncExternalStore, useTransition } from "react";
-import { useRouter } from "next/navigation";
 import { AlertTriangle, ImageUp, LoaderCircle, Trash2, X } from "lucide-react";
 import { replacePortalUpload, deletePortalUpload } from "@/lib/portal/planner";
 import { orNoAnswer } from "@/lib/portal/no-answer";
@@ -24,7 +23,6 @@ export type FlaggedPost = {
 /** Uploads the corrected image straight to storage (presigned PUT), then
  *  swaps it in for the flagged post — same day, same slot. */
 export function ReplaceImageButton({ postId, projectId, className }: { postId: string; projectId: string; className?: string }) {
-  const router = useRouter();
   const inputRef = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -47,7 +45,6 @@ export function ReplaceImageButton({ postId, projectId, className }: { postId: s
       if (!put.ok) throw new Error("Couldn't upload the image — please try again.");
       const done = await replacePortalUpload({ postId, file: { key: data.key, name: file.name } });
       if ("error" in done && done.error) throw new Error(done.error);
-      router.refresh();
     } catch (e) {
       setError(e instanceof Error ? e.message : "Upload failed — please try again.");
     } finally {
@@ -77,7 +74,6 @@ export function ReplaceImageButton({ postId, projectId, className }: { postId: s
 }
 
 function RemoveButton({ postId }: { postId: string }) {
-  const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
   return (
@@ -90,7 +86,6 @@ function RemoveButton({ postId }: { postId: string }) {
           setError(null);
           const res = await orNoAnswer(() => deletePortalUpload(postId));
           if ("error" in res && res.error) return setError(res.error);
-          router.refresh();
         })
       }
       className={buttonStyles.secondary}

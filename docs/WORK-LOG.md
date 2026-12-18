@@ -4,6 +4,13 @@ Newest first. Short notes so work can continue on any machine. The full
 context (decisions, gotchas, rules) is in the second-brain vault:
 `Obsidian-my-2nd-Brain/03-Projects/Shoaib-Nabi-Noor/memory/MEMORY.md`.
 
+## 2026-12-18 — Portal planner: one fresh page after an action, not two
+- **Found:** 3 saved portal errors in two days (BD2D10DC, BCC26CD9, B5497D7E), all Avenza's portal login on /portal/planner, all "TypeError: network error" while online. Today's came 8 s after Eventia post (7) was saved (11:39 PKT); the upload itself went through and later uploads worked after the automatic reload.
+- **Not the cause:** the Socially Snap domain move. The planner only talks to admin.adsbyshoaib.com, Supabase and R2; Socially Snap is used for WhatsApp only.
+- **Cause (likely):** every portal planner action already re-sends the fresh planner (its server action calls `revalidatePath`), and the browser then asked for the whole page again with `router.refresh()`. Two heavy answers back to back on a slow server; one of them got cut.
+- **Fix:** no `router.refresh()` after portal planner actions (`PlannerUploader`, `NeedsChangesAlert`, the portal side of `PlannerCalendar`). The dashboard keeps its refresh.
+- **Check:** `node scripts/portal-errors.mjs` over the next days; if errors still come, compare their times with Hostinger's logs.
+
 ## 2026-12-17 — A page whose answer was cut off loads again by itself
 - **Found:** the first error saved from Avenza's portal (code BD2D10DC, 14:46 PKT, /portal/planner) is "TypeError: network error": the server's answer broke off on the way to the browser. Why it broke off isn't known. 530 requests during a deploy on the same day all got through, so deploys aren't shown to be the cause.
 - **Reproduced:** cutting the planner's answer while changing the month gives exactly that error page.

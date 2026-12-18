@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
 import { AlertTriangle, CalendarClock, Check, ImageUp, LoaderCircle, Send, X } from "lucide-react";
 import { Card, Field, buttonStyles, inputClasses } from "@/components/dashboard/ui";
 import { createPortalUploads } from "@/lib/portal/planner";
@@ -32,7 +31,6 @@ export default function PlannerUploader({
   /** Called after a successful upload (the planner's "Add" dialog closes). */
   onDone?: () => void;
 }) {
-  const router = useRouter();
   const inputRef = useRef<HTMLInputElement>(null);
   const [picked, setPicked] = useState<Picked[]>([]);
   const [date, setDate] = useState(defaultDate);
@@ -98,7 +96,6 @@ export default function PlannerUploader({
       setDone(`${added} graphic${added === 1 ? "" : "s"} added to the planner.${repeats.length ? ` Already there, not added again: ${repeats.join(", ")}.` : ""}`);
       setPicked([]);
       setNote("");
-      router.refresh();
       onDone?.();
     } catch (e) {
       setError(e instanceof Error ? e.message : "Upload failed — please try again.");
@@ -117,7 +114,6 @@ export default function PlannerUploader({
       setFindings(res.findings);
       setError("Not scheduled: fix the caption first. The graphic is on the planner, waiting for a caption. (Pehle caption theek karein.)");
       setPicked([]);
-      router.refresh();
       return;
     }
     if (res.status === "confirm") {
@@ -125,14 +121,12 @@ export default function PlannerUploader({
       setConfirmId(res.postId);
       setDone("Look at these before it goes out. (Bhejne se pehle dekh lein.)");
       setPicked([]);
-      router.refresh();
       return;
     }
     setConfirmId(null);
     setPicked([]);
     setCaption("");
     setTime("");
-    router.refresh();
     if (res.status === "published") {
       setFindings(null);
       setDone(res.ok ? "Published." : (res.note ?? "Published, but some platforms failed."));
