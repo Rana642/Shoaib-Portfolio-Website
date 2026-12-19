@@ -4,6 +4,11 @@ Newest first. Short notes so work can continue on any machine. The full
 context (decisions, gotchas, rules) is in the second-brain vault:
 `Obsidian-my-2nd-Brain/03-Projects/Shoaib-Nabi-Noor/memory/MEMORY.md`.
 
+## 2026-12-19 — Admin MCP: every WhatsApp number in the dashboard
+- **Shoaib asked:** the Hotel Elegant number in the MCP, and every number added to the dashboard's WhatsApp section shown there too.
+- **Change** (`lib/mcp-whatsapp-tools.ts`): the tools read every row of `wa_accounts`, not only the Ads by Shoaib project. Today that is Ads by Shoaib (+92 311 6796858, 11 chats) and Hotel Elegant (+92 317 3330998, 12,828 chats). Each tool takes `number` (the business number's last digits, e.g. 0998); a contact with chats on two numbers is asked about, never guessed. Replies go from the number the chat is on, and previews name it. `wa_notify_owner` still only uses the Ads by Shoaib number.
+- Admin MCP only (admin tokens); user MCP tokens never get these tools. New helper `lib/whatsapp/pick-accounts.ts` with tests.
+
 ## 2026-12-18 — Portal planner: one fresh page after an action, not two
 - **Found:** 3 saved portal errors in two days (BD2D10DC, BCC26CD9, B5497D7E), all Avenza's portal login on /portal/planner, all "TypeError: network error" while online. Today's came 8 s after Eventia post (7) was saved (11:39 PKT); the upload itself went through and later uploads worked after the automatic reload.
 - **Not the cause:** the Socially Snap domain move. The planner only talks to admin.adsbyshoaib.com, Supabase and R2; Socially Snap is used for WhatsApp only.
