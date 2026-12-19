@@ -4,6 +4,14 @@ Newest first. Short notes so work can continue on any machine. The full
 context (decisions, gotchas, rules) is in the second-brain vault:
 `Obsidian-my-2nd-Brain/03-Projects/Shoaib-Nabi-Noor/memory/MEMORY.md`.
 
+
+## 2026-12-19 — Admin MCP: no row limits for Shoaib
+- **Ask (Shoaib):** nothing limited in his own MCP ("all access in every thing"). The WhatsApp tools stopped at 50 chats and 100 messages, so Hotel Elegant's ~12,800 chats could not be read together.
+- `wa_list_chats` and `wa_get_messages`: pages of up to 1000 rows (PostgREST's cap per request), with `offset`, `total` and `nextOffset` to page through everything.
+- New `wa_export`: every chat of one number (or all) as one CSV in R2, link valid 24 hours. One row per message (or per chat with `messages=false`), optional `from`/`to`. Elegant's full export: 89,882 messages in 12,830 chats, 33 s from the office PC. Cells that start with = + - @ get a leading ' so Excel doesn't run them (`lib/whatsapp/csv.ts`, tested).
+- Other caps raised: post list 200 → 1000, Quran search 40 → 500, icon search 64 → 999 (Iconify's own max).
+- **Kept on purpose, asked Shoaib:** send rate limits (60 WhatsApp sends an hour, 120 owner notices), the GBP pace (Google's), the confirm step and the AI-writing guard.
+
 ## 2026-12-19 — Admin MCP: every WhatsApp number in the dashboard
 - **Shoaib asked:** the Hotel Elegant number in the MCP, and every number added to the dashboard's WhatsApp section shown there too.
 - **Change** (`lib/mcp-whatsapp-tools.ts`): the tools read every row of `wa_accounts`, not only the Ads by Shoaib project. Today that is Ads by Shoaib (+92 311 6796858, 11 chats) and Hotel Elegant (+92 317 3330998, 12,828 chats). Each tool takes `number` (the business number's last digits, e.g. 0998); a contact with chats on two numbers is asked about, never guessed. Replies go from the number the chat is on, and previews name it. `wa_notify_owner` still only uses the Ads by Shoaib number.

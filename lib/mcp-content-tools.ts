@@ -171,12 +171,12 @@ Args:
   - keyword (string): one word or a short phrase.
   - edition (string, default "en.sahih"): the translation to search in. Use "quran-simple-clean" to search Arabic without diacritics.
   - surah (number, optional): limit the search to one surah.
-  - limit (number, default 15, max 40).`,
+  - limit (number, default 15, max 500).`,
       inputSchema: {
         keyword: z.string().min(2).max(60),
         edition: z.string().regex(/^[a-z]{2,6}[.-][a-z0-9-]+$/).optional(),
         surah: z.number().int().min(1).max(114).optional(),
-        limit: z.number().int().min(1).max(40).optional(),
+        limit: z.number().int().min(1).max(500).optional(),
       },
       annotations: READ,
     },
@@ -287,13 +287,13 @@ Brand logos such as WhatsApp or Facebook are in "simple-icons" (or "mdi"). Use t
 Args:
   - query (string): e.g. "whatsapp", "chicken", "syringe", "water drop".
   - prefixes (string, optional): comma-separated icon sets. The default is a set of clean, commercially usable ones: ${DEFAULT_ICON_SETS}.
-  - limit (number, default 24, max 64).
+  - limit (number, default 24, max 999).
 
 Returns the icon ids (prefix:name), each with an SVG link and its set's licence. Fetch one with icon_get_svg.`,
       inputSchema: {
         query: z.string().min(2).max(60),
         prefixes: z.string().regex(/^[a-z0-9-]+(,[a-z0-9-]+)*$/).optional(),
-        limit: z.number().int().min(1).max(64).optional(),
+        limit: z.number().int().min(1).max(999).optional(),
       },
       annotations: READ,
     },

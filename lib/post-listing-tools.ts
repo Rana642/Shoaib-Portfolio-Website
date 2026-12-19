@@ -154,7 +154,7 @@ Args (all optional):
   - status (string or string[]): one or more of ${STATUSES.join(", ")}.
   - from / to (string, ISO date or datetime): range filter on dateField.
   - dateField ("created_at" | "scheduled_at", default "created_at"): which date from/to apply to. created_at = when it was added.
-  - limit (number, default 50, max 200): rows returned (the summary always covers every match).
+  - limit (number, default 50, max 1000): rows returned (the summary always covers every match).
 
 Returns (JSON): { total, summary: { by_project: [{ project_label, total, added_last_7_days, by_status }], by_status }, posts: [{ id, project_label, filename, kind (post | reel | video | story), status, scheduled_at, created_at, caption_preview, needs_changes }] }`,
       inputSchema: {
@@ -163,7 +163,7 @@ Returns (JSON): { total, summary: { by_project: [{ project_label, total, added_l
         from: z.string().optional(),
         to: z.string().optional(),
         dateField: z.enum(["created_at", "scheduled_at"]).optional(),
-        limit: z.number().int().min(1).max(200).optional(),
+        limit: z.number().int().min(1).max(1000).optional(),
       },
       annotations: READ,
     },
