@@ -12,6 +12,9 @@ export function isLostPage(error: { name?: string; message?: string; digest?: st
 }
 
 const WINDOW_MS = 5 * 60 * 1000;
+/** While the site is down the error page checks every 4 s, for up to 3 minutes, before it gives up. */
+export const SERVER_POLL_MS = 4_000;
+export const SERVER_WAIT_MS = 3 * 60 * 1000;
 const MAX_RELOADS = 2;
 
 /** The reloads to remember when one more is allowed, or null: never more than two in five minutes, so a page can't loop. */

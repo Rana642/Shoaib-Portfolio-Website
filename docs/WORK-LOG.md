@@ -5,6 +5,11 @@ context (decisions, gotchas, rules) is in the second-brain vault:
 `Obsidian-my-2nd-Brain/03-Projects/Shoaib-Nabi-Noor/memory/MEMORY.md`.
 
 
+
+## 2026-12-19 — Portal: wait for the site before reloading
+- A client's Planner showed "This page couldn't load" (code BF20FD0C, not saved: the report call failed too, and the logo was broken, so the site was unreachable for a moment). The 3 days before: 3 "network error" and 1 ChunkLoadError for the same user, nothing from the server.
+- The error page used its two automatic reloads at once, while the site was still down. Now it checks `/api/health` every 4 s and reloads only once the site answers; after 3 minutes it shows the page with the code. Still at most two reloads in five minutes (`components/useLostPageReload.ts`, `lib/lost-page.ts`). Same for the dashboard error page.
+
 ## 2026-12-19 — Admin MCP: no row limits for Shoaib
 - **Ask (Shoaib):** nothing limited in his own MCP ("all access in every thing"). The WhatsApp tools stopped at 50 chats and 100 messages, so Hotel Elegant's ~12,800 chats could not be read together.
 - `wa_list_chats` and `wa_get_messages`: pages of up to 1000 rows (PostgREST's cap per request), with `offset`, `total` and `nextOffset` to page through everything.
