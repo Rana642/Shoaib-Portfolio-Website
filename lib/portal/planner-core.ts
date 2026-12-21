@@ -88,7 +88,7 @@ export type ListedPost = ScheduledPost & { imageUrl: string | null };
 export async function listPosts(actor: PlannerActor, projectId: string, range: { from?: string; to?: string } = {}): Promise<ListedPost[] | { error: string }> {
   const canView = actorCan(actor, "planner");
   if (!canView && !actorCan(actor, "uploads")) return { error: "The planner isn't switched on for you." };
-  if (!(await actorProject(actor, projectId))) return { error: "That project isn't one of yours." };
+  if (!(await actorProject(actor, projectId))) return { error: "That business isn't one of yours." };
   let query = db.from("scheduled_posts").select("*").eq("project_id", projectId).order("scheduled_at", { ascending: true }).limit(200);
   // Whole days in Pakistan time.
   if (range.from) query = query.gte("scheduled_at", pktToScheduledAt(range.from, "00:00"));
@@ -234,7 +234,7 @@ export async function createPost(actor: PlannerActor, input: z.input<typeof newP
   if (!parsed.success) return { status: "error", message: parsed.error.issues[0]?.message ?? "That post couldn't be read." };
   const { projectId, file, date, time, caption, action } = parsed.data;
   if (!actorCan(actor, action === "publish" ? "publish_posts" : "edit_posts")) return { status: "error", message: action === "publish" ? "Publishing isn't switched on for you." : "Scheduling isn't switched on for you." };
-  if (!(await actorProject(actor, projectId))) return { status: "error", message: "That project isn't one of yours." };
+  if (!(await actorProject(actor, projectId))) return { status: "error", message: "That business isn't one of yours." };
   if (!ownKey(projectId, file.key)) return { status: "error", message: "That file couldn't be read." };
 
   const scheduledAt = time ? pktToScheduledAt(date, time) : dateToScheduledAt(date);
@@ -341,7 +341,7 @@ export async function createUploads(actor: PlannerActor, input: z.input<typeof u
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Those uploads couldn't be read." };
   const { projectId, date, note: clientNote, files } = parsed.data;
   if (!actorCan(actor, "uploads")) return { error: "Uploading isn't switched on for you." };
-  if (!(await actorProject(actor, projectId))) return { error: "That project isn't one of yours." };
+  if (!(await actorProject(actor, projectId))) return { error: "That business isn't one of yours." };
   // Only files uploaded into this project's own folder, never a key that points somewhere else in the bucket.
   if (files.some((f) => !ownKey(projectId, f.key))) return { error: "Those uploads couldn't be read." };
 

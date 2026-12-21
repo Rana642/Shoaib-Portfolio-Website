@@ -174,7 +174,7 @@ export async function discoverPortalFacebook(ctx: PortalContext): Promise<Portal
 export async function importPortalFacebook(ctx: PortalContext, picks: { pageId: string; projectId: string }[]): Promise<number> {
   if (!picks.length) return 0;
   const projectIds = (await visibleProjects(ctx)).map((p) => p.id);
-  if (picks.some((p) => !projectIds.includes(p.projectId))) throw new Error("That project isn't one of yours.");
+  if (picks.some((p) => !projectIds.includes(p.projectId))) throw new Error("That business isn't one of yours.");
   const [{ login, pages }, rows] = await Promise.all([loginPages(ctx.clientId), accountRows(projectIds)]);
 
   // Keyed, so the same pick sent twice is added once.

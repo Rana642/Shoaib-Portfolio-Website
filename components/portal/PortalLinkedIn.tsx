@@ -70,7 +70,7 @@ export default function PortalLinkedIn({
     startTransition(async () => {
       setError(null);
       setNotice(null);
-      if (chosen.some((o) => !picks[o.organization_urn].projectId)) return setError("Pick a project for each Page.");
+      if (chosen.some((o) => !picks[o.organization_urn].projectId)) return setError("Pick a business for each Page.");
       const res = await portalImportLinkedIn(chosen.map((o) => ({ urn: o.organization_urn, name: o.name, projectId: picks[o.organization_urn].projectId })));
       if ("error" in res) return setError(res.error);
       startTransition(() => {
@@ -125,7 +125,7 @@ export default function PortalLinkedIn({
       {orgs && (
         <Card variant="solid" className="p-5 md:p-6">
           <p className="font-medium">Your Company Pages</p>
-          <p className="text-small text-ink-muted mt-1">The Pages your LinkedIn profile is an admin of. Tick the ones to add and pick the project for each.</p>
+          <p className="text-small text-ink-muted mt-1">The Pages your LinkedIn profile is an admin of. Tick the ones to add and pick the business for each.</p>
           {orgs.length === 0 ? (
             <p className="text-small text-ink-muted mt-4">This LinkedIn profile isn&apos;t an admin of any Company Page.</p>
           ) : (
@@ -152,7 +152,7 @@ export default function PortalLinkedIn({
                     </label>
                     {state.projects.length > 1 && (
                       <select
-                        aria-label={`Project for ${o.name}`}
+                        aria-label={`Business for ${o.name}`}
                         value={pick?.projectId ?? ""}
                         onChange={(e) => setPicks((p) => ({ ...p, [o.organization_urn]: { ...p[o.organization_urn], projectId: e.target.value } }))}
                         className={cn(inputClasses, "w-auto")}

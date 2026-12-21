@@ -114,7 +114,7 @@ export default function DashboardShell({
           onToggle={toggle}
           nav={portal.nav}
           homeHref="/portal"
-          areaLabel="Client portal"
+          areaLabel="Business portal"
           loginHref="/portal/login"
           showStudio={false}
           headerSlot={portal.switcher}

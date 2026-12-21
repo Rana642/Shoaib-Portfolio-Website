@@ -29,7 +29,7 @@ export default async function PortalGoogleBusinessPage({ searchParams }: { searc
         />
       ) : (
         <Card variant="solid" className="p-6 mt-8">
-          <p className="text-small text-ink-muted">There are no projects here yet — I&apos;ll set one up for you.</p>
+          <p className="text-small text-ink-muted">There are no businesses here yet — I&apos;ll set one up for you.</p>
         </Card>
       )}
     </>

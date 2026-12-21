@@ -74,7 +74,7 @@ export default function PortalFacebook({
 
   const chosen = pages?.filter((p) => picks[p.pageId]?.checked && !isAdded(p)) ?? [];
   const importChosen = () => {
-    if (chosen.some((p) => !picks[p.pageId].projectId)) return setError("Pick a project for each Page.");
+    if (chosen.some((p) => !picks[p.pageId].projectId)) return setError("Pick a business for each Page.");
     run(
       () => portalImportFacebook(chosen.map((p) => ({ pageId: p.pageId, projectId: picks[p.pageId].projectId }))),
       (n) => (n ? `${n} account${n === 1 ? "" : "s"} added. The planner can post to ${n === 1 ? "it" : "them"} now.` : "Those Pages were already added.")
@@ -167,7 +167,7 @@ export default function PortalFacebook({
                     </label>
                     {state.projects.length > 1 && (
                       <select
-                        aria-label={`Project for ${p.name}`}
+                        aria-label={`Business for ${p.name}`}
                         value={picks[p.pageId]?.projectId ?? ""}
                         onChange={(e) => setPick(p.pageId, { projectId: e.target.value })}
                         className={cn(inputClasses, "w-auto min-h-11")}

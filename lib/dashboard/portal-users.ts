@@ -225,7 +225,7 @@ export async function createPortalInvite(opts: {
   const { error: sendError } = await resend.emails.send({
     from: fromEmail,
     to: target,
-    subject: `Your ${client.name} client portal`,
+    subject: `Your ${client.name} business portal`,
     html: portalInviteEmail({
       name,
       clientName: client.name,

@@ -43,7 +43,7 @@ export default async function PortalInsightsPage({ searchParams }: { searchParam
       {sections.length === 0 ? (
         <Card variant="solid" className="p-6">
           <p className="text-small text-ink-muted">
-            No LinkedIn Company Page on this project yet.
+            No LinkedIn Company Page on this business yet.
             {ctx.features.includes("linkedin") && (
               <>
                 {" "}

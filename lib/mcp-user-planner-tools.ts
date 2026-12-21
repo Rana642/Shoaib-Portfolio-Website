@@ -23,7 +23,7 @@ import type { Finding } from "./post-preflight-checks";
  */
 
 export const PLANNER_INSTRUCTIONS =
-  "Planner: you can also work on the user's social media planner, exactly as far as their client portal allows (planner_access says what). Times are Pakistan time. Before planner_delete_post or planner_publish_now, show the user what will happen and call again with confirm=true only after they say yes. When a tool returns findings, tell the user each one in plain words.";
+  "Planner: you can also work on the user's social media planner, exactly as far as their business portal allows (planner_access says what). Times are Pakistan time. Before planner_delete_post or planner_publish_now, show the user what will happen and call again with confirm=true only after they say yes. When a tool returns findings, tell the user each one in plain words.";
 
 const CHANGES_PER_HOUR = 30;
 const PUBLISHES_PER_HOUR = 5;
@@ -50,13 +50,13 @@ async function plannerActor(user: User): Promise<PlannerActor> {
   // One email in two clients' portals would be ambiguous: nothing rather than a guess.
   const rows = (data ?? []) as (PortalRow & { user_id: string })[];
   const row = rows.length === 1 ? rows[0] : null;
-  if (!row) throw new Error("Your email has no client portal login, so the Planner isn't available here. Ask Shoaib.");
+  if (!row) throw new Error("Your email has no business portal login, so the Planner isn't available here. Ask Shoaib.");
   // The portal login itself must still exist and belong to that client, as getPortalUser requires.
   const { data: login } = await db.auth.admin.getUserById(row.user_id);
-  if (!login?.user || portalClientId(login.user) !== row.client_id) throw new Error("Your client portal login isn't active, so the Planner isn't available here. Ask Shoaib.");
+  if (!login?.user || portalClientId(login.user) !== row.client_id) throw new Error("Your business portal login isn't active, so the Planner isn't available here. Ask Shoaib.");
   const [features, { data: projects }] = await Promise.all([getClientFeatures(row.client_id), db.from("client_projects").select("id").eq("client_id", row.client_id)]);
   const actor = mcpPlannerActor(user.email, row, features, user.project_ids, ((projects ?? []) as { id: string }[]).map((p) => p.id));
-  if (!actor) throw new Error("Your email has no client portal login, so the Planner isn't available here. Ask Shoaib.");
+  if (!actor) throw new Error("Your email has no business portal login, so the Planner isn't available here. Ask Shoaib.");
   return actor;
 }
 
@@ -119,7 +119,7 @@ const DESTRUCTIVE = { readOnlyHint: false, destructiveHint: true, idempotentHint
 export function registerUserPlannerTools(server: McpServer, user: User): void {
   server.registerTool(
     "planner_access",
-    { title: "My Planner Access", description: "What you may do on the Planner right now (from your client portal) and your projects. Call this first.", inputSchema: {}, annotations: READ },
+    { title: "My Planner Access", description: "What you may do on the Planner right now (from your business portal) and your projects. Call this first.", inputSchema: {}, annotations: READ },
     async () => {
       try {
         const actor = await plannerActor(user);
@@ -144,7 +144,7 @@ export function registerUserPlannerTools(server: McpServer, user: User): void {
     "planner_list_posts",
     {
       title: "List Planner Posts",
-      description: "The project's planner posts (as the client portal shows them): id, day and time (Pakistan), status, kind, caption, and a picture link valid for an hour. Optionally only between two dates.",
+      description: "The project's planner posts (as the business portal shows them): id, day and time (Pakistan), status, kind, caption, and a picture link valid for an hour. Optionally only between two dates.",
       inputSchema: { project: projectArg, from: dateArg.optional(), to: dateArg.optional() },
       annotations: READ,
     },

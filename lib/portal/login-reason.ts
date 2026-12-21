@@ -4,7 +4,7 @@
  */
 export const LOGIN_REASONS = {
   "signed-out": "You've been signed out. Please sign in again.",
-  "no-access": "This login no longer has access to the client portal. Sign in with another one, or get in touch with me.",
+  "no-access": "This login no longer has access to the business portal. Sign in with another one, or get in touch with me.",
 } as const;
 
 export type LoginReason = keyof typeof LOGIN_REASONS;

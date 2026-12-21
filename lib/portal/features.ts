@@ -11,7 +11,7 @@
  */
 
 export const PORTAL_FEATURES = [
-  { key: "intakes", label: "Fill intake forms", hint: "Set-up forms I send for their projects." },
+  { key: "intakes", label: "Fill intake forms", hint: "Set-up forms I send for their businesses." },
   { key: "planner", label: "See the content planner", hint: "Their scheduled and posted content." },
   { key: "uploads", label: "Upload graphics", hint: "Final, approved images straight onto the planner." },
   { key: "edit_posts", label: "Edit posts", hint: "Change a caption or the day and time, or delete a post that hasn't gone out (with the planner)." },
@@ -24,8 +24,8 @@ export const PORTAL_FEATURES = [
   { key: "wa_automation", label: "WhatsApp automation", hint: "Automatic replies, follow-ups and quick replies for their WhatsApp number." },
   { key: "contacts", label: "Contacts", hint: "Their saved contact book: website guests, WhatsApp chats and people added by hand." },
   { key: "bookings", label: "See bookings", hint: "Website + WhatsApp bookings and which ad each came from." },
-  { key: "linkedin", label: "Connect LinkedIn Pages", hint: "Sign in with LinkedIn and bring their Company Pages onto their projects, so the planner can post to them." },
-  { key: "facebook", label: "Connect Facebook and Instagram", hint: "Sign in with Facebook and bring their Pages, with the linked Instagram, onto their projects. Until Meta approves the app, their profile needs a role on it first." },
+  { key: "linkedin", label: "Connect LinkedIn Pages", hint: "Sign in with LinkedIn and bring their Company Pages onto their businesses, so the planner can post to them." },
+  { key: "facebook", label: "Connect Facebook and Instagram", hint: "Sign in with Facebook and bring their Pages, with the linked Instagram, onto their businesses. Until Meta approves the app, their profile needs a role on it first." },
   { key: "google_business", label: "Connect Google Business", hint: "Sign in with Google and choose the Business Profile the planner posts to." },
   { key: "reports", label: "See page insights", hint: "Followers, impressions, clicks and top posts of their connected LinkedIn Company Pages." },
   { key: "team", label: "Add team members", hint: "The Owner can invite people and give them some of these." },

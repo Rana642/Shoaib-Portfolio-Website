@@ -32,7 +32,7 @@ async function validAccess(ctx: PortalContext, permissions: unknown, projectIds:
   let projects = parsed.data.projectIds;
   if (projects) {
     const { data } = await db.from("client_projects").select("id").eq("client_id", ctx.clientId).in("id", projects);
-    if ((data ?? []).length !== projects.length) return { ok: false, error: "One of those projects isn't yours." } as const;
+    if ((data ?? []).length !== projects.length) return { ok: false, error: "One of those businesses isn't yours." } as const;
     if (projects.length === 0) projects = null;
   }
   return { ok: true, permissions: perms, projectIds: projects } as const;

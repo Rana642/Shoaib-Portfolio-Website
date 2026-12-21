@@ -23,12 +23,12 @@ export default async function PortalIntakesPage() {
     <>
       <h1 className="font-serif italic text-h2">Intake forms</h1>
       <p className="text-body text-ink-muted mt-2 max-w-2xl">
-        Set-up forms for your projects. Fill in what you can — you can come back and edit your answers until I close the form.
+        Set-up forms for your businesses. Fill in what you can — you can come back and edit your answers until I close the form.
       </p>
 
       {intakes.length === 0 ? (
         <Card variant="solid" className="p-6 mt-8">
-          <p className="text-small text-ink-muted">No forms yet — when I need details for a project, it&apos;ll appear here.</p>
+          <p className="text-small text-ink-muted">No forms yet — when I need details for a business, it&apos;ll appear here.</p>
         </Card>
       ) : (
         <ul className="mt-8 space-y-3">

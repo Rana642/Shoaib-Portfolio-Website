@@ -130,13 +130,13 @@ const button = (url: string, label: string) => `
 /** Invites someone at a client into the client portal. */
 export function portalInviteEmail(data: { name: string; clientName: string; url: string; invitedBy?: string }) {
   const intro = data.invitedBy
-    ? `${escapeHtml(data.invitedBy)} has added you to the ${escapeHtml(data.clientName)} client portal — the private
+    ? `${escapeHtml(data.invitedBy)} has added you to the ${escapeHtml(data.clientName)} business portal — the private
       space where we work together on their marketing.`
     : `I've set up a private portal for ${escapeHtml(data.clientName)}. It's where you'll send me
       your account logins securely — they're encrypted on your device before they leave it —
       and, soon, see your content planner and reports.`;
   return wrapper(`
-    <h2 style="font-size: 18px; margin: 0 0 16px;">Your client portal is ready</h2>
+    <h2 style="font-size: 18px; margin: 0 0 16px;">Your business portal is ready</h2>
     <p style="font-size: 14px; line-height: 1.6;">
       Hi ${escapeHtml(data.name)},<br /><br />
       ${intro}
@@ -154,7 +154,7 @@ export function portalResetEmail(data: { url: string }) {
   return wrapper(`
     <h2 style="font-size: 18px; margin: 0 0 16px;">Reset your portal password</h2>
     <p style="font-size: 14px; line-height: 1.6;">
-      Someone asked to reset the password for your Ads by Shoaib client portal. If that was you,
+      Someone asked to reset the password for your Ads by Shoaib business portal. If that was you,
       choose a new one here:
     </p>
     ${button(data.url, "Choose a new password")}
@@ -280,7 +280,7 @@ export function billingSentEmail(data: {
       ${data.invoice ? button(data.invoice.url, "View invoice") : ""}${data.report ? button(data.report.url, "View report") : ""}
     </p>
     <p style="font-size: 13px; line-height: 1.6; color: #666; margin: 12px 0 0;">
-      Both are also in your client portal: <a href="${data.portalUrl}" style="color: #0F0F14;">${data.portalUrl.replace(/^https?:\/\//, "")}</a>.
+      Both are also in your business portal: <a href="${data.portalUrl}" style="color: #0F0F14;">${data.portalUrl.replace(/^https?:\/\//, "")}</a>.
       Reply to this email with any questions.
     </p>
   `);

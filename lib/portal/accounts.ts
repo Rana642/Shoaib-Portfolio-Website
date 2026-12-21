@@ -30,7 +30,7 @@ export async function submitAccounts(input: z.infer<typeof submissionSchema>) {
   const parsed = submissionSchema.safeParse(input);
   if (!parsed.success) return { error: "Those details couldn't be sent — nothing was saved." };
   const { projectId, platforms, wrapped_key, ciphertext, iv } = parsed.data;
-  if (!canSeeProject(portalUser, projectId)) return { error: "That project isn't one of yours." };
+  if (!canSeeProject(portalUser, projectId)) return { error: "That business isn't one of yours." };
 
   if (!(await rateLimit(`portal-submit:${user.id}`, 20, 3600))) {
     return { error: "That's a lot of submissions in an hour — try again a little later." };
@@ -39,7 +39,7 @@ export async function submitAccounts(input: z.infer<typeof submissionSchema>) {
   let projectName: string | null = null;
   if (projectId) {
     const { data: project } = await db.from("client_projects").select("client_id, name").eq("id", projectId).maybeSingle();
-    if (project?.client_id !== clientId) return { error: "That project isn't one of yours." };
+    if (project?.client_id !== clientId) return { error: "That business isn't one of yours." };
     projectName = project.name;
   }
 

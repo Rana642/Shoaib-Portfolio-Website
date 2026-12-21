@@ -40,7 +40,7 @@ export default function TeamManager({
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
   const [pending, startTransition] = useTransition();
 
-  const projectName = (id: string) => projects.find((p) => p.id === id)?.name ?? "A project";
+  const projectName = (id: string) => projects.find((p) => p.id === id)?.name ?? "A business";
   const run = (fn: () => Promise<{ ok?: boolean } | { error: string }>, okText: string, after?: () => void) => {
     setMessage(null);
     startTransition(async () => {
@@ -70,7 +70,7 @@ export default function TeamManager({
                     {m.role === "owner"
                       ? "Owner — everything switched on for this portal"
                       : `${m.permissions.length ? m.permissions.map(featureLabel).join(", ") : "No features yet"} · ${
-                          m.projectIds ? m.projectIds.map(projectName).join(", ") : "All projects"
+                          m.projectIds ? m.projectIds.map(projectName).join(", ") : "All businesses"
                         }`}
                   </span>
                 </span>

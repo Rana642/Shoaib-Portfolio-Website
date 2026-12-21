@@ -42,10 +42,10 @@ export default function AccessPicker({
     <div className="space-y-4">
       {projects.length > 0 && (
         <div>
-          <p className={labelClasses}>Projects</p>
+          <p className={labelClasses}>Businesses</p>
           <div className="flex flex-wrap gap-2">
             <button type="button" onClick={() => onChange({ ...value, projectIds: null })} aria-pressed={value.projectIds === null} className={chip(value.projectIds === null)}>
-              All projects
+              All businesses
             </button>
             {projects.map((p) => {
               const on = value.projectIds?.includes(p.id) ?? false;

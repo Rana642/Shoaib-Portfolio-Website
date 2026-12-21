@@ -33,8 +33,8 @@ export default async function PortalWelcomePage({
       title={kind === "invite" ? "Welcome — set your password" : "Choose a new password"}
       intro={
         kind === "invite"
-          ? "Choose a password for your client portal. You'll use it with this email address to sign in."
-          : "Choose a new password for your client portal."
+          ? "Choose a password for your business portal. You'll use it with this email address to sign in."
+          : "Choose a new password for your business portal."
       }
     >
       <WelcomeForm token={token} type={kind} email={shownEmail} />

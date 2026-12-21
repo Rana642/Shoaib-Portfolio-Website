@@ -110,7 +110,7 @@ export default async function PortalHomePage() {
           <span className="flex-1">
             <span className="block font-medium">Intake forms</span>
             <span className="block text-small text-ink-muted">
-              {openIntakes ? `${openIntakes} waiting for your answers` : "Set-up forms for your projects"}
+              {openIntakes ? `${openIntakes} waiting for your answers` : "Set-up forms for your businesses"}
             </span>
           </span>
           <ArrowRight className="size-4 text-ink-subtle" aria-hidden />

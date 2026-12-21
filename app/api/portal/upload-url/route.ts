@@ -40,7 +40,7 @@ export async function POST(request: Request) {
   if (!(size > 0) || size > (video ? MAX_VIDEO_BYTES : MAX_BYTES)) return NextResponse.json({ error: video ? "The video must be under 100 MB." : "Each image must be under 25 MB." }, { status: 413 });
 
   const { data: project } = await db.from("client_projects").select("id").eq("id", projectId).eq("client_id", ctx.clientId).maybeSingle();
-  if (!project || !canSeeProject(ctx, projectId)) return NextResponse.json({ error: "That project isn't one of yours." }, { status: 403 });
+  if (!project || !canSeeProject(ctx, projectId)) return NextResponse.json({ error: "That business isn't one of yours." }, { status: 403 });
 
   if (!(await rateLimit(`portal-upload:${ctx.user.id}`, 100, 3600))) {
     return NextResponse.json({ error: "That's a lot of uploads in an hour — try again a little later." }, { status: 429 });

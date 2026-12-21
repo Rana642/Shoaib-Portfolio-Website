@@ -23,7 +23,7 @@ export default async function PortalTeamPage() {
       <h1 className="font-serif italic text-h2">Team</h1>
       <p className="text-body text-ink-muted mt-2 max-w-2xl">
         Add people from your organisation to work here on your behalf — for example a designer who uploads graphics, or a
-        manager who fills in forms. You choose what each of them can do and which projects they see.
+        manager who fills in forms. You choose what each of them can do and which businesses they see.
       </p>
       <TeamManager
         me={ctx.user.id}

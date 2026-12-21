@@ -142,7 +142,7 @@ export async function importPortalLinkedIn(ctx: PortalContext, picks: { urn: str
   const login = await loadLogin(ctx.clientId);
   if (!login) throw new Error("Connect LinkedIn first.");
   const projects = new Set((await visibleProjects(ctx)).map((p) => p.id));
-  if (picks.some((p) => !projects.has(p.projectId))) throw new Error("That project isn't one of yours.");
+  if (picks.some((p) => !projects.has(p.projectId))) throw new Error("That business isn't one of yours.");
 
   const names = new Map(picks.map((p) => [p.urn, p.name.trim().slice(0, 200) || p.urn]));
   const admined = new Set((await listManagedOrganizations(decryptToken(login.token_encrypted), names, { withNames: false })).map((o) => o.organization_urn));

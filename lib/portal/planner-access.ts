@@ -24,7 +24,7 @@ export const actorSeesProject = (actor: PlannerActor, projectId: string) => acto
 /** How the person shows in Shoaib's activity report and emails. */
 export const actorLabel = (actor: PlannerActor) => (actor.via === "mcp" ? `${actor.email} (via Claude/ChatGPT)` : actor.email);
 
-export const NO_ACCOUNT = "This project has no connected account that can take this post, so it can't go out. Ask Ads by Shoaib to connect one first.";
+export const NO_ACCOUNT = "This business has no connected account that can take this post, so it can't go out. Ask Ads by Shoaib to connect one first.";
 
 /** Whether any connected platform the post may go to takes this kind (a Reel never goes to LinkedIn or Google). */
 export const canGoOut = (kind: PostType, connected: string[], targets: string[] | null) =>

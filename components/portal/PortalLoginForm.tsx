@@ -39,8 +39,8 @@ export default function PortalLoginForm() {
       await supabase.auth.signOut({ scope: "local" });
       setError(
         isAdmin(data.user)
-          ? "That's the admin login — it opens the dashboard, not a client portal. Sign in with the email your portal invite was sent to."
-          : "This account doesn't have access to the client portal."
+          ? "That's the admin login — it opens the dashboard, not a business portal. Sign in with the email your portal invite was sent to."
+          : "This account doesn't have access to the business portal."
       );
       setLoading(false);
       return;

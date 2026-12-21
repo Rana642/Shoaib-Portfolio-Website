@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: { default: "Client portal", template: "%s — Client portal" },
+  title: { default: "Business portal", template: "%s — Business portal" },
   robots: { index: false, follow: false },
   // A browser's automatic translation rewrites the page under React and can crash it.
   other: { google: "notranslate" },

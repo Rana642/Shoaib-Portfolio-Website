@@ -11,7 +11,8 @@ context (decisions, gotchas, rules) is in the second-brain vault:
   - Login in the new table `portal_facebook_logins`, apart from Shoaib's `social_connections`. Same Planner app and callback; state `pfb:` plus a cookie.
   - A dashboard profile (Shoaib's) is refused, because it reaches every client's Pages. A Page already posting through another login keeps its token.
   - Until App Review passes, the profile needs a role on the app (Serge: Tester invite sent 21 Dec, pending).
-  - **To go live:** run the new block at the end of `supabase/dashboard-schema.sql`, push, then switch the feature on for the client. The real Facebook sign-in is not tested yet.
+  - Live 21 Dec: table created by Shoaib in the Supabase SQL editor, feature on for Serge. The real Facebook sign-in is not tested yet.
+- **Portal wording:** "Client portal" is now "Business portal" and "project" is "business", for every client (screens, emails, user MCP texts). The dashboard still says Clients and Projects.
 - **eedf127, live:** a client's post is refused when the project has no connected account that can take it.
 - **733bead, live:** a video sent through the user MCP is saved as a Reel, not a photo post.
 - **Serge's MCP groups:** `planner` and `collab` (no Knowledge Base), for Aya and CLIF. No real post from ChatGPT tested yet.

@@ -42,7 +42,7 @@ export async function requestPortalPasswordReset(email: string) {
       const { error } = await resend.emails.send({
         from: fromEmail,
         to: target,
-        subject: "Reset your client portal password",
+        subject: "Reset your business portal password",
         html: portalResetEmail({ url: portalWelcomeUrl(link.properties.hashed_token, "recovery", target) }),
       });
       if (error) console.error("[portal] reset email failed:", error);
@@ -82,7 +82,7 @@ export async function completePortalWelcome(token: string, type: string, passwor
   }
   if (!portalClientId(data.user)) {
     await supabase.auth.signOut({ scope: "local" });
-    return { error: "This link isn't for the client portal." };
+    return { error: "This link isn't for the business portal." };
   }
 
   const { error: pwError } = await supabase.auth.updateUser({ password: parsed.data.password });
