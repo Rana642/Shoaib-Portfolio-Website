@@ -47,17 +47,24 @@ describe("mcpPlannerActor", () => {
 
 describe("canGoOut", () => {
   it("refuses a project with nothing connected", () => {
-    assert.equal(canGoOut("social/p1/a.jpg", 0, false), false);
+    assert.equal(canGoOut("post", [], null), false);
+    assert.equal(canGoOut("reel", [], null), false);
   });
 
-  it("takes anything once a social account is connected", () => {
-    assert.equal(canGoOut("social/p1/a.jpg", 1, false), true);
-    assert.equal(canGoOut("social/p1/a.mp4", 1, false), true);
+  it("sends pictures anywhere but YouTube, and never to Pinterest unless it is picked", () => {
+    assert.equal(canGoOut("post", ["linkedin"], null), true);
+    assert.equal(canGoOut("post", ["google_business"], null), true);
+    assert.equal(canGoOut("post", ["youtube"], null), false);
+    assert.equal(canGoOut("post", ["pinterest"], null), false);
+    assert.equal(canGoOut("post", ["pinterest"], ["pinterest"]), true);
   });
 
-  it("lets Google Business alone take photos, not videos", () => {
-    assert.equal(canGoOut("social/p1/a.jpg", 0, true), true);
-    assert.equal(canGoOut("social/p1/a.MP4", 0, true), false);
-    assert.equal(canGoOut("social/p1/a.mov", 0, true), false);
+  it("needs a platform that takes Reels for a video", () => {
+    assert.equal(canGoOut("reel", ["linkedin", "google_business"], null), false);
+    assert.equal(canGoOut("reel", ["linkedin", "instagram"], null), true);
+  });
+
+  it("ignores a picked platform that is no longer connected", () => {
+    assert.equal(canGoOut("post", ["linkedin"], ["facebook"]), false);
   });
 });

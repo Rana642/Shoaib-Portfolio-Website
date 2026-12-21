@@ -1,3 +1,5 @@
+import type { PostType } from "@/lib/dashboard/types";
+import { defaultPlatforms, takes } from "@/lib/planner-rules";
 import { effectiveFeatures, type PortalFeature, type PortalRole } from "./features";
 
 /**
@@ -24,8 +26,9 @@ export const actorLabel = (actor: PlannerActor) => (actor.via === "mcp" ? `${act
 
 export const NO_ACCOUNT = "This project has no connected account that can take this post, so it can't go out. Ask Ads by Shoaib to connect one first.";
 
-/** Whether anything connected can take the file. Google Business takes photos only. */
-export const canGoOut = (mediaKey: string, socialAccounts: number, hasGoogle: boolean) => socialAccounts > 0 || (hasGoogle && !/\.(mp4|mov)$/i.test(mediaKey));
+/** Whether any connected platform the post may go to takes this kind (a Reel never goes to LinkedIn or Google). */
+export const canGoOut = (kind: PostType, connected: string[], targets: string[] | null) =>
+  (targets?.length ? targets.filter((p) => connected.includes(p)) : defaultPlatforms(connected)).some((p) => takes(kind, p));
 
 export type PortalRow = { client_id: string; role: string | null; permissions: string[] | null; project_ids: string[] | null };
 

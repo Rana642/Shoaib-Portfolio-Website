@@ -335,7 +335,7 @@ export async function reorderDay(date: string, ids: string[]) {
 /** Planner time picker: sets a post's date AND time by hand (time in Pakistan
  *  time, "HH:MM"). Only for a post that hasn't gone out, and only in the
  *  future — the cron would otherwise publish it at once. */
-export async function setPostTime(id: string, date: string, time: string) {
+export async function setPostTime(id: string, date: string, time: string): Promise<{ ok: true } | { error: string }> {
   await assertAuthed();
   const d = dateSchema.safeParse(date);
   const t = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/).safeParse(time);

@@ -204,7 +204,7 @@ export function registerUserPlannerTools(server: McpServer, user: User): void {
     "planner_add_post",
     {
       title: "Add A Post With Its Caption",
-      description: "Adds a picture or video with the user's caption, and schedules it (\"Edit posts\") or publishes it now (\"Publish now\"). The same checks as the portal run first. Publishing now needs confirm=true after the user says yes.",
+      description: "Adds a picture or video (MP4 or MOV, up to 100 MB) with the user's caption. A video goes out as a Reel on Facebook, Instagram, YouTube and TikTok where connected; LinkedIn and Google Business only get pictures. Schedules it (\"Edit posts\") or publishes it now (\"Publish now\"). The same checks as the portal run first. Publishing now needs confirm=true after the user says yes.",
       inputSchema: {
         project: projectArg,
         date: dateArg,

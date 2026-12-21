@@ -5,11 +5,10 @@ import { db } from "@/lib/dashboard/db";
 import type { PortalFeature } from "@/lib/portal/features";
 import { actorCan, actorLabel, actorSeesProject, canGoOut, NO_ACCOUNT, type PlannerActor } from "@/lib/portal/planner-access";
 import { createScheduledPost, dateToScheduledAt, deleteScheduledPost, getScheduledPost, pktToScheduledAt, setCaptionAndSchedule } from "@/lib/scheduled-posts";
-import { gbpPlannerLocation } from "@/lib/gbp";
-import { listSocialAccountsForProject } from "@/lib/social-accounts";
-import { DuplicateMediaError } from "@/lib/media-fingerprint";
+import { connectedPlatforms, loadStoredMedia, pickPlatforms } from "@/lib/planner-intake";
+import { DuplicateMediaError, fingerprintBuffer } from "@/lib/media-fingerprint";
 import { preflightPost } from "@/lib/post-preflight";
-import { deleteObject, presignDownload } from "@/lib/storage";
+import { deleteObject, headObject, presignDownload } from "@/lib/storage";
 import { postMediaUrls } from "@/lib/post-thumbs";
 import { clientPostView } from "@/lib/portal/post-view";
 import { changePostCaption, changePostTime, removePost, replacePostMedia } from "@/lib/planner-post-ops";
@@ -18,7 +17,7 @@ import { markClientActivity, type ClientActivity } from "@/lib/upload-digest";
 import { resend, isResendConfigured, fromEmail, toEmail } from "@/lib/resend";
 import { plannerDayLabel, replaceFlaggedPostMedia } from "@/lib/post-review";
 import type { Finding } from "@/lib/post-preflight-checks";
-import type { ScheduledPost } from "@/lib/dashboard/types";
+import type { PostType, ScheduledPost } from "@/lib/dashboard/types";
 
 /**
  * The client's own Planner changes, shared by the portal's server actions and
@@ -53,9 +52,19 @@ async function actorPost(actor: PlannerActor, postId: string, feature: PortalFea
 
 /** Without a connected account a scheduled post only fails at its time, and
  *  the portal hides failed posts, so the client would never hear of it. */
-async function accountMissing(projectId: string, mediaKey: string): Promise<boolean> {
-  const [accounts, google] = await Promise.all([listSocialAccountsForProject(projectId), gbpPlannerLocation(projectId)]);
-  return !canGoOut(mediaKey, accounts.length, Boolean(google));
+async function accountMissing(post: { project_id: string; post_type?: PostType | null; target_platforms?: string[] | null }): Promise<boolean> {
+  return !canGoOut(post.post_type ?? "post", await connectedPlatforms(post.project_id), post.target_platforms ?? null);
+}
+
+/** A video goes out as a Reel, on the platforms its length fits, as on the dashboard. A picture needs none of this. */
+async function reelFields(projectId: string, file: { key: string; name: string }) {
+  const media = await loadStoredMedia(file.key, file.name);
+  if (!media.video) throw new Error("That video couldn't be read. Send an MP4 or MOV file.");
+  const { target, dropped } = pickPlatforms("reel", await connectedPlatforms(projectId), null, media.seconds);
+  return {
+    fields: { reel: { post_type: "reel" as const, cover_key: null }, target_platforms: target, fingerprint: await fingerprintBuffer(media.buffer, true, media.seconds) },
+    leftOut: dropped.map((d): Finding => ({ code: "left-out", severity: "check", en: `Left out: ${d}`, ur: `Is platform par nahi jayegi: ${d}` })),
+  };
 }
 
 /** For the activity report. An upload or fix waiting to be reported is kept, so it isn't lost. */
@@ -103,7 +112,7 @@ export async function updateCaption(actor: PlannerActor, postId: string, caption
   if (!UPCOMING.has(found.post.status)) return { error: "This post has already gone out." };
   try {
     // A caption puts a waiting post on the schedule.
-    if (found.post.status !== "scheduled" && (await accountMissing(found.post.project_id, found.post.media_key))) return { error: NO_ACCOUNT };
+    if (found.post.status !== "scheduled" && (await accountMissing(found.post))) return { error: NO_ACCOUNT };
     const { findings } = await changePostCaption(postId, parsed.data);
     await note(found.post, actor, "edit", "caption changed");
     refresh();
@@ -158,7 +167,7 @@ export async function publishPostNow(actor: PlannerActor, postId: string, confir
   const found = await actorPost(actor, postId, "publish_posts");
   if ("error" in found) return { status: "error", message: found.error };
   try {
-    if (await accountMissing(found.post.project_id, found.post.media_key)) return { status: "error", message: NO_ACCOUNT };
+    if (await accountMissing(found.post)) return { status: "error", message: NO_ACCOUNT };
     const res = await publishNow(postId, confirmChecks);
     if (res.status === "published") await note(found.post, actor, "publish", "published now");
     return res;
@@ -236,8 +245,12 @@ export async function createPost(actor: PlannerActor, input: z.input<typeof newP
 
   const by = actorLabel(actor);
   let postId: string;
+  let leftOut: Finding[] = [];
   try {
-    if (await accountMissing(projectId, file.key)) throw new Error(NO_ACCOUNT);
+    const video = Boolean((await headObject(file.key))?.contentType.startsWith("video/"));
+    if (await accountMissing({ project_id: projectId, post_type: video ? "reel" : "post" })) throw new Error(NO_ACCOUNT);
+    const reel = video ? await reelFields(projectId, file) : null;
+    leftOut = reel?.leftOut ?? [];
     postId = await createScheduledPost({
       project_id: projectId,
       media_key: file.key,
@@ -245,6 +258,7 @@ export async function createPost(actor: PlannerActor, input: z.input<typeof newP
       scheduled_at: scheduledAt,
       ...(time ? { time_manual: true } : {}),
       fromClient: { email: by, note: null },
+      ...reel?.fields,
     });
   } catch (error) {
     await deleteObject(file.key).catch(() => undefined);
@@ -255,7 +269,7 @@ export async function createPost(actor: PlannerActor, input: z.input<typeof newP
   // The checks first, judged for when it goes out; a FIX keeps it off the schedule.
   const { findings } = await preflightPost({ postId, caption, scheduledAt: action === "publish" ? new Date().toISOString() : scheduledAt }).catch(() => ({ findings: [] as Finding[] }));
   const fixes = findings.filter((f) => f.severity === "fix");
-  const checks = findings.filter((f) => f.severity !== "fix" && f.code !== "no-caption");
+  const checks = [...leftOut, ...findings.filter((f) => f.severity !== "fix" && f.code !== "no-caption")];
   if (fixes.length) {
     await mark("added, waiting for a caption (the client's caption had a mistake)");
     refresh();
@@ -304,7 +318,7 @@ export async function confirmNewPost(actor: PlannerActor, postId: string, captio
   // Only a post the client added themselves (Add post said "check these first"), never one waiting for Shoaib's caption.
   if (found.post.status !== "pending_caption" || !found.post.uploaded_by_email) return { status: "error", message: "This post isn't waiting any more." };
   try {
-    if (await accountMissing(found.post.project_id, found.post.media_key)) return { status: "error", message: NO_ACCOUNT };
+    if (await accountMissing(found.post)) return { status: "error", message: NO_ACCOUNT };
     return await publishWithCaption(postId, parsed.data, actorLabel(actor));
   } catch (error) {
     return { status: "error", message: error instanceof Error ? error.message : "Couldn't publish the post." };

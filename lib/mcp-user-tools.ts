@@ -21,6 +21,9 @@ export type McpUser = { id: string; email: string; name: string | null; project_
 export const USER_SERVER_INSTRUCTIONS =
   "You are connected to a restricted, read-only view of the Ads by Shoaib knowledge base. You can only see the projects that were granted to you. Start with kb_list_projects, then kb_get_brief for a project. Anything you write in answers must come from what these tools return; if the knowledge base does not say it, say you do not know.";
 
+const NO_KB_INSTRUCTIONS =
+  "You are connected to a restricted view of Ads by Shoaib. You only see the projects that were granted to you, and only what these tools return: if they don't say it, say you do not know. The knowledge base isn't open to this user, so captions come from the user's own words.";
+
 /** The server instructions for this user: the read-only base, plus the design and planner workflows when granted. */
 export function userServerInstructions(groups: string[]): string {
   const design = groups.includes("kb_design");
@@ -28,13 +31,13 @@ export function userServerInstructions(groups: string[]): string {
   const write = groups.includes("kb_write");
   const collab = groups.includes("collab");
   if (!design && !planner && !write && !collab) return USER_SERVER_INSTRUCTIONS;
-  const base = USER_SERVER_INSTRUCTIONS.replace("a restricted, read-only view of", "a restricted view of");
+  const base = groups.includes("kb_read") ? USER_SERVER_INSTRUCTIONS.replace("a restricted, read-only view of", "a restricted view of") : NO_KB_INSTRUCTIONS;
   return [
     base,
     design ? `You may also save pictures to your own project's knowledge base. ${DESIGN_INSTRUCTIONS}` : "",
     planner ? PLANNER_INSTRUCTIONS : "",
     write ? KB_WRITE_INSTRUCTIONS : "",
-    collab ? COLLAB_INSTRUCTIONS : "",
+    collab ? (write ? COLLAB_INSTRUCTIONS : COLLAB_INSTRUCTIONS.replace(", and update the doc with kb_write_doc when the user wants the knowledge base changed", "")) : "",
   ]
     .filter(Boolean)
     .join(" ");
