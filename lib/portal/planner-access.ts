@@ -22,6 +22,11 @@ export const actorSeesProject = (actor: PlannerActor, projectId: string) => acto
 /** How the person shows in Shoaib's activity report and emails. */
 export const actorLabel = (actor: PlannerActor) => (actor.via === "mcp" ? `${actor.email} (via Claude/ChatGPT)` : actor.email);
 
+export const NO_ACCOUNT = "This project has no connected account that can take this post, so it can't go out. Ask Ads by Shoaib to connect one first.";
+
+/** Whether anything connected can take the file. Google Business takes photos only. */
+export const canGoOut = (mediaKey: string, socialAccounts: number, hasGoogle: boolean) => socialAccounts > 0 || (hasGoogle && !/\.(mp4|mov)$/i.test(mediaKey));
+
 export type PortalRow = { client_id: string; role: string | null; permissions: string[] | null; project_ids: string[] | null };
 
 /**

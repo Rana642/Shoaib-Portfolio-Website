@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { actorCan, actorLabel, actorSeesProject, mcpPlannerActor } from "./planner-access";
+import { actorCan, actorLabel, actorSeesProject, canGoOut, mcpPlannerActor } from "./planner-access";
 
 const CLIENT = ["p1", "p2", "p3"];
 const owner = { client_id: "c1", role: "owner", permissions: [], project_ids: null };
@@ -42,5 +42,22 @@ describe("mcpPlannerActor", () => {
   it("labels MCP changes for Shoaib's report", () => {
     assert.equal(actorLabel({ clientId: "c", features: [], projectIds: [], email: "s@x.co", via: "mcp" }), "s@x.co (via Claude/ChatGPT)");
     assert.equal(actorLabel({ clientId: "c", features: [], projectIds: null, email: "s@x.co", via: "portal" }), "s@x.co");
+  });
+});
+
+describe("canGoOut", () => {
+  it("refuses a project with nothing connected", () => {
+    assert.equal(canGoOut("social/p1/a.jpg", 0, false), false);
+  });
+
+  it("takes anything once a social account is connected", () => {
+    assert.equal(canGoOut("social/p1/a.jpg", 1, false), true);
+    assert.equal(canGoOut("social/p1/a.mp4", 1, false), true);
+  });
+
+  it("lets Google Business alone take photos, not videos", () => {
+    assert.equal(canGoOut("social/p1/a.jpg", 0, true), true);
+    assert.equal(canGoOut("social/p1/a.MP4", 0, true), false);
+    assert.equal(canGoOut("social/p1/a.mov", 0, true), false);
   });
 });
