@@ -80,7 +80,10 @@ export async function googleAdsMutate(
   const id = customerId.replace(/-/g, "");
   return call(
     `customers/${id}/${resource}:mutate`,
-    { operations, validateOnly: Boolean(opts.validateOnly), partialFailure: false },
+    // No partialFailure field: false is Google's default anyway, and some
+    // services (campaignConversionGoals, customConversionGoals,
+    // conversionGoalCampaignConfigs) reject the request when it is present.
+    { operations, validateOnly: Boolean(opts.validateOnly) },
     opts.loginCustomerId
   );
 }
