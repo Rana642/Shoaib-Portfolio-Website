@@ -28,6 +28,7 @@ export const PORTAL_FEATURES = [
   { key: "facebook", label: "Connect Facebook and Instagram", hint: "Sign in with Facebook and bring their Pages, with the linked Instagram, onto their businesses. Until Meta approves the app, their profile needs a role on it first." },
   { key: "google_business", label: "Connect Google Business", hint: "Sign in with Google and choose the Business Profile the planner posts to." },
   { key: "reports", label: "See page insights", hint: "Followers, impressions, clicks and top posts of their connected LinkedIn Company Pages." },
+  { key: "businesses", label: "Add businesses", hint: "The Owner can add their own businesses, up to 5 in all. You get an email each time." },
   { key: "team", label: "Add team members", hint: "The Owner can invite people and give them some of these." },
 ] as const;
 
@@ -35,8 +36,11 @@ export type PortalFeature = (typeof PORTAL_FEATURES)[number]["key"];
 
 export const FEATURE_KEYS = PORTAL_FEATURES.map((f) => f.key) as PortalFeature[];
 
-/** Features an Owner can pass on to a team member — everything but "team". */
-export const DELEGABLE: PortalFeature[] = FEATURE_KEYS.filter((k) => k !== "team");
+/** Features only an Owner has. */
+const OWNER_ONLY: PortalFeature[] = ["team", "businesses"];
+
+/** Features an Owner can pass on to a team member. */
+export const DELEGABLE: PortalFeature[] = FEATURE_KEYS.filter((k) => !OWNER_ONLY.includes(k));
 
 /** Features clients get unless Shoaib changes them. */
 export const DEFAULT_CLIENT_FEATURES: PortalFeature[] = ["intakes", "credentials", "linkedin"];
@@ -55,5 +59,5 @@ export function featureLabel(key: string): string {
 export function effectiveFeatures(role: PortalRole, clientFeatures: string[], memberPermissions: string[]): PortalFeature[] {
   const client = clientFeatures.filter(isFeature);
   if (role === "owner") return client;
-  return client.filter((f) => f !== "team" && memberPermissions.includes(f));
+  return client.filter((f) => DELEGABLE.includes(f) && memberPermissions.includes(f));
 }

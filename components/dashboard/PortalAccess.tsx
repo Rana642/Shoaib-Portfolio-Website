@@ -7,7 +7,7 @@ import DeleteButton from "@/components/dashboard/DeleteButton";
 import AccessPicker, { type MemberAccess } from "@/components/portal/AccessPicker";
 import { createPortalLoginDirect, inviteToPortal, removePortalUser, setPortalFeatures, updatePortalMember } from "@/lib/dashboard/actions/portal";
 import type { PortalMember } from "@/lib/dashboard/portal-users";
-import { PORTAL_FEATURES, featureLabel, type PortalFeature, type PortalRole } from "@/lib/portal/features";
+import { DELEGABLE, PORTAL_FEATURES, featureLabel, type PortalFeature, type PortalRole } from "@/lib/portal/features";
 import { formatDate } from "@/lib/dashboard/format";
 import { cn } from "@/lib/utils";
 
@@ -47,7 +47,7 @@ export default function PortalAccess({
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
   const [pending, startTransition] = useTransition();
 
-  const memberFeatures = features.filter((f): f is PortalFeature => f !== "team") as PortalFeature[];
+  const memberFeatures = DELEGABLE.filter((f) => features.includes(f));
   const projectName = (id: string) => projects.find((p) => p.id === id)?.name ?? "A project";
   const run = (fn: () => Promise<{ ok?: boolean } | { error: string }>, okText: string, after?: () => void) => {
     setMessage(null);

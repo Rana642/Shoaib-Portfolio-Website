@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { db } from "@/lib/dashboard/db";
 import { can, requirePortalUser } from "@/lib/portal/auth";
 import { listPortalMembers } from "@/lib/dashboard/portal-users";
+import { DELEGABLE } from "@/lib/portal/features";
 import TeamManager from "@/components/portal/TeamManager";
 
 export const dynamic = "force-dynamic";
@@ -36,7 +37,7 @@ export default async function PortalTeamPage() {
           projectIds: m.projectIds,
           active: Boolean(m.lastSignInAt),
         }))}
-        grantable={ctx.features.filter((f) => f !== "team")}
+        grantable={ctx.features.filter((f) => DELEGABLE.includes(f))}
         projects={(projects ?? []).map((p) => ({ id: p.id as string, name: p.name as string }))}
       />
     </>

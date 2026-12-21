@@ -1,4 +1,4 @@
-import { BedDouble, CalendarDays, ChartLine, CircleDashed, Contact, FileText, Inbox, KeyRound, LayoutDashboard, Megaphone, MessageCircle, Share2, UserCircle, Users, Zap, MapPin, ThumbsUp } from "lucide-react";
+import { BedDouble, Building2, CalendarDays, ChartLine, CircleDashed, Contact, FileText, Inbox, KeyRound, LayoutDashboard, Megaphone, MessageCircle, Share2, UserCircle, Users, Zap, MapPin, ThumbsUp } from "lucide-react";
 import type { Section, SectionItem } from "@/lib/dashboard/sections";
 
 /**
@@ -24,6 +24,7 @@ export type PortalLink =
   | "google_business"
   | "insights"
   | "intakes"
+  | "businesses"
   | "team";
 
 const P = "/portal";
@@ -45,6 +46,7 @@ const ITEM: Record<PortalLink, SectionItem> = {
   insights: { href: `${P}/insights`, label: "Insights", icon: ChartLine },
   passwords: { href: `${P}/passwords`, label: "Passwords", icon: KeyRound },
   intakes: { href: `${P}/intakes`, label: "Intake forms", icon: FileText },
+  businesses: { href: `${P}/businesses`, label: "Businesses", icon: Building2 },
   team: { href: `${P}/team`, label: "Team", icon: Users },
 };
 
@@ -76,7 +78,7 @@ const LAYOUT: { key: string; label: string; icon: Section["icon"]; description: 
     label: "Account",
     icon: UserCircle,
     description: "Passwords, forms and who can use this portal.",
-    links: ["passwords", "intakes", "team"],
+    links: ["businesses", "passwords", "intakes", "team"],
   },
 ];
 

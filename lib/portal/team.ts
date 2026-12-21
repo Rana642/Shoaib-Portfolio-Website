@@ -6,6 +6,7 @@ import { db } from "@/lib/dashboard/db";
 import { can, getPortalUser, type PortalContext } from "@/lib/portal/auth";
 import { createPortalInvite, deletePortalLogin, listPortalMembers } from "@/lib/dashboard/portal-users";
 import { rateLimit } from "@/lib/rate-limit";
+import { DELEGABLE } from "@/lib/portal/features";
 
 // An Owner managing their own team from the portal. Everything is checked
 // here against the signed-in Owner: they need the "team" feature, can only
@@ -25,7 +26,7 @@ async function validAccess(ctx: PortalContext, permissions: unknown, projectIds:
     .safeParse({ permissions, projectIds });
   if (!parsed.success) return { ok: false, error: "Couldn't read that access." } as const;
 
-  const allowed = ctx.features.filter((f) => f !== "team");
+  const allowed = ctx.features.filter((f) => DELEGABLE.includes(f));
   const perms = parsed.data.permissions.filter((p): p is (typeof allowed)[number] => (allowed as string[]).includes(p));
   if (perms.length !== parsed.data.permissions.length) return { ok: false, error: "You can only give access you have yourself." } as const;
 

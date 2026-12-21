@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { AlertTriangle, ArrowRight, CalendarDays, ChartLine, Clock, FileText, Lock, MapPin, Send, Share2, ShieldCheck, ThumbsUp } from "lucide-react";
+import { AlertTriangle, ArrowRight, Building2, CalendarDays, ChartLine, Clock, FileText, Lock, MapPin, Send, Share2, ShieldCheck, ThumbsUp } from "lucide-react";
 import { db } from "@/lib/dashboard/db";
 import { can, requirePortalUser } from "@/lib/portal/auth";
 import { portalAccountSections, type AccountStatus } from "@/lib/portal/status";
@@ -25,6 +25,7 @@ const LINKS: { feature: PortalFeature; href: string; icon: typeof Clock; title: 
   { feature: "facebook", href: "/portal/facebook", icon: ThumbsUp, title: "Facebook and Instagram", body: "Connect Facebook and choose the Pages the planner posts to" },
   { feature: "linkedin", href: "/portal/linkedin", icon: Share2, title: "LinkedIn Pages", body: "Connect LinkedIn and choose the Company Pages the planner posts to" },
   { feature: "google_business", href: "/portal/google-business", icon: MapPin, title: "Google Business", body: "Connect Google and choose the Business Profile the planner posts to" },
+  { feature: "businesses", href: "/portal/businesses", icon: Building2, title: "Businesses", body: "See your businesses and add a new one" },
   { feature: "reports", href: "/portal/insights", icon: ChartLine, title: "Page insights", body: "Followers, impressions, clicks and top posts" },
 ];
 

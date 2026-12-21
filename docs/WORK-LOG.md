@@ -12,6 +12,11 @@ context (decisions, gotchas, rules) is in the second-brain vault:
   - A dashboard profile (Shoaib's) is refused, because it reaches every client's Pages. A Page already posting through another login keeps its token.
   - Until App Review passes, the profile needs a role on the app (Serge: Tester invite sent 21 Dec, pending).
   - Live 21 Dec: table created by Shoaib in the Supabase SQL editor, feature on for Serge. The real Facebook sign-in is not tested yet.
+- **Google Business** switched on for Serge (21 Dec, Shoaib's OK). Serge's own Google sign-in is not tested yet.
+- **Add business in the portal** (feature `businesses`, off by default, `/portal/businesses`): an Owner adds their own business with a name and website, up to 5 in all (`MAX_BUSINESSES` in `lib/portal/business-rules.ts`, the same for every client).
+  - Owners only: like `team`, it can't be passed on to a team member.
+  - The portal switches to the new business, Shoaib gets an email, and an Owner who already uses the user MCP gets it there too.
+  - No rename or delete in the portal: those stay in the dashboard. The website is saved in the project's notes.
 - **Portal wording:** "Client portal" is now "Business portal" and "project" is "business", for every client (screens, emails, user MCP texts). The dashboard still says Clients and Projects.
 - **eedf127, live:** a client's post is refused when the project has no connected account that can take it.
 - **733bead, live:** a video sent through the user MCP is saved as a Reel, not a photo post.

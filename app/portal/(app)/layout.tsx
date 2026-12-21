@@ -35,6 +35,7 @@ export default async function PortalAppLayout({ children }: { children: React.Re
     ...(can(ctx, "google_business") ? (["google_business"] as const) : []),
     ...(can(ctx, "reports") ? (["insights"] as const) : []),
     ...(can(ctx, "intakes") ? (["intakes"] as const) : []),
+    ...(can(ctx, "businesses") ? (["businesses"] as const) : []),
     ...(ctx.role === "owner" && can(ctx, "team") ? (["team"] as const) : []),
   ];
 
