@@ -6,6 +6,16 @@ context (decisions, gotchas, rules) is in the second-brain vault:
 
 
 
+## 2026-12-21 — Client portal: "Connect with Facebook", Reels from the client planner, no-account check
+- **Facebook login in the portal** (feature `facebook`, off by default, `/portal/facebook`): a client signs in with their own profile and puts their Pages, with the linked Instagram, on their own projects. Asked for Serge (Aya Business Hub, CLIF).
+  - Login in the new table `portal_facebook_logins`, apart from Shoaib's `social_connections`. Same Planner app and callback; state `pfb:` plus a cookie.
+  - A dashboard profile (Shoaib's) is refused, because it reaches every client's Pages. A Page already posting through another login keeps its token.
+  - Until App Review passes, the profile needs a role on the app (Serge: Tester invite sent 21 Dec, pending).
+  - **To go live:** run the new block at the end of `supabase/dashboard-schema.sql`, push, then switch the feature on for the client. The real Facebook sign-in is not tested yet.
+- **eedf127, live:** a client's post is refused when the project has no connected account that can take it.
+- **733bead, live:** a video sent through the user MCP is saved as a Reel, not a photo post.
+- **Serge's MCP groups:** `planner` and `collab` (no Knowledge Base), for Aya and CLIF. No real post from ChatGPT tested yet.
+
 ## 2026-12-19 — Portal: wait for the site before reloading
 - A client's Planner showed "This page couldn't load" (code BF20FD0C, not saved: the report call failed too, and the logo was broken, so the site was unreachable for a moment). The 3 days before: 3 "network error" and 1 ChunkLoadError for the same user, nothing from the server.
 - The error page used its two automatic reloads at once, while the site was still down. Now it checks `/api/health` every 4 s and reloads only once the site answers; after 3 minutes it shows the page with the code. Still at most two reloads in five minutes (`components/useLostPageReload.ts`, `lib/lost-page.ts`). Same for the dashboard error page.

@@ -2052,3 +2052,16 @@ alter table client_social_accounts add constraint client_social_accounts_platfor
 alter table client_social_accounts add column if not exists pinterest_board_id text;
 alter table client_social_accounts add column if not exists pinterest_board_name text;
 alter table client_social_accounts add column if not exists pinterest_link text;
+
+-- Client portal: each client's own Facebook login (2026-12-21), the same idea
+-- as portal_linkedin_logins. Each Page they add gets its own Page token in
+-- client_social_accounts. Kept apart from social_connections (Shoaib's logins).
+create table if not exists portal_facebook_logins (
+  client_id uuid primary key references clients (id) on delete cascade,
+  fb_user_id text not null,
+  fb_name text not null,
+  token_encrypted text not null,
+  token_expires_at timestamptz,
+  connected_at timestamptz not null default now()
+);
+alter table portal_facebook_logins enable row level security;

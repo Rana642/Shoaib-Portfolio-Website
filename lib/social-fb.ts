@@ -100,6 +100,33 @@ export async function exchangeForLongLivedUserToken(
   return { access_token: result.access_token, expires_in: result.expires_in ?? null };
 }
 
+// Only what the app calls: Meta App Review rejects permissions it can't see in
+// use (pages_manage_engagement dropped 2026-10-28: no comment replies or
+// moderation here). business_management: Pages a client's Business portfolio
+// shares with us only list in /me/accounts with it. pages_read_user_content is
+// back (2026-10-31): Insights reads each post's comment count, which is user
+// content, and dropping it broke Facebook insights (#10) for every Page whose
+// token came from a fresh login.
+const LOGIN_SCOPES =
+  "pages_show_list,pages_manage_posts,pages_read_engagement,pages_read_user_content,instagram_basic,instagram_content_publish,instagram_manage_insights,business_management,read_insights";
+
+/** Facebook's consent screen for the Planner app, coming back to its one registered callback. */
+export function facebookAuthorizeUrl(origin: string, state: string): string {
+  const url = new URL(`${GRAPH_BASE.replace("graph.facebook.com", "www.facebook.com")}/dialog/oauth`);
+  url.searchParams.set("client_id", process.env.META_APP_ID || "");
+  url.searchParams.set("redirect_uri", `${origin}/api/social/facebook-oauth-callback`);
+  url.searchParams.set("scope", LOGIN_SCOPES);
+  url.searchParams.set("response_type", "code");
+  url.searchParams.set("state", state);
+  return url.toString();
+}
+
+/** Takes the app off a Facebook profile: its login and every Page token from it stop working. */
+export async function revokeFacebookLogin(token: string): Promise<void> {
+  const res = await fetch(`${GRAPH_BASE}/me/permissions`, { method: "DELETE", headers: { Authorization: `Bearer ${token}` } });
+  if (!res.ok) throw new Error(`Facebook refused to revoke the login (HTTP ${res.status}).`);
+}
+
 /** Whose Facebook profile a User token belongs to. */
 export async function facebookMe(token: string): Promise<{ id: string; name: string }> {
   return graphGet<{ id: string; name: string }>("/me", { fields: "id,name", access_token: token });
