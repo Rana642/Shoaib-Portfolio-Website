@@ -122,7 +122,7 @@ The pin, name and address come from the KB doc `nap` ("Map pin" or "Coordinates"
 Hi -> hotel photo: Book a room | Rooms & photos | More options (list: book, photos, info, staff)
 Book a room -> booking form (dates, guests, name, email) -> free rooms with total -> check -> Send request -> staff
 Any time: hotel info -> Continue booking | More info | Main menu
-          photo cards -> Book this room | More photos, when every room has two or more (write "continue" to go back to the booking)
+          photo cards -> Book this room | More photos, when every room has two or more; those photos have no text, only the button WhatsApp insists on (write "continue" to go back to the booking)
 ```
 - **All details at once:** in the form, or typed in one message ("25 Dec, 2 nights, 2 adults, Ali Khan", `details.ts`). Only what is missing is asked.
 - **Old buttons keep working** at any step. A question in the middle of a booking doesn't lose the booking.

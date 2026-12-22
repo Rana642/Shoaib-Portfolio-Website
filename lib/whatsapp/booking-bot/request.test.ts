@@ -195,7 +195,7 @@ describe("photos", () => {
     assert.equal(m.type, "cards");
     if (m.type === "cards") {
       assert.deepEqual(m.cards.map((c) => c.image), PHOTOS.filter((_, i) => i % 2 === 0).map((p) => p.url));
-      assert.match(m.cards[0].body, /\*King Room\*\nRs 6,500 per night \+ 26% tax/);
+      assert.match(m.cards[0].body ?? "", /\*King Room\*\nRs 6,500 per night \+ 26% tax/);
     }
     assert.ok(ids(out).includes("w_King Room") && ids(out).includes("p_King Room"));
   });
@@ -470,6 +470,11 @@ describe("what WhatsApp is sent", () => {
     const p = toInteractive(only(await run([tap("rooms")], world().deps))) as { type: string; action: { cards: { card_index: number; header: { image: { link: string } }; action: { buttons: { type: string; quick_reply: { id: string } }[] } }[] } };
     assert.equal(p.type, "carousel");
     assert.deepEqual(p.action.cards.map((c) => c.card_index), [0, 1, 2]);
+    const one = only(await run([tap("p_King Room")], world().deps));
+    const own = toInteractive(one) as { body: { text: string }; action: { cards: { body?: unknown; action: { buttons: unknown[] } }[] } };
+    assert.match(own.body.text, /^\*King Room\*/); // once, not under every photo
+    assert.ok(own.action.cards.length >= 2 && own.action.cards.every((c) => !("body" in c) && c.action.buttons.length === 1));
+    assert.match(plainText(one), /^\*King Room\*[^•]*write the room's name, like “book King Room”/);
     assert.deepEqual(p.action.cards[0].action.buttons.map((b) => [b.type, b.quick_reply.id]), [["quick_reply", "w_King Room"], ["quick_reply", "p_King Room"]]);
   });
 });

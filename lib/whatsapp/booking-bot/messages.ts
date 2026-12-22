@@ -35,7 +35,7 @@ export function toInteractive(m: BotMessage): InteractivePayload | null {
           card_index: i,
           type: "cta_url", // Meta's name for every card, also one with reply buttons
           header: { type: "image", image: { link: c.image } },
-          body: { text: clip(c.body, 160) },
+          ...(c.body ? { body: { text: clip(c.body, 160) } } : {}),
           action: { buttons: c.buttons.map((b) => ({ type: "quick_reply", quick_reply: reply(b) })) },
         })),
       },
@@ -83,8 +83,9 @@ export function plainText(m: BotMessage): string {
   if (m.type === "text" || m.type === "location") return m.body;
   if (m.type === "form") return `${m.plain}${m.footer ? `\n\n${m.footer}` : ""}`;
   if (m.type === "cards") {
-    const room = m.cards[0].body.split("\n")[0].replace(/\*/g, "");
-    return `${m.body}\n\n${[...new Set(m.cards.map((c) => `• ${c.body.replace(/\n/g, ": ")}`))].join("\n")}\n\nTo book or see photos, write the room's name, like “book ${room}” or “${room} photos”.`;
+    const bodies = m.cards.flatMap((c) => c.body ?? []);
+    const room = (bodies[0] ?? m.body).split("\n")[0].replace(/\*/g, "");
+    return `${m.body}\n\n${bodies.map((b) => `• ${b.replace(/\n/g, ": ")}\n`).join("")}${bodies.length ? "\n" : ""}To book or see photos, write the room's name, like “book ${room}” or “${room} photos”.`;
   }
   const hint = m.footer ? `\n\n${m.footer}` : "";
   if (m.type === "buttons") return `${m.body}\n\n${m.buttons.map((b) => `• ${b.title}`).join("\n")}${hint}`;

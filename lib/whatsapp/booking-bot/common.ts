@@ -13,8 +13,8 @@ export type BotMessage =
   | { type: "buttons"; body: string; buttons: { id: string; title: string }[]; image?: string; footer?: string }
   /** `more`: choices that are not the answer itself (change the details, main menu), under their own heading. */
   | { type: "list"; body: string; button: string; rows: ListRow[]; more?: ListRow[]; footer?: string }
-  /** Photos side by side, each with the same number of buttons (WhatsApp needs 2 to 10 cards). */
-  | { type: "cards"; body: string; cards: { image: string; body: string; buttons: { id: string; title: string }[] }[] }
+  /** Photos side by side, each with the same number of buttons (WhatsApp needs 2 to 10 cards, and a button on every one; the text is optional). */
+  | { type: "cards"; body: string; cards: { image: string; body?: string; buttons: { id: string; title: string }[] }[] }
   /** The booking form (see form.ts). */
   | { type: "form"; body: string; /** The same question for a guest who can't be shown a form. */ plain: string; button: string; form: BookingForm; data: Record<string, string>; footer?: string };
 

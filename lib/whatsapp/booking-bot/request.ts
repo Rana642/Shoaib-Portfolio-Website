@@ -121,14 +121,14 @@ function roomNamed(said: string, names: string[]): string | undefined {
 const sameRoom = (a: string, b: string) => a.toLowerCase().includes(b.toLowerCase()) || b.toLowerCase().includes(a.toLowerCase());
 const roomNames = (s: BotSession, deps: BotDeps) => [...new Set([...(s.data.rooms ?? []).map((r) => r.name), ...(deps.config.photos ?? []).map((p) => p.room)])];
 
-/** Every room as a card with its photo and price; or all the photos of one room. */
+/** Every room as a card with its photo and price; or all the photos of one room, its name once above them. */
 async function photos(s: BotSession, deps: BotDeps, room?: string): Promise<BotOutput> {
   const all = deps.config.photos ?? [];
   const names = [...new Set(all.map((p) => p.room))];
   const book = (name: string) => ({ id: `w_${name}`, title: "Book this room" });
   if (room) {
     const own = all.filter((p) => sameRoom(p.room, room)).slice(0, 10);
-    if (own.length >= 2) return say(s, { type: "cards", body: `*${own[0].room}*\n\n${cardsHint(s.data)}`, cards: own.map((p) => ({ image: p.url, body: p.room, buttons: [book(p.room)] })) });
+    if (own.length >= 2) return say(s, { type: "cards", body: `*${own[0].room}*\n\n${cardsHint(s.data)}`, cards: own.map((p) => ({ image: p.url, buttons: [book(p.room)] })) });
     if (own.length === 1) return say(s, buttons(`*${own[0].room}*`, [[`w_${own[0].room}`, "Book this room"], ["rooms", "All rooms"], ["menu", "Main menu"]], { image: own[0].url }));
   }
   if (names.length < 2) return ratesInfo(s, deps);
