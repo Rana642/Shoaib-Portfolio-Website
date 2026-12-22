@@ -15,6 +15,12 @@ export type ContactRow = {
 };
 type SendResult = { ok?: true; error?: string; /** Not confirmed, but the guest may have it. */ mayHaveSent?: true };
 
+/**
+ * Where the time went, kept with the answer (wa_get_messages shows it): from the guest's phone to this code, reading what we
+ * know, and deciding the answer (with the hotel's website when prices are needed). Milliseconds.
+ */
+export type AnswerTimes = { arrived: number; read: number; decided: number };
+
 export interface RunnerDeps {
   /** null when the bot is off for this number (or the number isn't a hotel with a booking API). */
   account(accountId: string): Promise<{ config: BotConfig; api: HotelApi } | null>;
@@ -27,9 +33,11 @@ export interface RunnerDeps {
    * and the inbox sees it as staff replying; a message that went to many guests word for word is canned, not a person.
    */
   staffIsChatting(contactId: string, sinceIso: string): Promise<boolean>;
-  sendText(contactId: string, body: string): Promise<SendResult>;
-  sendInteractive(contactId: string, interactive: Record<string, unknown>, summary: string): Promise<SendResult>;
-  sendLocation(contactId: string, pin: MapPin, summary: string): Promise<SendResult>;
+  sendText(contactId: string, body: string, ms?: AnswerTimes): Promise<SendResult>;
+  sendInteractive(contactId: string, interactive: Record<string, unknown>, summary: string, ms?: AnswerTimes): Promise<SendResult>;
+  /** Have the shown prices ready before the guest asks for them. */
+  warmRates?(api: HotelApi): Promise<void>;
+  sendLocation(contactId: string, pin: MapPin, summary: string, ms?: AnswerTimes): Promise<SendResult>;
   recordBooking(contactId: string, created: NonNullable<BotOutput["created"]>): Promise<void>;
   /** Mark the chat Intervened, so staff see it. */
   handoff(contactId: string): Promise<void>;
@@ -49,9 +57,9 @@ const staffSince = (resolvedAt: string | null, nowMs: number) => new Date(Math.m
 const windowClosed = (error?: string) => !!error && /24-hour|reply window/i.test(error);
 
 export async function processGuestMessage(m: BotGuestMessage, deps: RunnerDeps): Promise<RunResult> {
-  const account = await deps.account(m.accountId);
+  const begin = deps.now().getTime();
+  const [account, contact] = await Promise.all([deps.account(m.accountId), deps.contact(m.contactId)]);
   if (!account) return { ran: false, reason: "bot_off" };
-  const contact = await deps.contact(m.contactId);
   if (!contact) return { ran: false, reason: "no_contact" };
   // During a test real guests get nothing from the bot: no answer, no label, no alert.
   const testers = account.config.testNumbers;
@@ -60,11 +68,13 @@ export async function processGuestMessage(m: BotGuestMessage, deps: RunnerDeps):
   const optIn = m.type === "text" && isOptInYes(m.body) ? await deps.optInOpen(contact.id, m.at) : false;
   // "Intervened" only silences the bot when a person really took the chat (not the phone app's canned greeting).
   const intervenedOpen = !!contact.intervened_at && !(contact.resolved_at && new Date(contact.resolved_at) >= new Date(contact.intervened_at));
-  const staffActive = intervenedOpen ? await deps.staffIsChatting(contact.id, staffSince(contact.resolved_at, deps.now().getTime())) : false;
+  const [staffActive, stored] = await Promise.all([
+    intervenedOpen ? deps.staffIsChatting(contact.id, staffSince(contact.resolved_at, deps.now().getTime())) : false,
+    deps.loadSession(contact.id),
+  ]);
   const quiet = quietReason(staffActive ? contact : { ...contact, intervened_at: null }, m, optIn);
   if (quiet) return { ran: false, reason: quiet };
 
-  const stored = await deps.loadSession(contact.id);
   if (stored?.lastWamid === m.wamid) return { ran: false, reason: "already_handled" }; // a webhook retry
   const session = stored && sessionStillValid({ step: stored.session.step, updatedAt: stored.updatedAt }, contact.resolved_at, deps.now().getTime()) ? stored.session : null;
 
@@ -75,6 +85,8 @@ export async function processGuestMessage(m: BotGuestMessage, deps: RunnerDeps):
     receiptLink: deps.receiptLinkFor(contact.id),
   });
 
+  const read = deps.now().getTime();
+  const warm = account.config.staffBooks ? deps.warmRates?.(account.api).catch(() => {}) : undefined;
   let out: BotOutput;
   try {
     out = await handle(session, input, { api: account.api, now: deps.now, config: account.config });
@@ -82,6 +94,9 @@ export async function processGuestMessage(m: BotGuestMessage, deps: RunnerDeps):
     deps.log?.(`engine failed: ${error instanceof Error ? error.message : String(error)}`);
     return { ran: false, reason: "error" };
   }
+
+  const decided = deps.now().getTime();
+  const ms: AnswerTimes = { arrived: begin - new Date(m.at).getTime(), read: read - begin, decided: decided - read };
 
   // Remembered with the conversation, so the alert can be repeated until a person answers (sweepStaffAlerts).
   if (out.handoff && out.staffAlert && account.config.alertEmail) {
@@ -96,9 +111,9 @@ export async function processGuestMessage(m: BotGuestMessage, deps: RunnerDeps):
   for (const msg of out.messages) {
     let r: SendResult;
     const interactive = toInteractive(msg);
-    if (!interactive && msg.type !== "location") r = await deps.sendText(contact.id, plainText(msg));
+    if (!interactive && msg.type !== "location") r = await deps.sendText(contact.id, plainText(msg), ms);
     else {
-      r = await (msg.type === "location" ? deps.sendLocation(contact.id, msg.pin, plainText(msg)) : deps.sendInteractive(contact.id, interactive!, plainText(msg)));
+      r = await (msg.type === "location" ? deps.sendLocation(contact.id, msg.pin, plainText(msg), ms) : deps.sendInteractive(contact.id, interactive!, plainText(msg), ms));
       // A number that can't show buttons or a pin still gets the same words, to be answered by typing.
       // Not a pin that may have arrived after all: the address follows anyway, and a guest must not get it twice.
       if (r.error && !windowClosed(r.error) && !(msg.type === "location" && r.mayHaveSent)) r = await deps.sendText(contact.id, plainText(msg));
@@ -116,6 +131,7 @@ export async function processGuestMessage(m: BotGuestMessage, deps: RunnerDeps):
     const r = await deps.alertStaff(contact.id, account.config, out.staffAlert).catch((e) => ({ error: e instanceof Error ? e.message : String(e) }) as SendResult);
     if (r.error) deps.log?.(`staff alert failed: ${r.error}`);
   }
+  await warm; // the server may stop working for us once this returns
   return { ran: true, sent };
 }
 

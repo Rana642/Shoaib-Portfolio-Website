@@ -139,6 +139,13 @@ Any time: hotel info -> Continue booking | More info | Main menu
   Without a form the bot asks for the same details in one message. Guests on WhatsApp Web may not be able to open it, so the message always says they can type.
 - **Photos** come from the KB doc `guest-faq-bot`, table "Room photos" (Room, Photo; https .jpg/.png; the row "Hotel" is the greeting photo), under the same approval as the answers.
 
+### Speed (22 Dec 2026)
+In Shoaib's first test of the easy flow an answer took 8 to 16 seconds, and 22 when it needed prices. What is read from the database is now asked at the same time, not one after
+the other, and what changes rarely is remembered (`cache.ts`):
+- Prices that are only shown ("Rooms & photos", "Our rooms"): at most 10 minutes old, and made ready with every message, so before the guest asks. A booking always asks the hotel live.
+- The KB answers, photos and pin, and the hotel's connection: at most 5 minutes old. The settings on the Booking bot card (on/off, test numbers) are read every time.
+- `wa_get_messages` shows `botMs` on each answer of the bot: `arrived` (guest's phone to us, through Meta and Socially Snap), `read`, `decided`. Sending comes on top.
+
 ### Silver Sand and Shiza Inn
 Their sites have a read-only `POST /api/bot/booking` (`quote` and `lookup`, no `create`), so only Staff mode can be switched on for them (`hotelCanRunBot`).
 A group that no single room fits goes to staff, because they may need two rooms. Before switch-on, for each hotel: its site branch deployed, its number connected
