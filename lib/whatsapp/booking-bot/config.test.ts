@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { parseBotSettings } from "./config";
+import { parseBotSettings, topicsFromKb } from "./config";
 
 const GOOD = { enabled: true, hotelName: "Hotel Elegant Executive Suites", advanceMode: "percent", advanceValue: 30, holdMinutes: 120, paymentText: "Easypaisa 0300 0000000 (Hotel Elegant)" };
 
@@ -88,5 +88,42 @@ describe("staff make the bookings", () => {
   it("settings saved before this choice existed still book by themselves", () => {
     const r = parseBotSettings(GOOD);
     assert.ok(r.ok && r.config.staffBooks === undefined);
+  });
+});
+
+describe("answers from the knowledge base", () => {
+  const doc = (status: string) => `# Guest FAQ
+
+Status: ${status}
+
+## Rules for the bot
+- Never guess.
+
+## A. Ready answers
+| Topic (guests who asked, approx.) | English | Roman Urdu |
+|---|---|---|
+| Rate (1,140) | [Room] is Rs [live rate] per night. | x |
+| Location (260) | NAP address from the \`nap\` doc. | x |
+| Children (100) | Children aged 10 and above are welcome. (Younger child: hand over to staff.) | x |
+| Parking (15) | Yes, private parking is free. | Ji, free hai. |
+| Smoking, pets | Not allowed in rooms. | x |
+
+## B. No approved answer yet
+| Topic | English |
+|---|---|
+| Late check-out | Free until 1 pm |
+`;
+  it("takes only rows written for guests, from the approved section", () => {
+    assert.deepEqual(topicsFromKb(doc("APPROVED by Shoaib")), [
+      { title: "Parking", body: "Yes, private parking is free." },
+      { title: "Smoking, pets", body: "Not allowed in rooms." },
+    ]);
+  });
+  it("a draft, an unapproved or a missing doc gives nothing", () => {
+    for (const d of [doc("DRAFT, waiting to be approved"), doc("not approved"), "", null, undefined, "Status: APPROVED"]) assert.deepEqual(topicsFromKb(d), []);
+  });
+  it("in staff mode answers typed into the settings are ignored, so there is one source", () => {
+    const r = parseBotSettings({ enabled: true, hotelName: "Hotel Elegant", bookingMode: "staff", alertEmail: "a@b.com", info: [{ title: "Old", body: "Old answer" }] });
+    assert.ok(r.ok && r.config.info.length === 0);
   });
 });

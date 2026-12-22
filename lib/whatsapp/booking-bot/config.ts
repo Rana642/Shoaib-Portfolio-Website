@@ -36,6 +36,32 @@ export function cleanInfoTopics(raw: unknown): InfoTopic[] {
   return out;
 }
 
+/** The knowledge base doc a staff-mode bot answers from (one per hotel, in that hotel's own project). */
+export const KB_ANSWERS_DOC = { docType: "marketing_doc", slug: "guest-faq-bot" };
+
+/**
+ * The bot's answers, read from the hotel's knowledge base doc so there is one place to change them. The doc says
+ * "Status: APPROVED" and has a table "| Topic | English | ... |" under a heading with "Ready answers". A doc that is not
+ * approved gives no answers at all. A row still carrying a [placeholder], a note about another doc or a "hand over" note
+ * was written for us, not for guests, and is left out: staff answer that question.
+ */
+export function topicsFromKb(content: string | null | undefined): InfoTopic[] {
+  const doc = content ?? "";
+  if (!/^[\s*_]*status[\s*_]*:[\s*_]*approved\b/im.test(doc)) return [];
+  const section = doc.split(/^##\s+/m).find((part) => /^[^\n]*ready answers/i.test(part));
+  if (!section) return [];
+  const rows = section
+    .split("\n")
+    .filter((line) => line.trim().startsWith("|"))
+    .map((line) => line.trim().replace(/^\||\|$/g, "").split("|").map((cell) => cell.trim()))
+    .slice(2); // the header and the line under it
+  return cleanInfoTopics(
+    rows
+      .filter(([title, body]) => title && body && !/[[\]`]|hand over/i.test(body))
+      .map(([title, body]) => ({ title: title.replace(/\s*\([\d,]+\)\s*$/, ""), body }))
+  );
+}
+
 export function parseBotSettings(raw: unknown, opts: { requireEnabled?: boolean } = {}): ParsedBotSettings {
   const s = (raw && typeof raw === "object" ? raw : {}) as StoredBotSettings;
   if (opts.requireEnabled !== false && s.enabled !== true) return { ok: false, problem: "The booking bot is off for this number." };
@@ -48,8 +74,9 @@ export function parseBotSettings(raw: unknown, opts: { requireEnabled?: boolean 
   if (s.bookingMode === "staff") {
     // The bot takes no money and holds no room here, so none of the payment settings are needed. The alert is: without it
     // a guest who is ready to book would wait and nobody would know.
+    // The answers are not settings: they come from the knowledge base (topicsFromKb).
     if (!alertEmail) return { ok: false, problem: "Write the email that staff alerts go to (one that is open on the reception phone)." };
-    return { ok: true, config: { hotelName, staffBooks: true, alertEmail, advance: { mode: "none", value: 0 }, holdMinutes: 120, paymentText: "", refundNote: "", info: cleanInfoTopics(s.info) } };
+    return { ok: true, config: { hotelName, staffBooks: true, alertEmail, advance: { mode: "none", value: 0 }, holdMinutes: 120, paymentText: "", refundNote: "", info: [] } };
   }
   const mode = s.advanceMode === "none" ? "none" : s.advanceMode === "first_night" ? "first_night" : s.advanceMode === "percent" ? "percent" : null;
   if (!mode) return { ok: false, problem: "Choose the advance: a percent of the total, the first night, or none (pay at the hotel)." };

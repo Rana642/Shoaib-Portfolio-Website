@@ -2,7 +2,7 @@ import "server-only";
 import { db } from "../../dashboard/db";
 import { decryptField } from "../../api-vault-crypto";
 import { optInQuestionOpen, sendInteractive, sendText, updateChat, type GuestMessage } from "../index";
-import { parseBotSettings } from "./config";
+import { KB_ANSWERS_DOC, parseBotSettings, topicsFromKb } from "./config";
 import type { BotConfig, BotSession, HotelApi } from "./engine";
 import { makeHotelApi } from "./hotel-api";
 import { holdAction } from "./input";
@@ -32,8 +32,17 @@ async function loadAccount(accountId: string): Promise<{ config: BotConfig; api:
   // The booking API exists on the Elegant site only (Silver Sand follows).
   if (!src || src.kind !== "elegant" || !src.site_url) return null;
   const api = makeHotelApi({ url: `${String(src.site_url).replace(/\/$/, "")}/api/bot/booking`, key: decryptField(src.key_enc as string) });
-  return { config: parsed.config, api };
+  if (!parsed.config.staffBooks) return { config: parsed.config, api };
+  return { config: { ...parsed.config, info: await kbTopics(a.project_id) }, api };
 }
+
+/** This hotel's approved answers, read fresh each time: a change in the knowledge base is what the next guest gets. */
+export async function kbTopics(projectId: string) {
+  const { data, error } = await db.from("project_knowledge_docs").select("content").eq("project_id", projectId).eq("doc_type", KB_ANSWERS_DOC.docType).eq("slug", KB_ANSWERS_DOC.slug).maybeSingle();
+  if (error) log(`knowledge base: ${error.code ?? error.message}`);
+  return topicsFromKb(data?.content as string | undefined);
+}
+
 async function loadContact(contactId: string): Promise<ContactRow | null> {
   const { data } = await db
     .from("wa_contacts")

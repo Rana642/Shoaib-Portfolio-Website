@@ -95,6 +95,11 @@ What staff mode adds:
 - A guest staying in the hotel now goes straight to staff. So does one the bot can't understand 3 times, and everyone when the rooms can't be loaded.
 - An unfinished conversation or an old handoff is forgotten 24 hours after the guest's last message, so a returning guest is answered again (both modes).
 
+**Answers come from the knowledge base (Shoaib, 22 Dec: the KB is the single base, every change goes there first).** In staff mode the bot reads the hotel's own
+`marketing_doc` / `guest-faq-bot` live, so nothing is pasted into the card. It uses the English column of the "Ready answers" table, and only when the doc says
+`Status: APPROVED`. Rows with a [placeholder], a pointer to another doc or a "hand over" note are skipped. The first 9 usable rows show in the list. Rates and free
+rooms still come live from the hotel's website. `WHATSAPP-BOT-HOTEL-INFO.md` is only for the self-booking mode.
+
 No new SQL: everything is stored in the existing `booking_bot` and `wa_bot_sessions.data`. Still needed before switch-on: the checklist above (steps 1 to 4),
 then step 5 with "Staff" and the alert email, then the test with your own number.
 

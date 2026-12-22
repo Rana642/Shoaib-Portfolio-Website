@@ -22,7 +22,7 @@ type Result = { error?: string; ok?: boolean } | undefined;
 const MAX_TOPICS = 9;
 
 /** The WhatsApp booking bot for one number: guests book (and pay an advance, if this hotel takes one) in the chat. Off until saved with On. */
-export function BookingBotCard({ initial, onSave }: { initial: BookingBotSettings; onSave: (s: BookingBotSettings) => Promise<Result> }) {
+export function BookingBotCard({ initial, kbTopics, onSave }: { initial: BookingBotSettings; kbTopics: { title: string; body: string }[]; onSave: (s: BookingBotSettings) => Promise<Result> }) {
   const [s, setS] = useState(initial);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [pending, start] = useTransition();
@@ -105,6 +105,26 @@ export function BookingBotCard({ initial, onSave }: { initial: BookingBotSetting
       </>
       )}
 
+      {staffBooks ? (
+      <div className="space-y-2 pt-2">
+        <p className="text-small font-medium">Hotel information (from the knowledge base)</p>
+        <p className="text-tag text-ink-subtle">
+          The bot reads its answers from this hotel&apos;s knowledge base: marketing_doc &ldquo;guest-faq-bot&rdquo;. Change them there, not here. The doc must say
+          &ldquo;Status: APPROVED&rdquo;. Rates and free rooms are always read live from the hotel&apos;s website.
+        </p>
+        {kbTopics.length ? (
+          <ul className="space-y-1 text-small text-ink-muted">
+            {kbTopics.map((t) => (
+              <li key={t.title}>
+                <b className="text-ink">{t.title}:</b> {t.body}
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="text-small text-ink-muted">No approved answers yet. The bot gives live rates and sends other questions to staff.</p>
+        )}
+      </div>
+      ) : (
       <div className="space-y-2 pt-2">
         <p className="text-small font-medium">Hotel information (under &ldquo;Rates &amp; info&rdquo;)</p>
         <p className="text-tag text-ink-subtle">
@@ -128,6 +148,8 @@ export function BookingBotCard({ initial, onSave }: { initial: BookingBotSetting
           </button>
         )}
       </div>
+
+      )}
 
       <div className="flex items-center gap-3">
         <button
