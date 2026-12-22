@@ -167,11 +167,11 @@ describe("a test with chosen numbers", () => {
 });
 
 describe("photos from the knowledge base", () => {
-  const doc = (status: string) => `Status: ${status}\n\n## A. Ready answers\n\n| Topic | English |\n|---|---|\n| Offers | 20% off |\n\n## Room photos\n\n| Room | Photo |\n|---|---|\n| Hotel | https://hotel.test/Hotel%20Front.jpg |\n| King Room | https://hotel.test/king.jpg |\n| King Room | http://hotel.test/no-https.jpg |\n| Suite | https://hotel.test/suite.webp |\n`;
+  const doc = (status: string) => `Status: ${status}\n\n## A. Ready answers\n\n| Topic | English |\n|---|---|\n| Offers | 20% off |\n\n## Room photos\n\n| Room | Photo |\n|---|---|\n| Hotel | https://hotel.test/Hotel%20Front.jpg |\n| King Room | https://hotel.test/king.jpg |\n| King Room | http://hotel.test/no-https.jpg |\n| Suite | https://hotel.test/suite.png?v=2 |\n| Suite | https://hotel.test/suite.webp |\n`;
   it("takes https JPG and PNG links, with the hotel's own photo apart, under the same approval as the answers", () => {
-    assert.deepEqual(photosFromKb(doc("APPROVED")), { photos: [{ room: "King Room", url: "https://hotel.test/king.jpg" }], hotelPhoto: "https://hotel.test/Hotel%20Front.jpg" });
+    assert.deepEqual(photosFromKb(doc("APPROVED")), { photos: [{ room: "King Room", url: "https://hotel.test/king.jpg" }, { room: "Suite", url: "https://hotel.test/suite.png?v=2" }], hotelPhoto: "https://hotel.test/Hotel%20Front.jpg" });
     assert.deepEqual(photosFromKb(doc("DRAFT")), { photos: [] });
-    assert.equal(photosFromKb(doc("DRAFT"), { draft: true }).photos.length, 1);
+    assert.equal(photosFromKb(doc("DRAFT"), { draft: true }).photos.length, 2);
     assert.deepEqual(topicsFromKb(doc("APPROVED")).map((t) => t.title), ["Offers"]);
   });
 });

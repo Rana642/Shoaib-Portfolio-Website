@@ -81,8 +81,12 @@ export function toInteractive(m: BotMessage): InteractivePayload | null {
 /** What staff read in the inbox, and what is sent when buttons can't be used. */
 export function plainText(m: BotMessage): string {
   if (m.type === "text") return m.body;
-  if (m.type === "form") return m.body;
-  if (m.type === "cards") return `${m.body}\n\n${m.cards.map((c) => `• ${c.body.replace(/\n/g, ": ")}`).join("\n")}`;
-  if (m.type === "buttons") return `${m.body}\n\n${m.buttons.map((b) => `• ${b.title}`).join("\n")}`;
-  return `${m.body}\n\n${[...m.rows, ...(m.more ?? [])].map((r, i) => `${i + 1}. ${r.title}${r.description ? ` (${r.description})` : ""}`).join("\n")}`;
+  if (m.type === "form") return m.plain;
+  if (m.type === "cards") {
+    const room = m.cards[0].body.split("\n")[0].replace(/\*/g, "");
+    return `${m.body}\n\n${[...new Set(m.cards.map((c) => `• ${c.body.replace(/\n/g, ": ")}`))].join("\n")}\n\nTo book or see photos, write the room's name, like “book ${room}” or “${room} photos”.`;
+  }
+  const hint = m.footer ? `\n\n${m.footer}` : "";
+  if (m.type === "buttons") return `${m.body}\n\n${m.buttons.map((b) => `• ${b.title}`).join("\n")}${hint}`;
+  return `${m.body}\n\n${[...m.rows, ...(m.more ?? [])].map((r, i) => `${i + 1}. ${r.title}${r.description ? ` (${r.description})` : ""}`).join("\n")}${hint}`;
 }

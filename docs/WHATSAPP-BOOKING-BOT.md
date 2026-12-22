@@ -114,17 +114,19 @@ Not built yet: the staff "make booking" button in the chat (dashboard entry, Wha
 and the Silver Sand WhatsApp number (not connected yet).
 
 ### The easy flow (22 Dec 2026, Shoaib approved the plan with form and photos)
-Staff mode only (`request.ts`). Every answer is ONE message; hints are in the footer.
+Staff mode only (`request.ts`). Every answer is ONE message; a hint is part of that message, never a second one.
 
 ```
 Hi -> hotel photo: Book a room | Rooms & photos | More options (list: book, photos, info, staff)
 Book a room -> booking form (dates, guests, name, email) -> free rooms with total -> check -> Send request -> staff
-Any time: info or photos -> Continue booking | More info | Main menu
+Any time: hotel info -> Continue booking | More info | Main menu
+          photo cards -> Book this room | More photos (write "continue" to go back to the booking)
 ```
 - **All details at once:** in the form, or typed in one message ("25 Dec, 2 nights, 2 adults, Ali Khan", `details.ts`). Only what is missing is asked.
 - **Old buttons keep working** at any step. A question in the middle of a booking doesn't lose the booking.
-- **A date that has just passed** is asked about ("Did you mean 6 Dec 2027?"); dates always show the year.
-- **After the hand-over** the bot still answers hotel questions and photos until a person writes. Everything else is left for staff, and the alert keeps repeating.
+- **A date that has just passed** is asked about ("Did you mean 6 Dec 2027?"); dates in confirmations and summaries show the year.
+- **After the hand-over** the bot still answers hotel questions and photos until a person writes. What the guest types otherwise is left for staff, and the alert keeps repeating.
+  A guest who fills in a booking form then, or taps "New booking", starts a new request that goes to staff with its own alert.
 - The name saved in the hotel's phone book is never shown to the guest.
 - **Booking form** (`form.ts`): a WhatsApp Flow without a server, found by its name `hotel_booking_form_v1` in each number's account. As a draft it is used only in test mode;
   for launch it must be published. Create it with `npx tsx scripts/booking-form.ts` and `POST /v1/flows`. Elegant has it as a draft; Silver Sand and Shiza Inn don't yet.

@@ -6,7 +6,7 @@
 // give it a new name (a published form can't be edited), and create it in each account: `npx tsx scripts/booking-form.ts`
 // prints what to send to POST /v1/flows.
 
-import { addDays, nightsBetween, parseEmail, parseName, todayKarachi } from "./parse";
+import { addDays, nightsBetween, parseEmail, parseName, todayKarachi, validDate } from "./parse";
 
 export const FORM_NAME = "hotel_booking_form_v1";
 export const FORM_SCREEN = "BOOKING";
@@ -85,7 +85,7 @@ export function readForm(responseJson: unknown, now: Date): FormAnswers | null {
   }
   if (!raw || typeof raw !== "object" || raw.form !== FORM_NAME) return null;
   const stay = (raw.stay ?? {}) as { "start-date"?: unknown; "end-date"?: unknown };
-  const [from, to] = [stay["start-date"], stay["end-date"]].map((d) => (typeof d === "string" && /^\d{4}-\d{2}-\d{2}$/.test(d) ? d : ""));
+  const [from, to] = [stay["start-date"], stay["end-date"]].map((d) => (typeof d === "string" && /^\d{4}-\d{2}-\d{2}$/.test(d) && validDate(+d.slice(0, 4), +d.slice(5, 7), +d.slice(8)) ? d : ""));
   const today = todayKarachi(now);
   if (!from || !to || from < today || from > addDays(today, 365)) return null;
   const nights = nightsBetween(from, to);

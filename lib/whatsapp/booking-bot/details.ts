@@ -28,7 +28,8 @@ const FAR_DAYS = 180;
 
 type Found = { date: string; rolledFrom?: string };
 
-function findDates(t: string, today: string): Found[] {
+/** The dates in the order they were written; null for one that can't be booked (31 Feb, last year), so that "31 Feb to 2 Mar" is not read as 2 Mar. */
+function findDates(t: string, today: string): (Found | null)[] {
   const year = Number(today.slice(0, 4));
   const resolve = (d: number, m: number, y?: number): Found | null => {
     if (y !== undefined) return validDate(y, m, d) ? { date: isoDate(y, m, d) } : null;
@@ -54,14 +55,14 @@ function findDates(t: string, today: string): Found[] {
     ].join("|"),
     "g"
   );
-  const out: Found[] = [];
+  const out: (Found | null)[] = [];
   for (const m of text.matchAll(any)) {
     const f = m[1] ? resolve(+m[3], +m[2], +m[1])
       : m[4] ? resolve(+m[4], +m[5], full(m[6]))
       : m[7] ? resolve(+m[7], MONTHS[m[8]], full(m[9]))
       : m[10] ? resolve(+m[11], MONTHS[m[10]], full(m[12]))
       : { date: addDays(today, m[13] ? 2 : m[14] ? 1 : 0) };
-    if (f && f.date >= today && f.date <= addDays(today, 366)) out.push(f);
+    out.push(f && f.date >= today && f.date <= addDays(today, 366) ? f : null);
   }
   return out;
 }

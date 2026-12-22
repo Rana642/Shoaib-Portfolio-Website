@@ -13,7 +13,7 @@ export type BotMessage =
   /** Photos side by side, each with the same number of buttons (WhatsApp needs 2 to 10 cards). */
   | { type: "cards"; body: string; cards: { image: string; body: string; buttons: { id: string; title: string }[] }[] }
   /** The booking form (see form.ts). */
-  | { type: "form"; body: string; button: string; form: BookingForm; data: Record<string, string>; footer?: string };
+  | { type: "form"; body: string; /** The same question for a guest who can't be shown a form. */ plain: string; button: string; form: BookingForm; data: Record<string, string>; footer?: string };
 
 export type ListRow = { id: string; title: string; description?: string };
 
@@ -139,7 +139,7 @@ const VAGUE = new Set(["hotel", "room", "rooms", "and", "the", "out", "extra", "
 /** The topic a typed question is about: a word of its title ("location", "tax"), or a facility its answer names ("wifi"). -1 when none. */
 export function topicAsked(said: string, info: InfoTopic[]): number {
   if (/\bavailab/i.test(said)) return -1; // a guest asking for a room, whatever else is in the message
-  const words = said.toLowerCase().replace(/wi-fi/g, "wifi").split(/[^a-z]+/).filter(Boolean).map((w) => TOPIC_WORDS[w] ?? w);
+  const words = said.toLowerCase().replace(/wi-fi/g, "wifi").split(/[^a-z]+/).filter(Boolean).flatMap((w) => (TOPIC_WORDS[w] ? [w, TOPIC_WORDS[w]] : [w]));
   const inTitle = info.findIndex((tp) => tp.title.toLowerCase().split(/[^a-z]+/).some((w) => w.length > 2 && !VAGUE.has(w) && words.some((x) => x === w || x === `${w}s` || `${x}s` === w)));
   return inTitle >= 0 ? inTitle : info.findIndex((tp) => words.some((w) => IN_ANSWER.has(w) && tp.body.toLowerCase().replace(/wi-fi/g, "wifi").includes(w)));
 }

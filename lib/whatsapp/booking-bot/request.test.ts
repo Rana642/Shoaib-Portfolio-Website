@@ -1,11 +1,13 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { handle, type ActiveBooking, type BotConfig, type BotDeps, type BotInput, type BotMessage, type BotOutput, type BotSession, type HotelApi } from "./engine";
+import { nightsBetween } from "./parse";
 import { FORM_NAME } from "./form";
-import { toInteractive } from "./messages";
+import { plainText, toInteractive } from "./messages";
 
 const NOW = new Date("2026-12-22T11:00:00Z"); // 22 Dec 2026, 16:00 in Pakistan
 const room = (roomId: string, name: string, preTax: number, over: object = {}) => ({ roomId, name, preTax, total: Math.round(preTax * 1.26), perNight: Math.round((preTax * 1.26) / 2), nights: 2, refundable: true, requiresAdvance: false, available: true, ...over });
+// Prices for 2 nights; the hotel in these tests charges by the night (see quote).
 const ROOMS = [room("king", "King Room", 13000), room("triple", "Standard Triple Room", 15200), room("family", "Family Suite", 24000), room("pres", "Presidential Suite", 22000, { available: false, reason: "Fully booked" })];
 const INFO = [
   { title: "Room sizes", body: "King Room: 2 adults." }, { title: "Location & contact", body: "Gulgasht Colony" }, { title: "Payment & tax", body: "26%" },
@@ -19,7 +21,7 @@ function world(config: Partial<BotConfig> = {}, over: Partial<HotelApi> = {}) {
   const never = async (): Promise<never> => { throw new Error("staff make the bookings: the bot must not call this"); };
   const api: HotelApi = {
     lookup: async () => ({ ok: true, bookings: [] }),
-    quote: async (arg) => { calls.push({ name: "quote", arg }); return { ok: true, nights: 2, rooms: ROOMS }; },
+    quote: async (arg) => { calls.push({ name: "quote", arg }); const nights = nightsBetween(arg.checkIn, arg.checkOut); return { ok: true, nights, rooms: ROOMS.map((r) => ({ ...r, nights, preTax: (r.preTax / 2) * nights, total: (r.total / 2) * nights })) }; },
     create: never, attachReceipt: never, cancel: never,
     ...over,
   };
@@ -125,6 +127,8 @@ describe("looking around in the middle of a booking", () => {
     assert.deepEqual(ids(out), ["resume", "rates", "menu"]);
     out = await run([tap("rates"), tap("i_4"), text("need room images")], deps, out.session);
     assert.equal(only(out).type, "cards");
+    assert.match(body(out), /Write “continue”/);
+    assert.equal((await run([text("continue")], deps, out.session)).session.step, "pick_room");
     out = await run([tap("menu")], deps, out.session);
     assert.ok(ids(out).includes("resume") && ids(out).includes("staff"));
     out = await run([tap("resume")], deps, out.session);
@@ -141,6 +145,7 @@ describe("looking around in the middle of a booking", () => {
     const { deps } = world(FORM);
     let out = await run([tap("book"), form(), tap("r_0"), tap("n_3")], deps); // changes the nights from an old message
     assert.deepEqual([out.session.step, out.session.data.nights, out.session.data.roomName], ["confirm", 3, "King Room"]);
+    assert.equal(out.session.data.total, 24570); // priced again for 3 nights
     out = await run([tap("no_such_button")], deps, out.session);
     assert.ok(out.messages.length);
   });
@@ -294,6 +299,15 @@ describe("when the bot hands over or stays out", () => {
     for (const id of ["extra", "book"]) assert.match((await run([tap(id), form(), tap("r_0"), tap("send")], deps, shown.session)).staffAlert!, /already has a booking/);
   });
 
+  it("an old button or form after the chat was forgotten still finds the guest's booking", async () => {
+    const { deps } = world(FORM, { lookup: async () => ({ ok: true, bookings: [own("confirmed")] }) });
+    for (const id of ["book", "new", "w_King Room"]) assert.match(body(await run([tap(id)], deps)), /HE-AAA111/, id);
+    assert.match(body(await run([tap("i_1")], deps)), /Gulgasht/);
+    assert.match((await run([form(), tap("r_0"), tap("send")], deps)).staffAlert!, /already has a booking/);
+    const inHouse = world(FORM, { lookup: async () => ({ ok: true, bookings: [own("checked_in")] }) });
+    assert.match((await run([form()], inHouse.deps)).staffAlert!, /staying now/);
+  });
+
   it("a booking that waits for its receipt from the other mode goes to a person", async () => {
     const out = await run([{ kind: "media", phone }], world().deps, { step: "await_receipt", data: { bookingRef: "HE-X1" }, strikes: 0 });
     assert.match(out.staffAlert!, /HE-X1/);
@@ -340,6 +354,14 @@ describe("what WhatsApp is sent", () => {
     assert.deepEqual([p.action.parameters.flow_id, p.action.parameters.mode, (p.action.parameters.flow_action_payload as { screen: string }).screen], ["77", "draft", "BOOKING"]);
     const live = toInteractive(only(await run([tap("book")], world({ form: { id: "77", draft: false } }).deps))) as typeof p;
     assert.ok(!("mode" in live.action.parameters));
+  });
+
+  it("without buttons the same message says what to write", async () => {
+    const { deps } = world(FORM);
+    assert.match(plainText(only(await run([tap("rooms")], deps))), /“book King Room” or “King Room photos”/);
+    assert.equal((await run([text("book King Room")], deps)).session.data.wantRoom, "King Room");
+    assert.doesNotMatch(plainText(only(await run([tap("book")], deps))), /Tap the button/);
+    assert.match(plainText(only(await run([text("Hi")], deps))), /Write “staff”/);
   });
 
   it("cards carry a photo and reply buttons", async () => {

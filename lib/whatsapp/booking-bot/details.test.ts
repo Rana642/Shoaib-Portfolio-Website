@@ -24,6 +24,8 @@ describe("readDetails", () => {
 
   it("a date that has just passed is not silently taken as next year", () => {
     assert.deepEqual(readDetails("6/12", NOW), { passed: { date: "2026-12-06", nextYear: "2027-12-06" } });
+    assert.deepEqual(readDetails("31 Feb to 2 Mar", NOW), {});
+    assert.deepEqual(readDetails("20/12/2025 to 27/12/2026", NOW), {});
     assert.deepEqual(readDetails("6 Dec 2027", NOW), { checkIn: "2027-12-06" });
   });
 

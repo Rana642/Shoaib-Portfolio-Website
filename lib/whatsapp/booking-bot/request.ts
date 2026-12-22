@@ -14,6 +14,7 @@
 // - Job seekers and vendors get one polite answer and never reach staff.
 
 import {
+  type ActiveBooking,
   BOOK_WORDS, buttons, clip, day, describeExisting, guestsWord, MENU_WORDS, newSession, RATE_WORDS, requestLines, rs, soundsLikeNotGuest, STAFF_WORDS,
   strike, TAG_NOT_GUEST, TAG_QUALIFIED, taxOf, text, topicAsked,
   type BookingData, type BotDeps, type BotInput, type BotMessage, type BotOutput, type BotSession, type ListRow, type RoomOption, type Step,
@@ -33,6 +34,9 @@ const nightsWord = (n: number) => `${n} night${n > 1 ? "s" : ""}`;
 
 const MENU_ROW: ListRow = { id: "menu", title: "Main menu", description: "Photos, hotel info, our staff" };
 const MENU_HINT = "Write “menu” to see all options.";
+/** Photo cards have no room for these buttons, so the way back is written. */
+const cardsHint = (d: BookingData) => (started(d) ? "Write “continue” to go back to your booking." : MENU_HINT);
+const CONTINUE = /^(continue|resume|go back|back|wapis|wapas)\b/i;
 
 /** The way on after an answer: back to the booking (or into one), another question, the main menu. */
 const wayOn = (d: BookingData): [string, string][] => [started(d) ? ["resume", "Continue booking"] : ["book", "Book a room"], ["rates", "More info"], ["menu", "Main menu"]];
@@ -116,7 +120,7 @@ async function photos(s: BotSession, deps: BotDeps, room?: string): Promise<BotO
   const book = (name: string) => ({ id: `w_${name}`, title: "Book this room" });
   if (room) {
     const own = all.filter((p) => sameRoom(p.room, room)).slice(0, 10);
-    if (own.length >= 2) return say(s, { type: "cards", body: `*${own[0].room}*\n\n${MENU_HINT}`, cards: own.map((p) => ({ image: p.url, body: p.room, buttons: [book(p.room)] })) });
+    if (own.length >= 2) return say(s, { type: "cards", body: `*${own[0].room}*\n\n${cardsHint(s.data)}`, cards: own.map((p) => ({ image: p.url, body: p.room, buttons: [book(p.room)] })) });
     if (own.length === 1) return say(s, buttons(`*${own[0].room}*`, [[`w_${own[0].room}`, "Book this room"], ["rooms", "All rooms"], ["menu", "Main menu"]], { image: own[0].url }));
   }
   if (names.length < 2) return ratesInfo(s, deps);
@@ -126,7 +130,7 @@ async function photos(s: BotSession, deps: BotDeps, room?: string): Promise<BotO
     const r = q.ok ? q.rooms.find((x) => sameRoom(x.name, name)) : undefined;
     return { image: all.find((p) => p.room === name)!.url, body: `*${name}*${r ? `\n${perNight(r)}` : ""}`, buttons: [book(name), ...(more ? [{ id: `p_${name}`, title: "More photos" }] : [])] };
   });
-  return say(s, { type: "cards", body: `*Our rooms*\n\nPrices can change with your dates and offers. ${MENU_HINT}`, cards });
+  return say(s, { type: "cards", body: `*Our rooms*\n\nPrices can change with your dates and offers. ${cardsHint(s.data)}`, cards });
 }
 
 // ── The booking request ─────────────────────────────────────────────────────────────────────────────────────────────
@@ -139,14 +143,13 @@ function askDetails(s: BotSession, deps: BotDeps, change = false): BotOutput {
   const { form } = deps.config;
   const example = change ? "3 adults" : `${shortDay(addDays(todayKarachi(deps.now()), 3))}, 2 nights, 2 adults, Ali Khan`;
   const title = change ? "*Change your details*" : `*Book ${d.wantRoom ? `the ${d.wantRoom}` : "a room"}*`;
-  const how = form
-    ? `Tap the button and fill in your dates, guests and name.\n\nOr ${change ? "just write what to change" : "write it here in one message"}, for example:\n${example}`
-    : change
-      ? `Write what you want to change, for example:\n${example}`
-      : `Please write your details in one message:\n• Check-in date and nights\n• Number of guests\n• Your name\n• Email (optional)\n\nFor example:\n${example}`;
+  const typed = change
+    ? `Write what you want to change, for example:\n${example}`
+    : `Please write your details in one message:\n• Check-in date and nights\n• Number of guests\n• Your name\n• Email (optional)\n\nFor example:\n${example}`;
+  const tap = `Tap the button and fill in your dates, guests and name.\n\nOr ${change ? "just write what to change" : "write it here in one message"}, for example:\n${example}`;
   const next: BotSession = { ...s, data: { ...d, sent: undefined } };
-  if (form) return say(next, { type: "form", body: `${title}\n\n${how}`, button: change ? "Open the form" : "Fill in the form", form, data: formData(d, deps.now()), footer: MENU_HINT }, "ask_details");
-  return say(next, buttons(`${title}\n\n${how}`, [["menu", "Main menu"], ["staff", "Talk to staff"]]), "ask_details");
+  if (form) return say(next, { type: "form", body: `${title}\n\n${tap}`, plain: `${title}\n\n${typed}`, button: change ? "Open the form" : "Fill in the form", form, data: formData(d, deps.now()), footer: MENU_HINT }, "ask_details");
+  return say(next, buttons(`${title}\n\n${typed}`, [["menu", "Main menu"], ["staff", "Talk to staff"]]), "ask_details");
 }
 
 const askCheckin = (s: BotSession, deps: BotDeps): BotOutput => {
@@ -232,7 +235,7 @@ function send(s: BotSession): BotOutput {
     session: { ...s, step: "handoff", data: { ...d, sent: true }, strikes: 0 },
     messages: [buttons(`*Request sent*\n\nThank you, ${d.guestName}. Our booking team has your request:\n\n${requestLines(d).join("\n")}\n\nThey will reply here to confirm the room and complete your booking. Your room is not booked yet. If anything is wrong, just write it here.`, [["rooms", "Rooms & photos"], ["rates", "Hotel info"], ["menu", "Main menu"]])],
     handoff: true,
-    staffAlert: `New booking request: ${d.guestName}${d.requiresAdvance ? "\nThis room's offer is paid in full in advance." : ""}${d.extra ? "\nThe guest already has a booking and wants another room." : ""}`,
+    staffAlert: `New booking request: ${d.guestName}${d.requiresAdvance ? "\nThis room's offer is paid in full in advance." : ""}${d.extra || d.existing?.length ? "\nThe guest already has a booking and wants another room." : ""}`,
     tags: { add: TAG_QUALIFIED, remove: TAG_NOT_GUEST },
   };
 }
@@ -330,6 +333,9 @@ async function askAgain(s: BotSession, deps: BotDeps): Promise<BotOutput> {
   return { ...out, session: { ...out.session, strikes: out.handoff ? 0 : again.strikes }, messages: [{ ...first, body: `${sorry}${first.body}` }] };
 }
 
+/** Buttons that book, as opposed to ones that only show something. */
+const BOOKING_TAP = /^(book|new|resume|change|send|dates)$|^[wdngr]_/;
+
 async function route(session: BotSession | null, input: BotInput, deps: BotDeps): Promise<BotOutput> {
   const s = session ?? newSession();
   const typed = input.kind === "text";
@@ -340,8 +346,17 @@ async function route(session: BotSession | null, input: BotInput, deps: BotDeps)
   // A booking that waits for its payment receipt was made while the bot booked by itself: a person finishes it.
   if (s.step === "await_receipt") return toStaff({ ...s, data: {} }, `The guest of booking ${s.data.bookingRef} wrote. That booking waits for its payment receipt.`);
 
+  // A button or form from before the chat was forgotten (24 hours): the guest may have booked in the meantime.
+  let known: ActiveBooking[] | undefined;
+  if (!session && (input.kind === "form" || BOOKING_TAP.test(input.id ?? ""))) {
+    const found = await deps.api.lookup(input.phone);
+    known = found.ok && found.bookings.length ? found.bookings : undefined;
+    if (known && (input.kind !== "form" || known.some((b) => b.status === "checked_in"))) return start({ ...input, kind: "other" }, deps);
+  }
+
   if (input.kind === "form") {
     const answers = readForm(input.form, deps.now());
+    if (known) s.data = { ...s.data, existing: known };
     return answers ? applyDetails(waiting ? fresh(s) : s, answers, deps) : askCheckin(waiting ? fresh(s) : s, deps);
   }
 
@@ -379,6 +394,7 @@ async function route(session: BotSession | null, input: BotInput, deps: BotDeps)
     const { guestName } = readDetails(said, deps.now(), "name");
     if (guestName) return applyDetails(s, { guestName }, deps);
   }
+  if (typed && CONTINUE.test(said) && started(s.data)) return proceed(s, deps);
   const out = typed ? await understand(s, said, deps) : null;
   if (out) return out;
   if (typed && s.step === "confirm" && NO.test(said)) return askDetails({ ...s, data: { ...s.data, wantRoom: s.data.roomName } }, deps, true);
