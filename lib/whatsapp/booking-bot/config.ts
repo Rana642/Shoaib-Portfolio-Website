@@ -55,7 +55,9 @@ export const KB_ANSWERS_DOC = { docType: "marketing_doc", slug: "guest-faq-bot" 
  */
 export function topicsFromKb(content: string | null | undefined): InfoTopic[] {
   const doc = content ?? "";
-  if (!/^[\s*_]*status[\s*_]*:[\s*_]*approved\b/im.test(doc)) return [];
+  // Only the first status line, above the first section, counts: a later note can't approve a draft.
+  const status = doc.split(/^##\s+/m)[0].match(/^[\s*_]*status[\s*_]*:[\s*_]*([a-z]+)/im)?.[1];
+  if (status?.toLowerCase() !== "approved") return [];
   const section = doc.split(/^##\s+/m).find((part) => /^[^\n]*ready answers/i.test(part));
   if (!section) return [];
   const rows = section
@@ -65,7 +67,7 @@ export function topicsFromKb(content: string | null | undefined): InfoTopic[] {
     .slice(2); // the header and the line under it
   return cleanInfoTopics(
     rows
-      .filter(([title, body]) => title && body && !/[[\]`]|hand over/i.test(body))
+      .filter(([title, body]) => title && body && !/[[\]`]|hand over|\b(?:doc|docs|knowledge base)\b|\b(?:see|refer to|from) [^.]*\bdocument\b/i.test(`${title} ${body}`))
       .map(([title, body]) => ({ title: title.replace(/\s*\([\d,]+\)\s*$/, ""), body }))
   );
 }

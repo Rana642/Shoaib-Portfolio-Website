@@ -114,8 +114,8 @@ export function BookingBotCard({ initial, kbTopics, onSave }: { initial: Booking
         </p>
         {kbTopics.length ? (
           <ul className="space-y-1 text-small text-ink-muted">
-            {kbTopics.map((t) => (
-              <li key={t.title}>
+            {kbTopics.map((t, i) => (
+              <li key={i}>
                 <b className="text-ink">{t.title}:</b> {t.body}
               </li>
             ))}

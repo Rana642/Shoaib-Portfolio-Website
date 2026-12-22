@@ -105,6 +105,9 @@ Status: ${status}
 | Rate (1,140) | [Room] is Rs [live rate] per night. | x |
 | Location (260) | NAP address from the \`nap\` doc. | x |
 | Children (100) | Children aged 10 and above are welcome. (Younger child: hand over to staff.) | x |
+| Email | See the NAP document. | x |
+| [Draft] Lift | Yes. | x |
+| Papers | Please bring an identity document. | x |
 | Parking (15) | Yes, private parking is free. | Ji, free hai. |
 | Smoking, pets | Not allowed in rooms. | x |
 
@@ -115,12 +118,13 @@ Status: ${status}
 `;
   it("takes only rows written for guests, from the approved section", () => {
     assert.deepEqual(topicsFromKb(doc("APPROVED by Shoaib")), [
+      { title: "Papers", body: "Please bring an identity document." },
       { title: "Parking", body: "Yes, private parking is free." },
       { title: "Smoking, pets", body: "Not allowed in rooms." },
     ]);
   });
   it("a draft, an unapproved or a missing doc gives nothing", () => {
-    for (const d of [doc("DRAFT, waiting to be approved"), doc("not approved"), "", null, undefined, "Status: APPROVED"]) assert.deepEqual(topicsFromKb(d), []);
+    for (const d of [doc("DRAFT, waiting to be approved"), doc("not approved"), doc("DRAFT").replace("- Never guess.", "Status: APPROVED"), doc("DRAFT\nStatus: APPROVED"), "", null, undefined, "Status: APPROVED"]) assert.deepEqual(topicsFromKb(d), []);
   });
   it("in staff mode answers typed into the settings are ignored, so there is one source", () => {
     const r = parseBotSettings({ enabled: true, hotelName: "Hotel Elegant", bookingMode: "staff", alertEmail: "a@b.com", info: [{ title: "Old", body: "Old answer" }] });
