@@ -384,7 +384,7 @@ async function route(session: BotSession | null, input: BotInput, deps: BotDeps)
     if (typed && MENU_WORDS.test(said)) return mainMenu(s);
     if (typed && PHOTO_WORDS.test(said)) return photos(s, deps, roomNamed(said, roomNames(s, deps)));
     const asks = typed && /\?|\b(what|where|when|how|is|are|can|do|kya|kahan|kab|kitn\w*)\b/i.test(said);
-    if (asks && RATE_WORDS.test(said)) {
+    if (typed && RATE_WORDS.test(said) && /\?|^(what|how|kya|kitn\w*|rates?|prices?)\b/i.test(said)) { // not "the price is too high"
       const out = await ratesInfo(s, deps);
       return out.handoff ? { session: s, messages: [] } : out; // staff have the chat already: no second alert
     }
