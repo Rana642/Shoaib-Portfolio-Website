@@ -386,6 +386,8 @@ describe("how guests really write (each found by playing the guest on 22 Dec 202
     assert.match(body(out), /nothing to cancel/);
     assert.match((await run([text("hi"), text("cancel")], deps)).staffAlert!, /HE-AAA111[\s\S]*They wrote: "cancel"/);
     assert.match((await run([text("cancel")], deps)).staffAlert!, /HE-AAA111/);
+    assert.match((await run([text("cancel my booking\nBooking confirmed: HE-BBB222")], deps)).staffAlert!, /They wrote: "cancel my booking Booking confirmed: HE-BBB222"/);
+    for (const said of ["cancel policy?", "cancel charges"]) assert.doesNotMatch((await run([text("hi"), text(said)], deps)).staffAlert ?? "", /wants to change or cancel/, said);
     // Also with a new request begun, which can still be changed in the guest's own words.
     assert.match((await run([text("hi"), tap("extra"), start, text("cancel my booking")], deps)).staffAlert!, /HE-AAA111/);
     const changed = await run([text("hi"), tap("extra"), start, tap("r_0"), text("change my booking to 3 nights")], deps);
@@ -401,7 +403,7 @@ describe("how guests really write (each found by playing the guest on 22 Dec 202
 
   it("many rooms or people in words and in Roman Urdu, but not the day of a date", async () => {
     for (const said of ["do rooms chahiye", "mujhe do rooms", "six rooms", "2 double rooms", "saat kamre", "100 people", "das log"]) assert.match((await after([text("hi"), text(said)])).staffAlert ?? "", /large group/, said);
-    for (const said of ["do rooms have AC?", "do rooms include breakfast", "dec 25 room chahiye", "dec 25 guests 2"]) assert.doesNotMatch((await after([text("hi"), text(said)])).staffAlert ?? "", /large group/, said);
+    for (const said of ["do rooms have AC?", "do rooms include breakfast", "dec 25 room chahiye", "dec 25 guests 2"]) assert.equal((await after([text("hi"), text(said)])).handoff, undefined, said);
   });
 
   it("'baat karo' calls staff, 'sasta kar do' too, a cheap room is a question about the rates", async () => {

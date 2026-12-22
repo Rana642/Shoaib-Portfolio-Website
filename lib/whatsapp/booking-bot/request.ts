@@ -258,9 +258,12 @@ async function applyDetails(s: BotSession, details: Details, deps: BotDeps): Pro
 
 // ── What a tap or a message leads to ────────────────────────────────────────────────────────────────────────────────
 
+/** The guest's words in the alert, on one line, so that they can't look like lines of the alert itself. */
+const quoted = (said: string) => clip(said.replace(/\s+/g, " "), 200);
+
 /** Cancelling or changing a booking that exists is for staff. */
 const changeBooking = (s: BotSession, said: string): BotOutput =>
-  toStaff(s, `${s.data.existing?.length ? `The guest wants to change or cancel booking ${s.data.existing.map((b) => b.bookingRef).join(", ")}.` : "The guest wants to change or cancel a booking. No upcoming booking was found for this number."} They wrote: "${clip(said, 200)}"`);
+  toStaff(s, `${s.data.existing?.length ? `The guest wants to change or cancel booking ${s.data.existing.map((b) => b.bookingRef).join(", ")}.` : "The guest wants to change or cancel a booking. No upcoming booking was found for this number."} They wrote: "${quoted(said)}"`);
 
 async function start(input: BotInput, deps: BotDeps): Promise<BotOutput> {
   const s = newSession();
@@ -389,14 +392,14 @@ async function route(session: BotSession | null, input: BotInput, deps: BotDeps)
     if (wantsMany(said)) {
       const { checkIn, nights, adults, children } = readDetails(said, deps.now(), null, s.data);
       const told = Object.fromEntries(Object.entries({ checkIn, nights, adults, children }).filter(([, v]) => v !== undefined));
-      return toStaff({ ...s, data: withDetails(s.data, told) }, `The guest wants more than one room, or is a large group: "${clip(said, 200)}"`, "Our team will arrange this with you here shortly.");
+      return toStaff({ ...s, data: withDetails(s.data, told) }, `The guest wants more than one room, or is a large group: "${quoted(said)}"`, "Our team will arrange this with you here shortly.");
     }
     // With a booking on file and a new request begun, only "cancel" is surely about the booking: "change my dates" can be the request.
     if (s.data.existing?.length && s.step !== "done" && wantsCancel(said)) return changeBooking(s, said);
     if (wantsChange(said) && !started(s.data)) return session && s.step !== "done" ? changeBooking(s, said) : start(input, deps);
     const why = forStaff(said);
     // With a date in it, it is a booking first: staff get it at the end, with these words (see requestStep).
-    if (why && !readDetails(said, deps.now(), null, s.data).checkIn) return toStaff(s, `${why} They wrote: "${clip(said, 200)}"`);
+    if (why && !readDetails(said, deps.now(), null, s.data).checkIn) return toStaff(s, `${why} They wrote: "${quoted(said)}"`);
   }
   if (wantsStaff && !waiting) return toStaff(s, "Guest asked to talk to staff.");
   if (wantsStaff) return say(s, text("Our team has your message and will reply here shortly."));
@@ -449,7 +452,7 @@ export async function requestStep(session: BotSession | null, input: BotInput, d
   const why = forStaff(said);
   // "25 dec, 2 nights, last price?": the booking goes on, and staff read the question together with the request.
   if (why && !kept.handoff && BOOKING_STEPS.includes(kept.session.step) && readDetails(said, deps.now()).checkIn) {
-    const note = clip([kept.session.data.note, `${why} They wrote: "${clip(said, 200)}"`].filter(Boolean).join("\n"), 600);
+    const note = clip([kept.session.data.note, `${why} They wrote: "${quoted(said)}"`].filter(Boolean).join("\n"), 600);
     return { ...kept, session: { ...kept.session, data: { ...kept.session.data, note } } };
   }
   if (!kept.staffAlert) return kept;
