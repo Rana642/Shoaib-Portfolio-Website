@@ -119,11 +119,13 @@ Only the location answer has two: the hotel's pin on the map first (a Google Map
 The pin, name and address come from the KB doc `nap` ("Map pin" or "Coordinates").
 
 ```
-Hi -> hotel photo: Book a room | Rooms & photos | More options (list: book, photos, info, staff)
+Hi -> hotel photo: Book a room | Rooms & photos | Hotel info (every topic with a number; the most asked are buttons)
 Book a room -> booking form (dates, guests, name, email) -> free rooms with total -> check -> Send request -> staff
 Any time: hotel info -> Continue booking | More info | Main menu
           photo cards -> Book this room | More photos, when every room has two or more; those photos have no text, only the button WhatsApp insists on (write "continue" to go back to the booking)
 ```
+- **No popups** (Shoaib, 22 Dec): no WhatsApp lists, they open as a sheet over the chat. Three reply buttons at most; the rest is a number (hotel info, rooms without photos) or a word
+  ("staff", "menu", "change", "new booking", "continue"). Free rooms are photo cards with the price. Only the booking form opens on its own.
 - **All details at once:** in the form, or typed in one message ("25 Dec, 2 nights, 2 adults, Ali Khan", `details.ts`). Only what is missing is asked.
 - **Old buttons keep working** at any step. A question in the middle of a booking doesn't lose the booking.
 - **A date that has just passed** is asked about ("Did you mean 6 Dec 2027?"); dates in confirmations and summaries show the year.

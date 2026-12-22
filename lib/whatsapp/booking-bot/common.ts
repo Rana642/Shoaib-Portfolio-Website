@@ -41,6 +41,8 @@ export type BookingData = {
   guestEmail?: string;
   /** The room the guest asked for before the free rooms were known. */
   wantRoom?: string;
+  /** The numbered hotel info was the last thing sent: a bare number is a topic, not nights or guests. */
+  infoOpen?: boolean;
   /** The request has gone to staff. */
   sent?: boolean;
   /** This person was told the chat is for bookings (a job seeker, a vendor): the bot doesn't keep answering them. */
