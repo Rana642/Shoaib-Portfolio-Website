@@ -110,3 +110,12 @@ and the Silver Sand WhatsApp number (not connected yet).
 Their sites have a read-only `POST /api/bot/booking` (`quote` and `lookup`, no `create`), so only Staff mode can be switched on for them (`hotelCanRunBot`).
 A group that no single room fits goes to staff, because they may need two rooms. Before switch-on, for each hotel: its site branch deployed, its number connected
 and linked to its project in ABS, its booking source connected (`project_booking_sources.site_url` is set by SQL, there is no field for it), its own `guest-faq-bot` approved, and its own alert email.
+
+Setting `site_url` (ABS Supabase, SQL editor), after the booking source is connected on the Bookings page. Look up the project's id first, and never
+use one hotel's website for another:
+
+```sql
+select s.project_id, p.name, s.kind, s.site_url from project_booking_sources s join client_projects p on p.id = s.project_id;
+-- Silver Sand: https://www.hotelsilversandmultan.com   Shiza Inn: https://hotelshizainn.com
+update project_booking_sources set site_url = 'https://hotelshizainn.com' where project_id = '<the project id from above>';
+```
