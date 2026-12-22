@@ -36,11 +36,12 @@ export function botInputFrom(m: BotGuestMessage, extra: { phone: string; profile
   return { ...base, kind: "other" };
 }
 
-export type QuietReason = "opted_out" | "staff_chatting" | "stop_or_start" | "opt_in_answer";
+export type QuietReason = "opted_out" | "staff_chatting" | "stop_or_start" | "opt_in_answer" | "reaction";
 
 /**
  * When the bot must say nothing: the guest opted out, staff are already answering this chat (Intervened and not
  * resolved since), the message is a STOP/START (handled elsewhere), or it is the YES to our marketing opt-in question.
+ * An emoji reaction asks nothing, so it gets no answer either.
  */
 export function quietReason(
   contact: { opted_out_at: string | null; intervened_at: string | null; resolved_at: string | null },
@@ -48,6 +49,7 @@ export function quietReason(
   optInQuestionOpen: boolean
 ): QuietReason | null {
   if (contact.opted_out_at) return "opted_out";
+  if (m.type === "reaction") return "reaction";
   if (contact.intervened_at && !(contact.resolved_at && new Date(contact.resolved_at) >= new Date(contact.intervened_at))) return "staff_chatting";
   if (m.type === "text" && (isStopWord(m.body) || isStartWord(m.body))) return "stop_or_start";
   if (m.type === "text" && optInQuestionOpen && isOptInYes(m.body)) return "opt_in_answer";

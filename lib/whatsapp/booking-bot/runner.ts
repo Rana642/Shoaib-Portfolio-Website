@@ -83,11 +83,11 @@ async function saveSession(contactId: string, accountId: string, s: BotSession, 
 }
 
 /**
- * Messages a person typed: sent from the phone app or the inbox since then, and not a canned text. A text that went to 5 or
+ * Messages a person typed (an emoji reaction is not one): sent from the phone app or the inbox since then, and not a canned text. A text that went to 5 or
  * more different guests word for word is canned (the app's greeting, a saved quick reply).
  */
 async function personWroteSince(contactId: string, since: string): Promise<boolean> {
-  const { data } = await db.from("wa_messages").select("body, via").eq("contact_id", contactId).eq("direction", "out").in("via", ["app", "api"]).gte("sent_at", since).order("sent_at", { ascending: false }).limit(10);
+  const { data } = await db.from("wa_messages").select("body, via").eq("contact_id", contactId).eq("direction", "out").in("via", ["app", "api"]).neq("type", "reaction").gte("sent_at", since).order("sent_at", { ascending: false }).limit(10);
   for (const msg of data ?? []) {
     const body = (msg.body as string | null)?.trim();
     if (!body) return true; // a photo or voice note from staff
@@ -121,7 +121,7 @@ const realDeps = (): RunnerDeps => ({
   loadSession,
   saveSession: (contactId, accountId, s, wamid) => saveSession(contactId, accountId, s, wamid),
   optInOpen: optInQuestionOpen,
-  staffIsChatting: (contactId) => personWroteSince(contactId, new Date(Date.now() - 24 * 3600 * 1000).toISOString()),
+  staffIsChatting: personWroteSince,
   sendText: async (contactId, body) => {
     const r = await sendText(contactId, body, "auto", { kind: "booking_bot" });
     return "error" in r ? { error: r.error } : { ok: true };

@@ -302,7 +302,8 @@ export async function ingestWebhook(payload: { entry?: { time?: number; changes?
           raw: m,
         });
         if (error) failed(error);
-        else {
+        else if (m.type !== "reaction") {
+          // An emoji on a message is not an answer: the guest is still waiting and automation stays on.
           try {
             await markReplied(contact.id, at, strict);
           } catch (replyError) {

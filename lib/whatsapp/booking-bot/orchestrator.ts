@@ -22,10 +22,10 @@ export interface RunnerDeps {
   saveSession(contactId: string, accountId: string, s: BotSession, wamid: string): Promise<void>;
   optInOpen(contactId: string, atIso: string): Promise<boolean>;
   /**
-   * Has a PERSON (staff) been writing to this guest? The WhatsApp Business app sends an automatic greeting from the phone,
+   * Has a PERSON (staff) written to this guest since then? The WhatsApp Business app sends an automatic greeting from the phone,
    * and the inbox sees it as staff replying; a message that went to many guests word for word is canned, not a person.
    */
-  staffIsChatting(contactId: string): Promise<boolean>;
+  staffIsChatting(contactId: string, sinceIso: string): Promise<boolean>;
   sendText(contactId: string, body: string): Promise<SendResult>;
   sendInteractive(contactId: string, interactive: Record<string, unknown>, summary: string): Promise<SendResult>;
   recordBooking(contactId: string, created: NonNullable<BotOutput["created"]>): Promise<void>;
@@ -41,6 +41,9 @@ export interface RunnerDeps {
 
 export type RunResult = { ran: boolean; reason?: string; sent?: number };
 
+/** Staff messages count for 24 hours, but not the ones from before the chat was resolved: Resolve hands the guest back to the bot. */
+const staffSince = (resolvedAt: string | null, nowMs: number) => new Date(Math.max(nowMs - 24 * 3600_000, resolvedAt ? new Date(resolvedAt).getTime() : 0)).toISOString();
+
 const windowClosed = (error?: string) => !!error && /24-hour|reply window/i.test(error);
 
 export async function processGuestMessage(m: BotGuestMessage, deps: RunnerDeps): Promise<RunResult> {
@@ -55,7 +58,7 @@ export async function processGuestMessage(m: BotGuestMessage, deps: RunnerDeps):
   const optIn = m.type === "text" && isOptInYes(m.body) ? await deps.optInOpen(contact.id, m.at) : false;
   // "Intervened" only silences the bot when a person really took the chat (not the phone app's canned greeting).
   const intervenedOpen = !!contact.intervened_at && !(contact.resolved_at && new Date(contact.resolved_at) >= new Date(contact.intervened_at));
-  const staffActive = intervenedOpen ? await deps.staffIsChatting(contact.id) : false;
+  const staffActive = intervenedOpen ? await deps.staffIsChatting(contact.id, staffSince(contact.resolved_at, deps.now().getTime())) : false;
   const quiet = quietReason(staffActive ? contact : { ...contact, intervened_at: null }, m, optIn);
   if (quiet) return { ran: false, reason: quiet };
 
