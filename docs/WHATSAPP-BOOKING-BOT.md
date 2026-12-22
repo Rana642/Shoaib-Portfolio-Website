@@ -91,7 +91,7 @@ What staff mode adds:
 - **Alert email** (required to switch on): sent when a guest is handed over, with every answer so far and a `wa.me` link to the chat. An email, because the hotel's
   one reception phone may be the same WhatsApp number guests write to, and a number can't message itself. Repeated every 10 minutes until a
   person answers or the chat is resolved, 3 alerts at most (`sweepStaffAlerts`, in the every-minute cron). Canned texts don't count as an answer.
-- **Labels** on the chat: `qualified` when every detail was given, or `not a guest` for job seekers and vendors (one polite answer with a Book a room button, no alert).
+- **Labels** on the chat: `qualified` when all the booking details were given (the email is optional), or `not a guest` for job seekers and vendors (one polite answer with a Book a room button, no alert).
 - A guest staying in the hotel now goes straight to staff. So does one the bot can't understand 3 times, and everyone when the rooms can't be loaded.
 - An unfinished conversation or an old handoff is forgotten 24 hours after the guest's last message, so a returning guest is answered again (both modes).
 
