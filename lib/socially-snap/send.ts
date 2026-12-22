@@ -7,7 +7,8 @@
 
 import { clientFromEnv, DRY_RUN_MESSAGE, interactiveMessage, locationMessage, sociallySnapMode, templateMessage, textMessage, type Env, type Failure, type MapPin } from "./client";
 
-export type ViaResult = { wamid: string } | { error: string };
+/** `mayHaveSent`: not confirmed, but the guest may have the message. */
+export type ViaResult = { wamid: string } | { error: string; mayHaveSent?: true };
 
 /** What staff read. The API's own messages are already plain; the rest need a sentence. */
 export function failureText(failure: Failure): string {
@@ -24,7 +25,7 @@ async function send(message: Record<string, unknown>, env: Env, fetchImpl?: type
   const client = clientFromEnv(env, fetchImpl);
   if ("failure" in client) return { error: failureText(client.failure) };
   const sent = await client.sendMessage(message);
-  if (!sent.ok) return { error: failureText(sent.failure) };
+  if (!sent.ok) return { error: failureText(sent.failure), ...(sent.failure.mayHaveSent ? { mayHaveSent: true as const } : {}) };
   // In test mode every success is a dry run, however the answer is marked; and anything marked
   // as one is a dry run in any mode.
   if (sociallySnapMode(env) === "test" || sent.test || sent.wamid.startsWith("wamid.test_")) return { error: DRY_RUN_MESSAGE };

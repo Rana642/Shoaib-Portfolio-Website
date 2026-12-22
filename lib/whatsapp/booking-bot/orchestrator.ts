@@ -13,7 +13,7 @@ export type ContactRow = {
   id: string; wa_id: string; name: string | null; ref_source: string | null; ref_code: string | null;
   opted_out_at: string | null; intervened_at: string | null; resolved_at: string | null;
 };
-type SendResult = { ok?: true; error?: string };
+type SendResult = { ok?: true; error?: string; /** Not confirmed, but the guest may have it. */ mayHaveSent?: true };
 
 export interface RunnerDeps {
   /** null when the bot is off for this number (or the number isn't a hotel with a booking API). */
@@ -100,7 +100,8 @@ export async function processGuestMessage(m: BotGuestMessage, deps: RunnerDeps):
     else {
       r = await (msg.type === "location" ? deps.sendLocation(contact.id, msg.pin, plainText(msg)) : deps.sendInteractive(contact.id, interactive!, plainText(msg)));
       // A number that can't show buttons or a pin still gets the same words, to be answered by typing.
-      if (r.error && !windowClosed(r.error)) r = await deps.sendText(contact.id, plainText(msg));
+      // Not a pin that may have arrived after all: the address follows anyway, and a guest must not get it twice.
+      if (r.error && !windowClosed(r.error) && !(msg.type === "location" && r.mayHaveSent)) r = await deps.sendText(contact.id, plainText(msg));
     }
     if (r.error) {
       deps.log?.(`send failed: ${r.error}`);

@@ -27,14 +27,16 @@ type World = {
   texts: string[];
   interactives: Record<string, unknown>[];
   pins: unknown[];
+  /** Every attempt to send, in order. */
+  tried: string[];
   booked: unknown[];
   handoffs: string[];
   alerts: string[];
   tags: { add: string; remove?: string }[];
   logs: string[];
 };
-function world(over: { account?: boolean; config?: Partial<BotConfig>; staffChatting?: boolean; staffWroteAt?: string; contact?: Partial<ContactRow>; sendInteractive?: () => { error: string } | { ok: true }; sendText?: () => { error: string } | { ok: true }; optInOpen?: boolean; sendLocation?: () => { error: string } | { ok: true } } = {}): World {
-  const w: World = { deps: null as unknown as RunnerDeps, sessions: new Map(), texts: [], interactives: [], pins: [], booked: [], handoffs: [], alerts: [], tags: [], logs: [] };
+function world(over: { account?: boolean; config?: Partial<BotConfig>; staffChatting?: boolean; staffWroteAt?: string; contact?: Partial<ContactRow>; sendInteractive?: () => { error: string } | { ok: true }; sendText?: () => { error: string } | { ok: true }; optInOpen?: boolean; sendLocation?: () => { error: string; mayHaveSent?: true } | { ok: true } } = {}): World {
+  const w: World = { deps: null as unknown as RunnerDeps, sessions: new Map(), texts: [], interactives: [], pins: [], tried: [], booked: [], handoffs: [], alerts: [], tags: [], logs: [] };
   w.deps = {
     account: async () => (over.account === false ? null : { config: { ...CONFIG, ...over.config }, api: fakeApi() }),
     contact: async () => ({ ...CONTACT, ...over.contact }),
@@ -42,9 +44,9 @@ function world(over: { account?: boolean; config?: Partial<BotConfig>; staffChat
     saveSession: async (id, _a, s, wamid) => { w.sessions.set(id, { session: s, lastWamid: wamid, updatedAt: NOW.toISOString() }); },
     optInOpen: async () => over.optInOpen ?? false,
     staffIsChatting: async (_id, since) => (over.staffWroteAt ? over.staffWroteAt >= since : (over.staffChatting ?? true)),
-    sendText: async (_id, body) => { const r = over.sendText?.() ?? { ok: true as const }; if ("ok" in r) w.texts.push(body); return r; },
-    sendInteractive: async (_id, i) => { const r = over.sendInteractive?.() ?? { ok: true as const }; if ("ok" in r) w.interactives.push(i); return r; },
-    sendLocation: async (_id, pin) => { const r = over.sendLocation?.() ?? { ok: true as const }; if ("ok" in r) w.pins.push(pin); return r; },
+    sendText: async (_id, body) => { w.tried.push("text"); const r = over.sendText?.() ?? { ok: true as const }; if ("ok" in r) w.texts.push(body); return r; },
+    sendInteractive: async (_id, i) => { w.tried.push("buttons"); const r = over.sendInteractive?.() ?? { ok: true as const }; if ("ok" in r) w.interactives.push(i); return r; },
+    sendLocation: async (_id, pin) => { w.tried.push("pin"); const r = over.sendLocation?.() ?? { ok: true as const }; if ("ok" in r) w.pins.push(pin); return r; },
     recordBooking: async (_id, c) => { w.booked.push(c); },
     handoff: async (id) => { w.handoffs.push(id); },
     alertStaff: async (_id, _c, body) => { w.alerts.push(body); return { ok: true }; },
@@ -63,11 +65,14 @@ describe("the map pin", () => {
   it("goes out before the answer, and as a link when WhatsApp refuses it", async () => {
     const w = world({ config });
     await processGuestMessage(asked, w.deps);
-    assert.deepEqual([w.pins, w.interactives.length, w.texts], [[pin], 1, []]);
+    assert.deepEqual([w.pins, w.tried], [[pin], ["pin", "buttons"]]);
     const refused = world({ config, sendLocation: () => ({ error: "not supported" }) });
     await processGuestMessage(asked, refused.deps);
     assert.match(refused.texts[0], /google\.com\/maps\/search\/\?api=1&query=30\.21,71\.47/);
-    assert.equal(refused.interactives.length, 1);
+    assert.deepEqual(refused.tried, ["pin", "text", "buttons"]);
+    const unsure = world({ config, sendLocation: () => ({ error: "not confirmed", mayHaveSent: true }) });
+    await processGuestMessage(asked, unsure.deps);
+    assert.deepEqual(unsure.tried, ["pin", "buttons"]);
   });
 });
 

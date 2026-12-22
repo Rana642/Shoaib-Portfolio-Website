@@ -103,6 +103,7 @@ export function pinFromNap(content: string | null | undefined): MapPin | undefin
       if (found) return (found[1] ?? found[2]).trim();
     }
   };
+  // Three decimals at least (about 100 m): a rounder number would send the guest to the wrong street.
   const [, latitude, longitude] = value("map pin|coordinates")?.match(/^(-?\d{1,2}\.\d{3,})\s*,\s*(-?\d{1,3}\.\d{3,})/) ?? [];
   const name = value("name");
   const address = value("address");

@@ -162,7 +162,7 @@ const realDeps = (): RunnerDeps => ({
   },
   sendLocation: async (contactId, pin, summary) => {
     const r = await sendLocation(contactId, pin, summary, { kind: "booking_bot" });
-    return "error" in r ? { error: r.error } : { ok: true };
+    return "error" in r ? { error: r.error, ...("mayHaveSent" in r ? { mayHaveSent: r.mayHaveSent } : {}) } : { ok: true };
   },
   recordBooking: async (contactId, created) => {
     // The chat shows as Booked with the hotel's own ref, so the "Booked chat → Purchase" hook skips it (the hotel's booking

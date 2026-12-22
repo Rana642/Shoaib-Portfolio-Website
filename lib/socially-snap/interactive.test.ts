@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { DRY_RUN_MESSAGE, interactiveMessage } from "./client";
-import { sendInteractiveViaSociallySnap } from "./send";
+import { DRY_RUN_MESSAGE, interactiveMessage, locationMessage } from "./client";
+import { sendInteractiveViaSociallySnap, sendLocationViaSociallySnap } from "./send";
 
 const LIVE_KEY = "ss_live_abcdefghij23_" + "B".repeat(43);
 const TEST_KEY = "ss_test_abcdefghij23_" + "A".repeat(43);
@@ -28,5 +28,17 @@ describe("interactive messages through Socially Snap", () => {
   it("in test mode every success is a dry run, never a wamid", async () => {
     const sent = await sendInteractiveViaSociallySnap("9230", BUTTONS, "1000", { WHATSAPP_VIA_SOCIALLY_SNAP: "test", SOCIALLYSNAP_API_KEY_TEST: TEST_KEY }, (async () => ok({ messages: [{ id: "wamid.LOOKS_REAL" }] })) as typeof fetch);
     assert.deepEqual(sent, { error: DRY_RUN_MESSAGE });
+  });
+});
+
+describe("a map pin through Socially Snap", () => {
+  const PIN = { latitude: 30.2175963, longitude: 71.4707967, name: "Hotel Test", address: "77A, Multan" };
+  it("builds Meta's location message with the number to send from", () => {
+    assert.deepEqual(locationMessage("9230", PIN, "1000"), { messaging_product: "whatsapp", to: "9230", type: "location", location: PIN, from: "1000" });
+  });
+
+  it("says when the pin may have gone out although it was not confirmed", async () => {
+    const sent = await sendLocationViaSociallySnap("9230", PIN, "1000", { WHATSAPP_VIA_SOCIALLY_SNAP: "live", SOCIALLYSNAP_API_KEY_LIVE: LIVE_KEY }, (async () => { throw new Error("timeout"); }) as typeof fetch);
+    assert.ok("error" in sent && sent.mayHaveSent);
   });
 });
