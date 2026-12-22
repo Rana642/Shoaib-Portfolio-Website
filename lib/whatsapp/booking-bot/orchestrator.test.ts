@@ -32,7 +32,7 @@ type World = {
   tags: { add: string; remove?: string }[];
   logs: string[];
 };
-function world(over: { account?: boolean; config?: Partial<BotConfig>; staffChatting?: boolean; contact?: Partial<ContactRow>; sendInteractive?: () => { error: string } | { ok: true }; sendText?: () => { error: string } | { ok: true }; optInOpen?: boolean } = {}): World {
+function world(over: { account?: boolean; config?: Partial<BotConfig>; staffChatting?: boolean; staffWroteAt?: string; contact?: Partial<ContactRow>; sendInteractive?: () => { error: string } | { ok: true }; sendText?: () => { error: string } | { ok: true }; optInOpen?: boolean } = {}): World {
   const w: World = { deps: null as unknown as RunnerDeps, sessions: new Map(), texts: [], interactives: [], booked: [], handoffs: [], alerts: [], tags: [], logs: [] };
   w.deps = {
     account: async () => (over.account === false ? null : { config: { ...CONFIG, ...over.config }, api: fakeApi() }),
@@ -40,7 +40,7 @@ function world(over: { account?: boolean; config?: Partial<BotConfig>; staffChat
     loadSession: async (id) => w.sessions.get(id) ?? null,
     saveSession: async (id, _a, s, wamid) => { w.sessions.set(id, { session: s, lastWamid: wamid, updatedAt: NOW.toISOString() }); },
     optInOpen: async () => over.optInOpen ?? false,
-    staffIsChatting: async () => over.staffChatting ?? true,
+    staffIsChatting: async (_id, since) => (over.staffWroteAt ? over.staffWroteAt >= since : (over.staffChatting ?? true)),
     sendText: async (_id, body) => { const r = over.sendText?.() ?? { ok: true as const }; if ("ok" in r) w.texts.push(body); return r; },
     sendInteractive: async (_id, i) => { const r = over.sendInteractive?.() ?? { ok: true as const }; if ("ok" in r) w.interactives.push(i); return r; },
     recordBooking: async (_id, c) => { w.booked.push(c); },
@@ -55,6 +55,18 @@ function world(over: { account?: boolean; config?: Partial<BotConfig>; staffChat
 }
 
 describe("when the bot answers", () => {
+  it("staff messages from before Resolve don't keep the bot quiet, newer ones do", async () => {
+    const contact = { resolved_at: "2026-11-17T04:00:00Z", intervened_at: "2026-11-17T04:30:00Z" };
+    assert.equal((await processGuestMessage(msg(), world({ contact, staffWroteAt: "2026-11-17T03:00:00.000Z" }).deps)).ran, true);
+    assert.equal((await processGuestMessage(msg(), world({ contact, staffWroteAt: "2026-11-17T04:30:00.000Z" }).deps)).reason, "staff_chatting");
+  });
+
+  it("an emoji reaction gets no answer", async () => {
+    const w = world();
+    assert.deepEqual(await processGuestMessage(msg({ type: "reaction", body: null }), w.deps), { ran: false, reason: "reaction" });
+    assert.equal(w.sessions.size, 0);
+  });
+
   it("says hello with buttons and saves where the guest is", async () => {
     const w = world();
     const r = await processGuestMessage(msg(), w.deps);
@@ -164,8 +176,8 @@ describe("when sending is not possible", () => {
 
 describe("staff make the bookings", () => {
   const STAFF = { staffBooks: true, alertEmail: "desk@hotel.test", advance: { mode: "none" as const, value: 0 } };
-  const atEmail = (): StoredSession => ({
-    session: { step: "ask_email", data: { checkIn: "2026-12-05", nights: 2, adults: 2, children: 0, roomId: "r1", roomName: "King Room", total: 17000, guestName: "Ali Raza" }, strikes: 0 },
+  const atCheck = (): StoredSession => ({
+    session: { step: "confirm", data: { checkIn: "2026-12-05", nights: 2, adults: 2, children: 0, roomId: "r1", roomName: "King Room", total: 17000, guestName: "Ali Raza" }, strikes: 0 },
     lastWamid: "w0",
     updatedAt: NOW.toISOString(),
   });
@@ -180,8 +192,8 @@ describe("staff make the bookings", () => {
 
   it("a complete request marks the chat, alerts staff once and is remembered for the repeat; nothing is booked", async () => {
     const w = world({ config: STAFF });
-    w.sessions.set("c1", atEmail());
-    await processGuestMessage(msg({ body: "ali@example.com" }), w.deps);
+    w.sessions.set("c1", atCheck());
+    await processGuestMessage(msg({ body: "yes" }), w.deps);
     assert.deepEqual([w.handoffs, w.booked.length, w.alerts.length], [["c1"], 0, 1]);
     assert.deepEqual(w.tags, [{ add: "qualified", remove: "not a guest" }]);
     assert.deepEqual(w.sessions.get("c1")?.session.data.alert, { at: NOW.toISOString(), text: w.alerts[0], tries: 1 });
@@ -194,8 +206,8 @@ describe("staff make the bookings", () => {
   it("a failing alert is logged and the guest still gets the answer", async () => {
     const w = world({ config: STAFF });
     w.deps.alertStaff = async () => { throw new Error("mail down"); };
-    w.sessions.set("c1", atEmail());
-    const r = await processGuestMessage(msg({ body: "skip" }), w.deps);
+    w.sessions.set("c1", atCheck());
+    const r = await processGuestMessage(msg({ body: "yes" }), w.deps);
     assert.deepEqual(r, { ran: true, sent: 1 });
     assert.match(w.logs[0], /mail down/);
   });

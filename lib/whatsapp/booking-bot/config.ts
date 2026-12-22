@@ -1,7 +1,7 @@
 // A number's booking-bot settings (wa_accounts.booking_bot). The bot runs only when every needed setting is present and sane,
 // so a half-filled form can never make it tell guests something empty or wrong.
 
-import type { BotConfig, InfoTopic } from "./engine";
+import type { BotConfig, InfoTopic, RoomPhoto } from "./engine";
 import { parseEmail } from "./parse";
 
 export type StoredBotSettings = {
@@ -66,6 +66,30 @@ export function hotelCanRunBot(kind: string | null | undefined, staffBooks: bool
 /** The knowledge base doc a staff-mode bot answers from (one per hotel, in that hotel's own project). */
 export const KB_ANSWERS_DOC = { docType: "marketing_doc", slug: "guest-faq-bot" };
 
+/** The rows of the table under one heading of that doc, without its header. Nothing when the doc is not approved (unless `draft`). */
+function kbTable(content: string | null | undefined, heading: RegExp, opts: { draft?: boolean }): string[][] {
+  const doc = content ?? "";
+  // Only the first status line, above the first section, counts: a later note can't approve a draft.
+  const status = doc.split(/^##\s+/m)[0].match(/^[\s*_]*status[\s*_]*:[\s*_]*([a-z]+)/im)?.[1];
+  if (!opts.draft && status?.toLowerCase() !== "approved") return [];
+  const section = doc.split(/^##\s+/m).find((part) => heading.test(part)) ?? "";
+  return section
+    .split("\n")
+    .filter((line) => line.trim().startsWith("|"))
+    .map((line) => line.trim().replace(/^\||\|$/g, "").split("|").map((cell) => cell.trim()))
+    .slice(2); // the header and the line under it
+}
+
+/**
+ * The hotel's photos, from the table "| Room | Photo |" under "Room photos" in the same doc. The room is named as on the
+ * hotel's website; the row "Hotel" is the greeting's photo. WhatsApp fetches the link itself and takes only JPG and PNG.
+ */
+export function photosFromKb(content: string | null | undefined, opts: { draft?: boolean } = {}): { photos: RoomPhoto[]; hotelPhoto?: string } {
+  const rows = kbTable(content, /^[^\n]*room photos/i, opts).filter(([room, url]) => room && room.length <= 100 && /^https:\/\/\S+\.(jpe?g|png)(\?\S*)?$/i.test(url ?? ""));
+  const hotelPhoto = rows.find(([room]) => /^hotel$/i.test(room))?.[1];
+  return { photos: rows.filter(([room]) => !/^hotel$/i.test(room)).map(([room, url]) => ({ room, url })), ...(hotelPhoto ? { hotelPhoto } : {}) };
+}
+
 /**
  * The bot's answers, read from the hotel's knowledge base doc so there is one place to change them. The doc says
  * "Status: APPROVED" and has a table "| Topic | English | ... |" under a heading with "Ready answers". A doc that is not
@@ -74,17 +98,7 @@ export const KB_ANSWERS_DOC = { docType: "marketing_doc", slug: "guest-faq-bot" 
  * With `draft` (a test, where only the test numbers are answered) a doc that is not approved yet is read too.
  */
 export function topicsFromKb(content: string | null | undefined, opts: { draft?: boolean } = {}): InfoTopic[] {
-  const doc = content ?? "";
-  // Only the first status line, above the first section, counts: a later note can't approve a draft.
-  const status = doc.split(/^##\s+/m)[0].match(/^[\s*_]*status[\s*_]*:[\s*_]*([a-z]+)/im)?.[1];
-  if (!opts.draft && status?.toLowerCase() !== "approved") return [];
-  const section = doc.split(/^##\s+/m).find((part) => /^[^\n]*ready answers/i.test(part));
-  if (!section) return [];
-  const rows = section
-    .split("\n")
-    .filter((line) => line.trim().startsWith("|"))
-    .map((line) => line.trim().replace(/^\||\|$/g, "").split("|").map((cell) => cell.trim()))
-    .slice(2); // the header and the line under it
+  const rows = kbTable(content, /^[^\n]*ready answers/i, opts);
   return cleanInfoTopics(
     rows
       .filter(([title, body]) => title && body && !/[[\]`]|hand over|\b(?:doc|docs|knowledge base)\b|\b(?:see|refer to|from) [^.]*\bdocument\b/i.test(`${title} ${body}`))

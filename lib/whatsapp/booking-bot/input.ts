@@ -15,7 +15,7 @@ export type BotGuestMessage = {
 };
 
 type Replies = {
-  interactive?: { button_reply?: { id?: string; title?: string }; list_reply?: { id?: string; title?: string } };
+  interactive?: { button_reply?: { id?: string; title?: string }; list_reply?: { id?: string; title?: string }; nfm_reply?: { response_json?: unknown } };
   button?: { text?: string; payload?: string };
 };
 
@@ -28,19 +28,24 @@ export function botInputFrom(m: BotGuestMessage, extra: { phone: string; profile
     if (b?.id) return { ...base, kind: "button", id: b.id, text: b.title };
     const l = raw.interactive?.list_reply;
     if (l?.id) return { ...base, kind: "list", id: l.id, text: l.title };
+    // A filled-in form (a WhatsApp Flow) comes back as the answers it collected.
+    if (raw.interactive?.nfm_reply) return { ...base, kind: "form", form: raw.interactive.nfm_reply.response_json };
     return { ...base, kind: "other" };
   }
+  // A button on a photo card, when it comes with our own id ("w_King Room") behind its words.
+  if (m.type === "button" && raw.button?.payload && /^[wp]_./.test(raw.button.payload)) return { ...base, kind: "button", id: raw.button.payload, text: raw.button.text };
   if (m.type === "button" && raw.button?.text) return { ...base, kind: "text", text: raw.button.text };
   if (m.type === "text") return { ...base, kind: "text", text: m.body ?? "" };
   if (m.type === "image" || m.type === "document") return { ...base, kind: "media", text: m.body ?? undefined };
   return { ...base, kind: "other" };
 }
 
-export type QuietReason = "opted_out" | "staff_chatting" | "stop_or_start" | "opt_in_answer";
+export type QuietReason = "opted_out" | "staff_chatting" | "stop_or_start" | "opt_in_answer" | "reaction";
 
 /**
  * When the bot must say nothing: the guest opted out, staff are already answering this chat (Intervened and not
  * resolved since), the message is a STOP/START (handled elsewhere), or it is the YES to our marketing opt-in question.
+ * An emoji reaction asks nothing, so it gets no answer either.
  */
 export function quietReason(
   contact: { opted_out_at: string | null; intervened_at: string | null; resolved_at: string | null },
@@ -48,6 +53,7 @@ export function quietReason(
   optInQuestionOpen: boolean
 ): QuietReason | null {
   if (contact.opted_out_at) return "opted_out";
+  if (m.type === "reaction") return "reaction";
   if (contact.intervened_at && !(contact.resolved_at && new Date(contact.resolved_at) >= new Date(contact.intervened_at))) return "staff_chatting";
   if (m.type === "text" && (isStopWord(m.body) || isStartWord(m.body))) return "stop_or_start";
   if (m.type === "text" && optInQuestionOpen && isOptInYes(m.body)) return "opt_in_answer";

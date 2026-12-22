@@ -1,7 +1,7 @@
 // Reading what a guest types in the booking chat: a date, a number of nights, how many guests.
 // Pure functions, no I/O. Pakistan time is used for "today".
 
-const MONTHS: Record<string, number> = {
+export const MONTHS: Record<string, number> = {
   jan: 1, january: 1, feb: 2, february: 2, mar: 3, march: 3, apr: 4, april: 4, may: 5, jun: 6, june: 6,
   jul: 7, july: 7, aug: 8, august: 8, sep: 9, sept: 9, september: 9, oct: 10, october: 10, nov: 11, november: 11, dec: 12, december: 12,
 };
@@ -21,11 +21,11 @@ export function nightsBetween(checkIn: string, checkOut: string): number {
   return Math.round((Date.parse(`${checkOut}T00:00:00Z`) - Date.parse(`${checkIn}T00:00:00Z`)) / 86400000);
 }
 
-const valid = (y: number, m: number, d: number) => {
+export const validDate = (y: number, m: number, d: number) => {
   const t = new Date(Date.UTC(y, m - 1, d));
   return t.getUTCFullYear() === y && t.getUTCMonth() === m - 1 && t.getUTCDate() === d;
 };
-const iso = (y: number, m: number, d: number) => `${y}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+export const isoDate = (y: number, m: number, d: number) => `${y}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
 
 /**
  * A check-in date from free text: "today", "tomorrow", "kal", "5 dec", "5th December", "dec 5", "05/12", "5-12-2026",
@@ -42,18 +42,18 @@ export function parseDate(text: string, now: Date = new Date()): string | null {
   else if (/\b(day after tomorrow|parso|parson)\b/.test(t)) found = addDays(today, 2);
   else if (/\b(tomorrow|tmrw|tmr|kal)\b/.test(t)) found = addDays(today, 1);
 
-  const [ty, tm, td] = today.split("-").map(Number);
+  const [ty, , td] = today.split("-").map(Number);
   const withYear = (m: number, d: number, y?: number) => {
-    if (y !== undefined) return valid(y, m, d) ? iso(y, m, d) : null;
+    if (y !== undefined) return validDate(y, m, d) ? isoDate(y, m, d) : null;
     let year = ty;
-    if (!valid(year, m, d)) return null;
-    if (iso(year, m, d) < today) year += 1;
-    return valid(year, m, d) ? iso(year, m, d) : null;
+    if (!validDate(year, m, d)) return null;
+    if (isoDate(year, m, d) < today) year += 1;
+    return validDate(year, m, d) ? isoDate(year, m, d) : null;
   };
 
   if (!found) {
     let m = t.match(/\b(\d{4})-(\d{1,2})-(\d{1,2})\b/);
-    if (m) found = valid(+m[1], +m[2], +m[3]) ? iso(+m[1], +m[2], +m[3]) : null;
+    if (m) found = validDate(+m[1], +m[2], +m[3]) ? isoDate(+m[1], +m[2], +m[3]) : null;
     if (!found) {
       m = t.match(/\b(\d{1,2})[/-](\d{1,2})(?:[/-](\d{2,4}))?\b/);
       if (m) {

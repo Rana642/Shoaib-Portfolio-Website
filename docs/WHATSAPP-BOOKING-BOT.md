@@ -84,7 +84,7 @@ Hotel side (Elegant): `/api/bot/booking` with `lookup`, `quote`, `create` (dupli
 ## Staff make the bookings (22 Dec 2026, Shoaib's decision) — built and tested, NOT switched on
 The bot now has two modes, chosen per number in the Booking bot card ("Who makes the booking"):
 - **Staff** (the choice for all three hotels; the default for a number that has no settings yet): the bot answers questions and collects dates,
-  guests, room, name and email (may be skipped). Then the chat goes to staff. It never calls `create` and tells the guest the room is not booked yet.
+  guests, room, name and email (optional; see "The easy flow" below). Then the chat goes to staff. It never calls `create` and tells the guest the room is not booked yet.
 - **The bot books by itself**: the 17 Nov flow above, unchanged. Settings saved before this choice existed stay in this mode.
 
 What staff mode adds:
@@ -105,13 +105,37 @@ are answered (`testNumbers`, 20 at most). Every other guest gets nothing from th
 send Meta a Purchase, and it also reads `guest-faq-bot` answers that are still DRAFT. *All guests* is the launch: it needs APPROVED answers and Shoaib's yes.
 The reception phone itself can't be a test number when it is the hotel's WhatsApp number. Still switch off the ABS "Instant reply" only at launch, not for the test.
 
-A typed question is matched to an answer by the words of its title, or a facility its answer names (`topicAsked` in `engine.ts`).
+A typed question is matched to an answer by the words of its title, or a facility its answer names (`topicAsked` in `common.ts`).
 
 No new SQL: everything is stored in the existing `booking_bot` and `wa_bot_sessions.data`. Still needed before switch-on: the checklist above (steps 1 to 4),
 then step 5 with "Staff" and the alert email, then the test with your own number.
 
-Not built yet: the staff "make booking" button in the chat (dashboard entry, WhatsApp and email confirmation, Meta Purchase), Roman Urdu, voice notes, room photos,
+Not built yet: the staff "make booking" button in the chat (dashboard entry, WhatsApp and email confirmation, Meta Purchase), answers in Roman Urdu, reading voice notes,
 and the Silver Sand WhatsApp number (not connected yet).
+
+### The easy flow (22 Dec 2026, Shoaib approved the plan with form and photos)
+Staff mode only (`request.ts`). Every answer is ONE message; a hint is part of that message, never a second one.
+
+```
+Hi -> hotel photo: Book a room | Rooms & photos | More options (list: book, photos, info, staff)
+Book a room -> booking form (dates, guests, name, email) -> free rooms with total -> check -> Send request -> staff
+Any time: hotel info -> Continue booking | More info | Main menu
+          photo cards -> Book this room | More photos, when every room has two or more (write "continue" to go back to the booking)
+```
+- **All details at once:** in the form, or typed in one message ("25 Dec, 2 nights, 2 adults, Ali Khan", `details.ts`). Only what is missing is asked.
+- **Old buttons keep working** at any step. A question in the middle of a booking doesn't lose the booking.
+- **A date that has just passed** is asked about ("Did you mean 6 Dec 2027?"); dates in confirmations and summaries show the year.
+- **After the hand-over** the bot still answers hotel questions and photos until a person writes. What the guest types otherwise is left for staff, and the alert keeps repeating.
+  A guest who fills in a booking form then, or taps "New booking", starts a new request that goes to staff with its own alert.
+- The name saved in the hotel's phone book is never shown to the guest.
+- **For a person, not the bot** (`intents.ts`): two or more rooms or a big group, a better price, a complaint, a bill, a stay of a few hours, events and long stays, the rules for
+  couples, cancelling or changing a booking, and questions without an approved answer (card, lift, driver). Staff get the reason and the guest's words. If the guest then writes a date, the booking goes on.
+  A question for staff in the same message as a date is added to the alert of the booking request.
+- **Roman Urdu is understood, the answers are English**: dates ("kal", "jumma"), counts ("do raat teen log"), names ("mera naam ... hai"), "theek hai bhej do". Voice messages and photos are not read; the bot says so.
+- **Booking form** (`form.ts`): a WhatsApp Flow without a server, found by its name `hotel_booking_form_v1` in each number's account. As a draft it is used only in test mode;
+  for launch it must be published. Create it with `npx tsx scripts/booking-form.ts` and `POST /v1/flows`. Elegant has it as a draft; Silver Sand and Shiza Inn don't yet.
+  Without a form the bot asks for the same details in one message. Guests on WhatsApp Web may not be able to open it, so the message always says they can type.
+- **Photos** come from the KB doc `guest-faq-bot`, table "Room photos" (Room, Photo; https .jpg/.png; the row "Hotel" is the greeting photo), under the same approval as the answers.
 
 ### Silver Sand and Shiza Inn
 Their sites have a read-only `POST /api/bot/booking` (`quote` and `lookup`, no `create`), so only Staff mode can be switched on for them (`hotelCanRunBot`).

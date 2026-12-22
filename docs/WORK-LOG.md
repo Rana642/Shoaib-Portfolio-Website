@@ -6,13 +6,23 @@ context (decisions, gotchas, rules) is in the second-brain vault:
 
 
 
+## 2026-12-22 — WhatsApp booking bot: the easy flow (PR 3)
+- Shoaib's first full test on Elegant worked from "hi" to the staff alert. He asked for an easier flow and approved the plan: one message per answer, all details at once, go to info and back.
+- Built for Staff mode: booking form (WhatsApp Flow, draft on Elegant's number only), typed one-message booking, photo cards of the rooms, "Continue booking", info after the hand-over, a check for dates that have passed. Details in `docs/WHATSAPP-BOOKING-BOT.md`.
+- Shoaib asked to play the guest and find the gaps: 33 test chats on the bot's own code (Roman Urdu, wrong dates, big families, haggling, changes, cancelling). Fixed: sentences taken as names, names without commas lost, weekdays, "2 rooms", cancelling, complaints and price talk to staff, voice messages. Still open: answers in Roman Urdu.
+- A staff emoji no longer silences the bot (same PR).
+- Room photos are a table in the KB doc `guest-faq-bot` (Elegant: 18 photos from its website, plus the hotel front).
+- **Not tested yet:** the form and the photo cards on real WhatsApp; Shoaib tests them on his own number after the deploy.
+- **Pending:** publishing the form at launch, forms and photos for Silver Sand and Shiza Inn, Elegant's WhatsApp payment card (error 141006).
+
 ## 2026-12-22 — WhatsApp booking bot: staff make the bookings (branch, not merged, not switched on)
 - **Shoaib's decision:** the bot collects the guest's details and answers questions, then hands the guest to staff, who make the booking. Same flow for Elegant, Silver Sand and Shiza Inn.
 - New mode "Staff" in the Booking bot card, an alert email repeated every 10 minutes until a person answers (3 at most), labels `qualified` / `not a guest`. Details in `docs/WHATSAPP-BOOKING-BOT.md`.
 - In staff mode the answers come live from the KB doc `guest-faq-bot` once it says `Status: APPROVED` (all three hotels have a draft).
 - Silver Sand and Shiza Inn can run the bot too, in Staff mode only; their sites get a read-only bot endpoint (own branches).
 - Test mode: until "All guests" is chosen the bot answers only the listed test numbers (Elegant tests first, launch after the KB is complete). Typed questions like "location?" get the answer.
-- 139 bot tests pass. No SQL. Not tested on a real WhatsApp number.
+- First real test on Elegant (Shoaib's own number): greeting, buttons and list work. Found: a staff emoji reaction from the phone silenced the bot, and staff messages from before Resolve still counted. Both fixed; a guest's reaction is ignored too.
+- 141 bot tests pass. SQL: the booking-bot block of 17 Nov, run by Shoaib on 22 Dec. A full booking chat on the real number is still to be tested.
 - **Pending:** the alert email for Elegant, the staff "make booking" button with confirmations, Roman Urdu, voice notes, photos, connecting the Silver Sand number.
 
 ## 2026-12-21 — Client portal: "Connect with Facebook", Reels from the client planner, no-account check
