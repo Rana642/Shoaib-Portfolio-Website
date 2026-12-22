@@ -236,7 +236,7 @@ describe("after the request has gone to staff", () => {
   it("questions, photos and old buttons are still answered, without a second alert", async () => {
     const { deps } = world(FORM);
     const s = await sent(deps);
-    for (const i of [text("need room images"), text("where is the hotel?"), tap("rates"), tap("i_1"), tap("menu"), text("hi")]) {
+    for (const i of [text("need room images"), text("where is the hotel?"), text("Rates?"), tap("rates"), tap("i_1"), tap("menu"), text("hi")]) {
       const out = await run([i], deps, s);
       assert.equal(out.messages.length, 1, JSON.stringify(i));
       assert.deepEqual([out.session.step, out.staffAlert, out.handoff], ["handoff", undefined, undefined]);
@@ -246,7 +246,7 @@ describe("after the request has gone to staff", () => {
   it("what the guest writes to staff is left to staff", async () => {
     const { deps } = world(FORM);
     const s = await sent(deps);
-    for (const said of ["ok thanks", "please make it 3 nights", "I will pay tomorrow", "check in will be late"]) assert.deepEqual((await run([text(said)], deps, s)).messages, [], said);
+    for (const said of ["ok thanks", "please make it 3 nights", "I will pay tomorrow", "check in will be late", "the price is too high"]) assert.deepEqual((await run([text(said)], deps, s)).messages, [], said);
   });
 
   it("a second tap on Send does not send it twice, and a new booking is possible", async () => {

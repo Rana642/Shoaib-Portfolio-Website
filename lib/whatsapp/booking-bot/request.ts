@@ -383,8 +383,13 @@ async function route(session: BotSession | null, input: BotInput, deps: BotDeps)
     // Staff have this chat now. Questions about the hotel are still answered; anything else is for them to read.
     if (typed && MENU_WORDS.test(said)) return mainMenu(s);
     if (typed && PHOTO_WORDS.test(said)) return photos(s, deps, roomNamed(said, roomNames(s, deps)));
-    const topic = typed ? topicAsked(said, deps.config.info) : -1;
-    return topic >= 0 && /\?|\b(what|where|when|how|is|are|can|do|kya|kahan|kab|kitn\w*)\b/i.test(said) ? answer(s, deps, topic) : { session: s, messages: [] };
+    const asks = typed && /\?|\b(what|where|when|how|is|are|can|do|kya|kahan|kab|kitn\w*)\b/i.test(said);
+    if (asks && RATE_WORDS.test(said)) {
+      const out = await ratesInfo(s, deps);
+      return out.handoff ? { session: s, messages: [] } : out; // staff have the chat already: no second alert
+    }
+    const topic = asks ? topicAsked(said, deps.config.info) : -1;
+    return topic >= 0 ? answer(s, deps, topic) : { session: s, messages: [] };
   }
 
   if (!session || s.step === "done") return start(input, deps);
