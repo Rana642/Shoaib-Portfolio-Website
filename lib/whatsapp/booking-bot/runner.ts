@@ -5,9 +5,9 @@ import { optInQuestionOpen, sendInteractive, sendText, updateChat, type GuestMes
 import { parseBotSettings } from "./config";
 import type { BotConfig, BotSession, HotelApi } from "./engine";
 import { makeHotelApi } from "./hotel-api";
-import { alertAction, holdAction } from "./input";
+import { holdAction } from "./input";
 import { fromEmail, isResendConfigured, resend } from "../../resend";
-import { processGuestMessage, type ContactRow, type RunnerDeps, type StoredSession } from "./orchestrator";
+import { processGuestMessage, repeatStaffAlerts, type ContactRow, type RunnerDeps, type StoredSession } from "./orchestrator";
 
 /**
  * The booking bot's connection to the real world: database, WhatsApp and the hotel's booking API.
@@ -236,40 +236,35 @@ export async function sweepBookingBots(now: Date = new Date()): Promise<{ releas
  * Every minute: a guest who was handed to staff and has had no answer from a person for 10 minutes is announced again, up
  * to 3 alerts in all.
  */
-export async function sweepStaffAlerts(now: Date = new Date()): Promise<{ repeated: number }> {
-  const out = { repeated: 0 };
-  const { data, error } = await db
-    .from("wa_bot_sessions")
-    .select("contact_id, account_id, data, updated_at")
-    .eq("step", "handoff")
-    .not("data->alert", "is", null)
-    .gt("updated_at", new Date(now.getTime() - 24 * 3600 * 1000).toISOString())
-    .order("updated_at", { ascending: true })
-    .limit(50);
-  if (error) {
-    log(`alerts: ${error.code ?? error.message}`);
-    return out;
-  }
-  for (const row of data ?? []) {
-    try {
-      const state = row.data as BotSession["data"];
-      const alert = state.alert!;
-      const contact = await loadContact(row.contact_id as string);
-      const resolved = !!contact?.resolved_at && new Date(contact.resolved_at) > new Date(alert.at);
-      const action = alertAction(alert, !contact || resolved || (await personWroteSince(row.contact_id as string, alert.at)), now.getTime());
-      if (action === "wait") continue;
-      const next = { ...state, alert: action === "repeat" ? { ...alert, at: now.toISOString(), tries: alert.tries + 1 } : undefined };
-      // Saved before sending, and only if the guest hasn't written meanwhile: two runs can't both send, and no answer is lost.
-      const { data: saved } = await db.from("wa_bot_sessions").update({ data: next }).eq("contact_id", row.contact_id).eq("updated_at", row.updated_at).eq("data->alert->>tries", String(alert.tries)).select("contact_id");
-      if (action !== "repeat" || !saved?.length) continue;
-      const acct = await loadAccount(row.account_id as string);
-      if (!acct) continue;
-      const r = await alertStaff(row.contact_id as string, acct.config, `Still waiting (alert ${alert.tries + 1}): ${alert.text}`);
-      if (r.error) log(`alert repeat: ${r.error}`);
-      else out.repeated += 1;
-    } catch (error) {
-      log(`alert ${row.contact_id}: ${error instanceof Error ? error.message : String(error)}`);
-    }
-  }
-  return out;
+export async function sweepStaffAlerts(): Promise<{ repeated: number }> {
+  return repeatStaffAlerts({
+    waiting: async (olderThan) => {
+      const { data, error } = await db
+        .from("wa_bot_sessions")
+        .select("contact_id, account_id, data, updated_at")
+        .eq("step", "handoff")
+        .lte("data->alert->>at", olderThan)
+        .gt("updated_at", new Date(Date.now() - 24 * 3600 * 1000).toISOString())
+        .order("data->alert->>at", { ascending: true })
+        .limit(50);
+      if (error) throw new Error(`alerts: ${error.code ?? error.message}`);
+      return (data ?? []).map((r) => ({ contactId: r.contact_id as string, accountId: r.account_id as string, data: r.data as BotSession["data"], updatedAt: r.updated_at as string }));
+    },
+    answered: async (contactId, since) => {
+      const contact = await loadContact(contactId);
+      if (!contact || (contact.resolved_at && new Date(contact.resolved_at) > new Date(since))) return true;
+      return personWroteSince(contactId, since);
+    },
+    claim: async (row, tries, next) => {
+      const { data, error } = await db.from("wa_bot_sessions").update({ data: next }).eq("contact_id", row.contactId).eq("updated_at", row.updatedAt).eq("data->alert->>tries", String(tries)).select("contact_id");
+      if (error) throw new Error(error.message);
+      return !!data?.length;
+    },
+    send: async (row, body) => {
+      const acct = await loadAccount(row.accountId);
+      return acct ? alertStaff(row.contactId, acct.config, body) : { ok: true };
+    },
+    now: () => new Date(),
+    log,
+  });
 }

@@ -541,6 +541,19 @@ describe("staff make the bookings (the bot only collects)", () => {
     assert.equal((await handle(once.session, text("ali gmail"), d)).session.step, "handoff");
   });
 
+  it("a number switched to staff while a guest was at the bot's own summary still books nothing", async () => {
+    const calls: Calls = [];
+    const s: BotSession = { step: "confirm", data: { checkIn: "2026-12-05", nights: 2, adults: 2, children: 0, roomId: "r-king", roomName: "King Room", total: 17000, guestName: "Ali Raza" }, strikes: 0 };
+    const out = await handle(s, button("confirm"), staffDeps(fakeApi({}, calls)));
+    assert.equal(out.session.step, "ask_email");
+    assert.ok(!calls.some((c) => c.name === "create"));
+  });
+
+  it("if the rates can't be loaded the guest goes to staff", async () => {
+    const out = await handle(null, text("Rates?"), staffDeps(fakeApi({ quote: async () => ({ ok: false, error: "down" }) })));
+    assert.equal(out.handoff, true);
+  });
+
   it("an email with a staff word in it is an email", async () => {
     const out = await run([...TO_NAME, text("manager@acme.com")], staffDeps(fakeApi()));
     assert.match(out.staffAlert!, /Email: manager@acme\.com/);
@@ -566,7 +579,7 @@ describe("staff make the bookings (the bot only collects)", () => {
 
   it("a job seeker or vendor gets one polite answer, no staff, and can still book", async () => {
     const d = staffDeps(fakeApi());
-    for (const said of ["Any job vacancy?", "Naukri chahiye", "We do SEO and digital marketing", "I am a towel supplier"]) {
+    for (const said of ["Any job vacancy?", "Naukri chahiye", "We do SEO and digital marketing", "I am a towel supplier", "SEO services, can I talk to the manager"]) {
       const out = await handle(null, text(said), d);
       assert.equal(out.tags?.add, "not a guest", said);
       assert.equal(out.handoff, undefined);

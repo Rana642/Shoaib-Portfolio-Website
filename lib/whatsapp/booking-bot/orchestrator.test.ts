@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import type { BotConfig, BotSession, HotelApi } from "./engine";
 import type { BotGuestMessage } from "./input";
-import { processGuestMessage, type ContactRow, type RunnerDeps, type StoredSession } from "./orchestrator";
+import { processGuestMessage, repeatStaffAlerts, type AlertDeps, type WaitingAlert, type ContactRow, type RunnerDeps, type StoredSession } from "./orchestrator";
 
 const NOW = new Date("2026-11-17T05:00:00Z");
 const CONFIG: BotConfig = { hotelName: "Hotel Elegant Executive Suites", advance: { mode: "percent", value: 30 }, holdMinutes: 120, paymentText: "Easypaisa 0300 0000000", refundNote: "", info: [] };
@@ -204,5 +204,65 @@ describe("staff make the bookings", () => {
     const w = world();
     await processGuestMessage(msg({ body: "talk to staff" }), w.deps);
     assert.deepEqual([w.handoffs.length, w.alerts.length], [1, 0]);
+  });
+});
+
+describe("repeatStaffAlerts", () => {
+  const AT = "2026-11-17T04:45:00.000Z"; // 15 minutes before NOW
+  const row = (tries: number, id = "c1"): WaitingAlert => ({ contactId: id, accountId: "a1", data: { guestName: "Ali", alert: { at: AT, text: "New booking request: Ali", tries } }, updatedAt: AT });
+  function alertWorld(rows: WaitingAlert[], over: Partial<AlertDeps> = {}) {
+    const sent: string[] = [];
+    const deps: AlertDeps = {
+      waiting: async () => rows,
+      answered: async () => false,
+      claim: async (r, tries, next) => {
+        if (r.data.alert?.tries !== tries) return false;
+        r.data = next;
+        return true;
+      },
+      send: async (_r, body) => { sent.push(body); return { ok: true }; },
+      now: () => NOW,
+      ...over,
+    };
+    return { sent, deps };
+  }
+
+  it("sends the alert again and counts it, keeping the guest's answers", async () => {
+    const r = row(1);
+    const w = alertWorld([r]);
+    assert.deepEqual(await repeatStaffAlerts(w.deps), { repeated: 1 });
+    assert.deepEqual(w.sent, ["Still waiting (alert 2): New booking request: Ali"]);
+    assert.deepEqual([r.data.guestName, r.data.alert?.tries, r.data.alert?.at], ["Ali", 2, NOW.toISOString()]);
+  });
+
+  it("stops once a person answered, or after 3 alerts", async () => {
+    const answered = row(1);
+    const used = row(3);
+    const w = alertWorld([answered], { answered: async () => true });
+    await repeatStaffAlerts(w.deps);
+    const w2 = alertWorld([used]);
+    await repeatStaffAlerts(w2.deps);
+    assert.deepEqual([w.sent.length, w2.sent.length, answered.data.alert, used.data.alert], [0, 0, undefined, undefined]);
+  });
+
+  it("a failed email is not counted as an alert", async () => {
+    const r = row(1);
+    const w = alertWorld([r], { send: async () => ({ error: "mail down" }) });
+    assert.deepEqual(await repeatStaffAlerts(w.deps), { repeated: 0 });
+    assert.deepEqual([r.data.alert?.tries, r.data.alert?.at], [1, NOW.toISOString()]);
+  });
+
+  it("an alert taken by another run is not sent twice, and one failure doesn't stop the rest", async () => {
+    const taken = alertWorld([row(1)], { claim: async () => false });
+    await repeatStaffAlerts(taken.deps);
+    assert.equal(taken.sent.length, 0);
+    const w = alertWorld([row(1, "bad"), row(1, "good")], { answered: async (id) => { if (id === "bad") throw new Error("db"); return false; } });
+    assert.deepEqual(await repeatStaffAlerts(w.deps), { repeated: 1 });
+  });
+
+  it("stops when its time is used up", async () => {
+    let t = NOW.getTime();
+    const w = alertWorld([row(1), row(1, "c2"), row(1, "c3")], { now: () => new Date((t += 6000)) });
+    assert.deepEqual(await repeatStaffAlerts(w.deps), { repeated: 2 });
   });
 });

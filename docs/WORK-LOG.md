@@ -9,7 +9,7 @@ context (decisions, gotchas, rules) is in the second-brain vault:
 ## 2026-12-22 — WhatsApp booking bot: staff make the bookings (branch, not merged, not switched on)
 - **Shoaib's decision:** the bot collects the guest's details and answers questions, then hands the guest to staff, who make the booking. Same flow for Elegant, Silver Sand and Shiza Inn.
 - New mode "Staff" in the Booking bot card, an alert email repeated every 10 minutes until a person answers (3 at most), labels `qualified` / `not a guest`. Details in `docs/WHATSAPP-BOOKING-BOT.md`.
-- 121 bot tests pass. No SQL. Not tested on a real WhatsApp number.
+- 128 bot tests pass. No SQL. Not tested on a real WhatsApp number.
 - **Pending:** the alert email for Elegant, the staff "make booking" button with confirmations, Roman Urdu, voice notes, photos, the other two hotels.
 
 ## 2026-12-21 — Client portal: "Connect with Facebook", Reels from the client planner, no-account check

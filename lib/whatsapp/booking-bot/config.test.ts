@@ -80,7 +80,7 @@ describe("staff make the bookings", () => {
   it("needs an alert email, and no payment settings", () => {
     const r = parseBotSettings(STAFF);
     assert.ok(r.ok && r.config.staffBooks === true && r.config.alertEmail === "desk@hotel.test" && r.config.advance.mode === "none");
-    for (const alertEmail of ["", undefined, "desk", "a@b.com, c@d.com"]) {
+    for (const alertEmail of ["", undefined, "desk", ".desk@hotel.test", "desk@-hotel.test", "a@b.com, c@d.com"]) {
       const bad = parseBotSettings({ ...STAFF, alertEmail });
       assert.ok(!bad.ok && /alert/i.test(bad.problem), String(alertEmail));
     }

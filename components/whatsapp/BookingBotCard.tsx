@@ -66,7 +66,7 @@ export function BookingBotCard({ initial, onSave }: { initial: BookingBotSetting
           <input type="email" value={s.alertEmail} onChange={(e) => set({ alertEmail: e.target.value })} className={`${inputClasses} mt-1`} maxLength={120} placeholder="An email that is open on the reception phone" />
         </label>
       </div>
-      <p className="text-tag text-ink-subtle">If nobody answers a guest within 10 minutes the alert is sent again, 3 alerts at most.</p>
+      {(staffBooks || s.alertEmail.trim()) && <p className="text-tag text-ink-subtle">If nobody answers a guest within 10 minutes the alert is sent again, 3 alerts at most.</p>}
 
       {!staffBooks && (
       <>

@@ -83,7 +83,7 @@ Hotel side (Elegant): `/api/bot/booking` with `lookup`, `quote`, `create` (dupli
 
 ## Staff make the bookings (22 Dec 2026, Shoaib's decision) — built and tested, NOT switched on
 The bot now has two modes, chosen per number in the Booking bot card ("Who makes the booking"):
-- **Staff** (the choice for all three hotels, and the default for a number that has no settings yet): the bot answers questions and collects dates,
+- **Staff** (the choice for all three hotels, but only Elegant can be switched on until the other two sites have the booking endpoint; the default for a number that has no settings yet): the bot answers questions and collects dates,
   guests, room, name and email (may be skipped). Then the chat goes to staff. It never calls `create` and tells the guest the room is not booked yet.
 - **The bot books by itself**: the 17 Nov flow above, unchanged. Settings saved before this choice existed stay in this mode.
 
@@ -91,7 +91,7 @@ What staff mode adds:
 - **Alert email** (required to switch on): sent when a guest is handed over, with every answer so far and a `wa.me` link to the chat. An email, because the hotel's
   one reception phone may be the same WhatsApp number guests write to, and a number can't message itself. Repeated every 10 minutes until a
   person answers or the chat is resolved, 3 alerts at most (`sweepStaffAlerts`, in the every-minute cron). Canned texts don't count as an answer.
-- **Labels** on the chat: `qualified`, or `not a guest` for job seekers and vendors (one polite answer with a Book a room button, no alert).
+- **Labels** on the chat: `qualified` when every detail was given, or `not a guest` for job seekers and vendors (one polite answer with a Book a room button, no alert).
 - A guest staying in the hotel now goes straight to staff. So does one the bot can't understand 3 times, and everyone when the rooms can't be loaded.
 - An unfinished conversation or an old handoff is forgotten 24 hours after the guest's last message, so a returning guest is answered again (both modes).
 

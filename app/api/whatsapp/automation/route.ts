@@ -17,6 +17,6 @@ export async function GET(request: Request) {
   // Booking bot: room-hold reminders and releases, and "your booking is confirmed" messages (nothing happens until a number has the bot on).
   const bot = await sweepBookingBots().catch(() => ({ released: -1, reminded: -1, confirmed: -1 }));
   // A guest handed to staff who still has no answer: the alert goes out again.
-  const alerts = await sweepStaffAlerts().catch(() => ({ repeated: -1 }));
+  const alerts = await sweepStaffAlerts().catch((e) => { console.error("[booking-bot]", e instanceof Error ? e.message : e); return { repeated: -1 }; });
   return NextResponse.json({ ok: true, sent: sent.length, results: sent, broadcasts, contacts, bot, alerts });
 }

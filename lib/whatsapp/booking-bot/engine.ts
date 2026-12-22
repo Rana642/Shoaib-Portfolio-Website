@@ -204,6 +204,11 @@ function requestLines(d: BookingData): string[] {
   return lines;
 }
 
+const askEmail = (s: BotSession): BotOutput => ({
+  session: { ...s, step: "ask_email", strikes: 0 },
+  messages: [buttons("What is your email? Our team will use it for your booking.", [["skip", "Skip"]])],
+});
+
 /** Staff-made bookings: the guest's answers are complete, so a person takes over from here. */
 function passToStaff(s: BotSession): BotOutput {
   const d = s.data;
@@ -263,6 +268,7 @@ async function infoList(s: BotSession, deps: BotDeps): Promise<BotOutput> {
 async function ratesInfo(s: BotSession, deps: BotDeps): Promise<BotOutput> {
   const checkIn = addDays(todayKarachi(deps.now()), 1);
   const q = await deps.api.quote({ checkIn, checkOut: addDays(checkIn, 1), adults: 2, children: 0 });
+  if (!q.ok && deps.config.staffBooks) return handoffOutput(s, "Guest asked for the rates, but the bot could not load them.");
   if (!q.ok) return { session: s, messages: [buttons("I couldn't load the rates just now. Would you like to book, or talk to our staff?", [["book", "Book a room"], ["staff", "Talk to staff"]])] };
   // Like the website: the rate before tax, with the tax percent on top.
   const taxed = q.rooms.some((r) => taxOf(r));
@@ -383,8 +389,7 @@ async function nextStep(session: BotSession | null, input: BotInput, deps: BotDe
     if (id === "menu" || (input.kind === "text" && /^menu\W*$/i.test(said))) return start(input, deps);
     return { session: s, messages: [] };
   }
-  if (wantsStaff) return handoffOutput(s, s.step === "await_receipt" ? `Guest of booking ${s.data.bookingRef} asked for staff.` : "Guest asked to talk to staff.");
-
+  // Before "talk to staff": a vendor asking for the manager is still a vendor.
   if (deps.config.staffBooks && input.kind === "text" && (!session || s.step === "menu" || s.step === "done")) {
     if (soundsLikeNotGuest(said)) {
       if (s.data.notGuest) return { session: s, messages: [] };
@@ -395,8 +400,9 @@ async function nextStep(session: BotSession | null, input: BotInput, deps: BotDe
       };
     }
     // Still the same job seeker or vendor: stay quiet unless they now ask for something a guest would.
-    if (s.data.notGuest && !id && !BOOK_WORDS.test(said) && !MENU_WORDS.test(said)) return { session: s, messages: [] };
+    if (s.data.notGuest && !id && !wantsStaff && !BOOK_WORDS.test(said) && !MENU_WORDS.test(said)) return { session: s, messages: [] };
   }
+  if (wantsStaff) return handoffOutput(s, s.step === "await_receipt" ? `Guest of booking ${s.data.bookingRef} asked for staff.` : "Guest asked to talk to staff.");
 
   // A new conversation, or the guest greets again after finishing.
   // (A button or list tap with no saved session is an answer to an older menu: it is handled as the menu step.)
@@ -518,7 +524,7 @@ async function nextStep(session: BotSession | null, input: BotInput, deps: BotDe
         return { session: st, messages: [text("Please type the guest's full name (letters only).")] };
       }
       const named = { ...s, data: { ...s.data, guestName: name } };
-      if (deps.config.staffBooks) return { session: { ...named, step: "ask_email", strikes: 0 }, messages: [buttons("What is your email? We will send the booking confirmation there too.", [["skip", "Skip"]])] };
+      if (deps.config.staffBooks) return askEmail(named);
       return summary(named, deps);
     }
 
@@ -536,6 +542,8 @@ async function nextStep(session: BotSession | null, input: BotInput, deps: BotDe
     case "confirm": {
       if (id === "dates") return askCheckin({ ...s, data: { ...s.data, rooms: undefined } });
       if (id === "cancel") return { session: { step: "done", data: {}, strikes: 0 }, messages: [text("No problem, nothing has been booked. Message us any time to book.")] };
+      // The number was switched to staff booking while this guest was looking at the bot's own summary.
+      if (id === "confirm" && deps.config.staffBooks) return askEmail(s);
       if (id === "confirm") return createBooking(s, input, deps);
       const st = strike(s, false);
       if (st.strikes >= 3) return handoffOutput(st, "Guest did not confirm the booking.");

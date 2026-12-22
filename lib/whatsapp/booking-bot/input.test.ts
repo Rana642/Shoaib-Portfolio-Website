@@ -101,7 +101,8 @@ describe("a conversation left for a day", () => {
   it("starts afresh, except a booking waiting for its receipt", () => {
     assert.equal(sessionStillValid({ step: "handoff", updatedAt: "2026-11-17T09:00:00Z" }, null, now), false);
     assert.equal(sessionStillValid({ step: "ask_nights", updatedAt: "2026-11-17T09:00:00Z" }, null, now), false);
-    assert.equal(sessionStillValid({ step: "ask_nights", updatedAt: "2026-11-17T11:00:00Z" }, null, now), true);
+    assert.equal(sessionStillValid({ step: "ask_nights", updatedAt: "2026-11-17T10:00:00Z" }, null, now), true);
+    assert.equal(sessionStillValid({ step: "ask_nights", updatedAt: "2026-11-17T09:59:59.999Z" }, null, now), false);
     assert.equal(sessionStillValid({ step: "await_receipt", updatedAt: "2026-11-17T09:00:00Z" }, null, now), true);
   });
 });
