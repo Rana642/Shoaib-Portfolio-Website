@@ -6,6 +6,14 @@ context (decisions, gotchas, rules) is in the second-brain vault:
 
 
 
+## 2026-12-22 — WhatsApp booking bot: the easy flow (PR 3)
+- Shoaib's first full test on Elegant worked from "hi" to the staff alert. He asked for an easier flow and approved the plan: one message per answer, all details at once, go to info and back.
+- Built for Staff mode: booking form (WhatsApp Flow, draft on Elegant's number only), typed one-message booking, photo cards of the rooms, "Continue booking", info after the hand-over, a check for dates that have passed. Details in `docs/WHATSAPP-BOOKING-BOT.md`.
+- A staff emoji no longer silences the bot (same PR).
+- Room photos are a table in the KB doc `guest-faq-bot` (Elegant: 18 photos from its website, plus the hotel front).
+- **Not tested yet:** the form and the photo cards on real WhatsApp; Shoaib tests them on his own number after the deploy.
+- **Pending:** publishing the form at launch, forms and photos for Silver Sand and Shiza Inn, Elegant's WhatsApp payment card (error 141006).
+
 ## 2026-12-22 — WhatsApp booking bot: staff make the bookings (branch, not merged, not switched on)
 - **Shoaib's decision:** the bot collects the guest's details and answers questions, then hands the guest to staff, who make the booking. Same flow for Elegant, Silver Sand and Shiza Inn.
 - New mode "Staff" in the Booking bot card, an alert email repeated every 10 minutes until a person answers (3 at most), labels `qualified` / `not a guest`. Details in `docs/WHATSAPP-BOOKING-BOT.md`.

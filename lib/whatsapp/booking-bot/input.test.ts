@@ -19,6 +19,13 @@ describe("botInputFrom", () => {
     assert.equal(l.id, "r_0");
   });
 
+  it("a filled-in form carries its answers, a photo card's button its id", () => {
+    const f = botInputFrom(msg({ type: "interactive", body: "Booking form", raw: { interactive: { type: "nfm_reply", nfm_reply: { name: "flow", body: "Sent", response_json: "{}" } } } }), extra);
+    assert.deepEqual([f.kind, f.form], ["form", "{}"]);
+    const c = botInputFrom(msg({ type: "button", body: "Book this room", raw: { button: { text: "Book this room", payload: "w_King Room" } } }), extra);
+    assert.deepEqual([c.kind, c.id], ["button", "w_King Room"]);
+  });
+
   it("a photo or a document is a receipt candidate", () => {
     assert.equal(botInputFrom(msg({ type: "image", body: null }), extra).kind, "media");
     assert.equal(botInputFrom(msg({ type: "document", body: "receipt.pdf" }), extra).kind, "media");

@@ -15,7 +15,7 @@ export type BotGuestMessage = {
 };
 
 type Replies = {
-  interactive?: { button_reply?: { id?: string; title?: string }; list_reply?: { id?: string; title?: string } };
+  interactive?: { button_reply?: { id?: string; title?: string }; list_reply?: { id?: string; title?: string }; nfm_reply?: { response_json?: unknown } };
   button?: { text?: string; payload?: string };
 };
 
@@ -28,8 +28,12 @@ export function botInputFrom(m: BotGuestMessage, extra: { phone: string; profile
     if (b?.id) return { ...base, kind: "button", id: b.id, text: b.title };
     const l = raw.interactive?.list_reply;
     if (l?.id) return { ...base, kind: "list", id: l.id, text: l.title };
+    // A filled-in form (a WhatsApp Flow) comes back as the answers it collected.
+    if (raw.interactive?.nfm_reply) return { ...base, kind: "form", form: raw.interactive.nfm_reply.response_json };
     return { ...base, kind: "other" };
   }
+  // A button on a photo card, when it comes with our own id ("w_King Room") behind its words.
+  if (m.type === "button" && raw.button?.payload && /^[wp]_./.test(raw.button.payload)) return { ...base, kind: "button", id: raw.button.payload, text: raw.button.text };
   if (m.type === "button" && raw.button?.text) return { ...base, kind: "text", text: raw.button.text };
   if (m.type === "text") return { ...base, kind: "text", text: m.body ?? "" };
   if (m.type === "image" || m.type === "document") return { ...base, kind: "media", text: m.body ?? undefined };

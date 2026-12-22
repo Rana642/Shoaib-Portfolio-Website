@@ -5,6 +5,7 @@ import { getVaultCredential } from "../marketing-vault";
 import { sociallySnapMode } from "../socially-snap/client";
 import { sendInteractiveViaSociallySnap, sendTextViaSociallySnap } from "../socially-snap/send";
 import { replaceableStatuses } from "../socially-snap/inbound";
+import { formSummary } from "./booking-bot/form";
 import { isOptInPrompt, isOptInYes, isStartWord, isStopWord } from "./words";
 
 /**
@@ -76,7 +77,7 @@ type WaMessage = {
   video?: { caption?: string };
   document?: { caption?: string; filename?: string };
   button?: { text?: string };
-  interactive?: { button_reply?: { title?: string }; list_reply?: { title?: string } };
+  interactive?: { button_reply?: { title?: string }; list_reply?: { title?: string }; nfm_reply?: { body?: string; response_json?: unknown } };
   location?: { latitude: number; longitude: number; name?: string };
   /** Click-to-WhatsApp ads: the ad the chat started from. */
   referral?: { source_type?: string; source_id?: string; headline?: string };
@@ -92,6 +93,7 @@ function messageText(m: WaMessage): string | null {
     m.button?.text ??
     m.interactive?.button_reply?.title ??
     m.interactive?.list_reply?.title ??
+    (m.interactive?.nfm_reply ? formSummary(m.interactive.nfm_reply.response_json) ?? m.interactive.nfm_reply.body : null) ??
     (m.location ? `📍 ${m.location.name ?? `${m.location.latitude},${m.location.longitude}`}` : null)
   );
 }

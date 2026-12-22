@@ -2,8 +2,10 @@ import "server-only";
 import { db } from "../../dashboard/db";
 import { decryptField } from "../../api-vault-crypto";
 import { optInQuestionOpen, sendInteractive, sendText, updateChat, type GuestMessage } from "../index";
-import { hotelCanRunBot, KB_ANSWERS_DOC, parseBotSettings, topicsFromKb } from "./config";
+import { clientFromEnv } from "../../socially-snap/client";
+import { hotelCanRunBot, KB_ANSWERS_DOC, parseBotSettings, photosFromKb, topicsFromKb } from "./config";
 import type { BotConfig, BotSession, HotelApi } from "./engine";
+import { findForm, type BookingForm } from "./form";
 import { makeHotelApi } from "./hotel-api";
 import { holdAction } from "./input";
 import { fromEmail, isResendConfigured, resend } from "../../resend";
@@ -19,11 +21,11 @@ import { processGuestMessage, repeatStaffAlerts, type ContactRow, type RunnerDep
 const appBase = () => (process.env.NEXT_PUBLIC_SITE_URL || "https://adsbyshoaib.com").replace(/\/$/, "");
 const log = (line: string) => console.error("[booking-bot]", line);
 
-type AccountRow = { id: string; project_id: string | null; booking_bot: unknown };
+type AccountRow = { id: string; phone_number_id: string; project_id: string | null; booking_bot: unknown };
 
 /** The bot's settings and hotel API for one number, or null when the bot is off / the number has no hotel connected that can run it. */
 async function loadAccount(accountId: string): Promise<{ config: BotConfig; api: HotelApi } | null> {
-  const { data } = await db.from("wa_accounts").select("id, project_id, booking_bot").eq("id", accountId).maybeSingle();
+  const { data } = await db.from("wa_accounts").select("id, phone_number_id, project_id, booking_bot").eq("id", accountId).maybeSingle();
   const a = data as AccountRow | null;
   if (!a?.project_id) return null;
   const parsed = parseBotSettings(a.booking_bot);
@@ -32,14 +34,41 @@ async function loadAccount(accountId: string): Promise<{ config: BotConfig; api:
   if (!src?.site_url || !hotelCanRunBot(src.kind as string, parsed.config.staffBooks === true)) return null;
   const api = makeHotelApi({ url: `${String(src.site_url).replace(/\/$/, "")}/api/bot/booking`, key: decryptField(src.key_enc as string) });
   if (!parsed.config.staffBooks) return { config: parsed.config, api };
-  return { config: { ...parsed.config, info: await kbTopics(a.project_id, { draft: !!parsed.config.testNumbers }) }, api };
+  const draft = !!parsed.config.testNumbers;
+  const [doc, form] = await Promise.all([kbAnswersDoc(a.project_id), bookingForm(a.phone_number_id, draft)]);
+  return { config: { ...parsed.config, info: topicsFromKb(doc, { draft }), ...photosFromKb(doc, { draft }), ...(form ? { form } : {}) }, api };
 }
 
 /** This hotel's approved answers (in a test the draft ones too), read fresh each time: a change in the knowledge base is what the next guest gets. */
-export async function kbTopics(projectId: string, opts: { draft?: boolean } = {}) {
+export const kbTopics = async (projectId: string, opts: { draft?: boolean } = {}) => topicsFromKb(await kbAnswersDoc(projectId), opts);
+
+async function kbAnswersDoc(projectId: string): Promise<string | undefined> {
   const { data, error } = await db.from("project_knowledge_docs").select("content").eq("project_id", projectId).eq("doc_type", KB_ANSWERS_DOC.docType).eq("slug", KB_ANSWERS_DOC.slug).maybeSingle();
   if (error) log(`knowledge base: ${error.code ?? error.message}`);
-  return topicsFromKb(data?.content as string | undefined, opts);
+  return data?.content as string | undefined;
+}
+
+const FORM_CACHE_MS = 10 * 60_000;
+const forms = new Map<string, { at: number; form: BookingForm | null }>();
+
+/**
+ * The booking form on this number's WhatsApp account, found by its name. A draft form only opens for a test. Without a form,
+ * or when WhatsApp can't be asked, the guest writes the details instead.
+ */
+async function bookingForm(phoneNumberId: string, draft: boolean): Promise<BookingForm | null> {
+  const key = `${phoneNumberId}:${draft}`;
+  const known = forms.get(key);
+  if (known && Date.now() - known.at < FORM_CACHE_MS) return known.form;
+  const client = clientFromEnv();
+  if ("failure" in client) return null;
+  const r = await client.request("GET", "/v1/flows", { query: { from: phoneNumberId } }).catch(() => null);
+  if (!r?.ok) {
+    log("booking form: the list of forms could not be read");
+    return known?.form ?? null;
+  }
+  const form = findForm(r.body, draft);
+  forms.set(key, { at: Date.now(), form });
+  return form;
 }
 
 async function loadContact(contactId: string): Promise<ContactRow | null> {
@@ -250,7 +279,6 @@ export async function sweepStaffAlerts(): Promise<{ repeated: number }> {
       const { data, error } = await db
         .from("wa_bot_sessions")
         .select("contact_id, account_id, data, updated_at")
-        .eq("step", "handoff")
         .lte("data->alert->>at", olderThan)
         .gt("updated_at", new Date(Date.now() - 24 * 3600 * 1000).toISOString())
         .order("data->alert->>at", { ascending: true })

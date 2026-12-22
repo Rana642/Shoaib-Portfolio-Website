@@ -176,8 +176,8 @@ describe("when sending is not possible", () => {
 
 describe("staff make the bookings", () => {
   const STAFF = { staffBooks: true, alertEmail: "desk@hotel.test", advance: { mode: "none" as const, value: 0 } };
-  const atEmail = (): StoredSession => ({
-    session: { step: "ask_email", data: { checkIn: "2026-12-05", nights: 2, adults: 2, children: 0, roomId: "r1", roomName: "King Room", total: 17000, guestName: "Ali Raza" }, strikes: 0 },
+  const atCheck = (): StoredSession => ({
+    session: { step: "confirm", data: { checkIn: "2026-12-05", nights: 2, adults: 2, children: 0, roomId: "r1", roomName: "King Room", total: 17000, guestName: "Ali Raza" }, strikes: 0 },
     lastWamid: "w0",
     updatedAt: NOW.toISOString(),
   });
@@ -192,8 +192,8 @@ describe("staff make the bookings", () => {
 
   it("a complete request marks the chat, alerts staff once and is remembered for the repeat; nothing is booked", async () => {
     const w = world({ config: STAFF });
-    w.sessions.set("c1", atEmail());
-    await processGuestMessage(msg({ body: "ali@example.com" }), w.deps);
+    w.sessions.set("c1", atCheck());
+    await processGuestMessage(msg({ body: "yes" }), w.deps);
     assert.deepEqual([w.handoffs, w.booked.length, w.alerts.length], [["c1"], 0, 1]);
     assert.deepEqual(w.tags, [{ add: "qualified", remove: "not a guest" }]);
     assert.deepEqual(w.sessions.get("c1")?.session.data.alert, { at: NOW.toISOString(), text: w.alerts[0], tries: 1 });
@@ -206,8 +206,8 @@ describe("staff make the bookings", () => {
   it("a failing alert is logged and the guest still gets the answer", async () => {
     const w = world({ config: STAFF });
     w.deps.alertStaff = async () => { throw new Error("mail down"); };
-    w.sessions.set("c1", atEmail());
-    const r = await processGuestMessage(msg({ body: "skip" }), w.deps);
+    w.sessions.set("c1", atCheck());
+    const r = await processGuestMessage(msg({ body: "yes" }), w.deps);
     assert.deepEqual(r, { ran: true, sent: 1 });
     assert.match(w.logs[0], /mail down/);
   });
