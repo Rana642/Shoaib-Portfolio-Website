@@ -1866,7 +1866,7 @@ create index if not exists wa_contacts_optin_idx on wa_contacts (account_id) whe
 -- ── WhatsApp booking bot (2026-11-17) ────────────────────────────────
 -- Per-number settings and the state of each guest's booking conversation. Off until a number's settings are saved
 -- with enabled = true (Dashboard → WhatsApp → Automation → Booking bot). Safe to run more than once.
-alter table wa_accounts add column if not exists booking_bot jsonb;   -- { enabled, hotelName, advanceMode, advanceValue, holdMinutes, paymentText }
+alter table wa_accounts add column if not exists booking_bot jsonb;   -- { enabled, hotelName, bookingMode, alertEmail, advanceMode, advanceValue, holdMinutes, paymentText, refundNote, info }
 
 create table if not exists wa_bot_sessions (
   contact_id uuid primary key references wa_contacts (id) on delete cascade,

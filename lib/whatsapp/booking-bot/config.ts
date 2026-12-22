@@ -2,10 +2,17 @@
 // so a half-filled form can never make it tell guests something empty or wrong.
 
 import type { BotConfig, InfoTopic } from "./engine";
+import { parseEmail } from "./parse";
 
 export type StoredBotSettings = {
   enabled?: boolean;
   hotelName?: string;
+  /** "staff": the bot collects the details and staff book. Anything else: the bot books. */
+  bookingMode?: string;
+  alertEmail?: string;
+  /** "all": every guest is answered. "test": only testNumbers are. Staff mode counts as "test" until "all" is chosen. */
+  audience?: string;
+  testNumbers?: string;
   advanceMode?: string;
   advanceValue?: number | string;
   holdMinutes?: number | string;
@@ -17,6 +24,22 @@ export type StoredBotSettings = {
 export type ParsedBotSettings = { ok: true; config: BotConfig } | { ok: false; problem: string };
 
 export const MAX_INFO_TOPICS = 9;
+export const MAX_TEST_NUMBERS = 20;
+
+/** The phone numbers of a test, one per line or separated by commas, as WhatsApp ids (0300 1234567 becomes 923001234567). Null when one is not a phone number. */
+export function parseTestNumbers(raw: unknown): string[] | null {
+  const out: string[] = [];
+  for (const part of (typeof raw === "string" ? raw : "").split(/[\n,;]+/)) {
+    if (!part.trim()) continue;
+    if (/[^\d\s+().-]/.test(part)) return null;
+    let d = part.replace(/\D/g, "").replace(/^00/, "");
+    if (d.startsWith("0")) d = `92${d.slice(1)}`;
+    else if (d.length === 10 && d.startsWith("3")) d = `92${d}`;
+    if (d.length < 11 || d.length > 15) return null;
+    if (!out.includes(d)) out.push(d);
+  }
+  return out;
+}
 
 /** Topics written by the hotel: a title (24 characters, it is a list row) and an answer (up to 900). Blank rows are dropped. */
 export function cleanInfoTopics(raw: unknown): InfoTopic[] {
@@ -32,11 +55,68 @@ export function cleanInfoTopics(raw: unknown): InfoTopic[] {
   return out;
 }
 
+/**
+ * What a hotel's website lets the bot do. Elegant's booking API can also make a booking; the Silver Sand code base
+ * (Silver Sand and Shiza Inn) only answers questions about rooms and existing bookings, so there staff must book.
+ */
+export function hotelCanRunBot(kind: string | null | undefined, staffBooks: boolean): boolean {
+  return kind === "elegant" || (kind === "silver_sand" && staffBooks);
+}
+
+/** The knowledge base doc a staff-mode bot answers from (one per hotel, in that hotel's own project). */
+export const KB_ANSWERS_DOC = { docType: "marketing_doc", slug: "guest-faq-bot" };
+
+/**
+ * The bot's answers, read from the hotel's knowledge base doc so there is one place to change them. The doc says
+ * "Status: APPROVED" and has a table "| Topic | English | ... |" under a heading with "Ready answers". A doc that is not
+ * approved gives no answers at all. A row still carrying a [placeholder], a note about another doc or a "hand over" note
+ * was written for us, not for guests, and is left out: staff answer that question.
+ * With `draft` (a test, where only the test numbers are answered) a doc that is not approved yet is read too.
+ */
+export function topicsFromKb(content: string | null | undefined, opts: { draft?: boolean } = {}): InfoTopic[] {
+  const doc = content ?? "";
+  // Only the first status line, above the first section, counts: a later note can't approve a draft.
+  const status = doc.split(/^##\s+/m)[0].match(/^[\s*_]*status[\s*_]*:[\s*_]*([a-z]+)/im)?.[1];
+  if (!opts.draft && status?.toLowerCase() !== "approved") return [];
+  const section = doc.split(/^##\s+/m).find((part) => /^[^\n]*ready answers/i.test(part));
+  if (!section) return [];
+  const rows = section
+    .split("\n")
+    .filter((line) => line.trim().startsWith("|"))
+    .map((line) => line.trim().replace(/^\||\|$/g, "").split("|").map((cell) => cell.trim()))
+    .slice(2); // the header and the line under it
+  return cleanInfoTopics(
+    rows
+      .filter(([title, body]) => title && body && !/[[\]`]|hand over|\b(?:doc|docs|knowledge base)\b|\b(?:see|refer to|from) [^.]*\bdocument\b/i.test(`${title} ${body}`))
+      .map(([title, body]) => ({ title: title.replace(/\s*\([\d,]+\)\s*$/, ""), body }))
+  );
+}
+
 export function parseBotSettings(raw: unknown, opts: { requireEnabled?: boolean } = {}): ParsedBotSettings {
   const s = (raw && typeof raw === "object" ? raw : {}) as StoredBotSettings;
   if (opts.requireEnabled !== false && s.enabled !== true) return { ok: false, problem: "The booking bot is off for this number." };
   const hotelName = typeof s.hotelName === "string" ? s.hotelName.trim() : "";
   if (hotelName.length < 2 || hotelName.length > 80) return { ok: false, problem: "Write the hotel's name (shown in the greeting)." };
+  const alertRaw = typeof s.alertEmail === "string" ? s.alertEmail.trim() : "";
+  const alertEmail = alertRaw ? parseEmail(alertRaw) : null;
+  if (alertRaw && alertEmail !== alertRaw.toLowerCase()) return { ok: false, problem: "The alert email is not a valid address." };
+  const alert = alertEmail ? { alertEmail } : {};
+  const testing = s.audience === "test" || (s.bookingMode === "staff" && s.audience !== "all");
+  const testNumbers = testing ? parseTestNumbers(s.testNumbers) : [];
+  if (testing) {
+    // A test must not block a room or send Meta a Purchase, and only a bot that books by itself can do that.
+    if (s.bookingMode !== "staff") return { ok: false, problem: "A test needs \"Staff\" under Who makes the booking, so that no real booking is made." };
+    if (!testNumbers) return { ok: false, problem: "One of the test numbers is not a phone number. Write one per line, like 0300 1234567." };
+    if (!testNumbers.length) return { ok: false, problem: "Write the phone numbers that may test the bot, or choose \"All guests\"." };
+    if (testNumbers.length > MAX_TEST_NUMBERS) return { ok: false, problem: `At most ${MAX_TEST_NUMBERS} test numbers.` };
+  }
+  if (s.bookingMode === "staff") {
+    // The bot takes no money and holds no room here, so none of the payment settings are needed. The alert is: without it
+    // a guest who is ready to book would wait and nobody would know.
+    // The answers are not settings: they come from the knowledge base (topicsFromKb).
+    if (!alertEmail) return { ok: false, problem: "Write the email that staff alerts go to (one that is open on the reception phone)." };
+    return { ok: true, config: { hotelName, staffBooks: true, ...(testNumbers?.length ? { testNumbers } : {}), alertEmail, advance: { mode: "none", value: 0 }, holdMinutes: 120, paymentText: "", refundNote: "", info: [] } };
+  }
   const mode = s.advanceMode === "none" ? "none" : s.advanceMode === "first_night" ? "first_night" : s.advanceMode === "percent" ? "percent" : null;
   if (!mode) return { ok: false, problem: "Choose the advance: a percent of the total, the first night, or none (pay at the hotel)." };
   const paymentText = typeof s.paymentText === "string" ? s.paymentText.trim() : "";
@@ -54,6 +134,7 @@ export function parseBotSettings(raw: unknown, opts: { requireEnabled?: boolean 
     ok: true,
     config: {
       hotelName,
+      ...alert,
       advance: { mode, value: mode === "percent" ? Math.round(value) : 0 },
       holdMinutes: mode === "none" && !(hold >= 15 && hold <= 1440) ? 120 : Math.round(hold),
       paymentText,

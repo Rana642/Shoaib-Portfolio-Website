@@ -76,7 +76,53 @@ Hotel side (Elegant): `/api/bot/booking` with `lookup`, `quote`, `create` (dupli
    on WhatsApp (the bot must show that booking and not offer a second one).
 
 ### Known limits
-- Elegant only (Silver Sand follows once its number is connected). English only. A guest can change dates only by starting over or asking staff.
+- English only. A guest can change dates only by starting over or asking staff.
 - The receipt link saved with the booking points to the chat in the ABS dashboard (needs a login); the photo itself stays in WhatsApp.
 - Hold release and confirmation messages need the 24-hour reply window to be open (the receipt photo opens it).
 - Confirmation by the hotel admin is noticed within about 5 minutes (the cron checks); from the portal also within 5 minutes.
+
+## Staff make the bookings (22 Dec 2026, Shoaib's decision) — built and tested, NOT switched on
+The bot now has two modes, chosen per number in the Booking bot card ("Who makes the booking"):
+- **Staff** (the choice for all three hotels; the default for a number that has no settings yet): the bot answers questions and collects dates,
+  guests, room, name and email (may be skipped). Then the chat goes to staff. It never calls `create` and tells the guest the room is not booked yet.
+- **The bot books by itself**: the 17 Nov flow above, unchanged. Settings saved before this choice existed stay in this mode.
+
+What staff mode adds:
+- **Alert email** (required to switch on): sent when a guest is handed over, with every answer so far and a `wa.me` link to the chat. An email, because the hotel's
+  one reception phone may be the same WhatsApp number guests write to, and a number can't message itself. Repeated every 10 minutes until a
+  person answers or the chat is resolved, 3 alerts at most (`sweepStaffAlerts`, in the every-minute cron). Canned texts don't count as an answer.
+- **Labels** on the chat: `qualified` when all the booking details were given (the email is optional), or `not a guest` for job seekers and vendors (one polite answer with a Book a room button, no alert).
+- A guest staying in the hotel now goes straight to staff. So does one the bot can't understand 3 times, and everyone when the rooms can't be loaded.
+- An unfinished conversation or an old handoff is forgotten 24 hours after the guest's last message, so a returning guest is answered again (both modes).
+
+**Answers come from the knowledge base (Shoaib, 22 Dec: the KB is the single base, every change goes there first).** In staff mode the bot reads the hotel's own
+`marketing_doc` / `guest-faq-bot` live, so nothing is pasted into the card. It uses the English column of the "Ready answers" table, and only when the doc says
+`Status: APPROVED`. Rows with a [placeholder], a pointer to another doc or a "hand over" note are skipped. The first 9 usable rows show in the list. Rates and free
+rooms still come live from the hotel's website. `WHATSAPP-BOT-HOTEL-INFO.md` is only for the self-booking mode.
+
+**Test with chosen numbers first (Shoaib, 22 Dec: Elegant is a test until the KB is complete).** "Who the bot answers" starts at *Test*: only the phone numbers written there
+are answered (`testNumbers`, 20 at most). Every other guest gets nothing from the bot: no reply, label or alert. A test works only in Staff mode, so it can't block a room or
+send Meta a Purchase, and it also reads `guest-faq-bot` answers that are still DRAFT. *All guests* is the launch: it needs APPROVED answers and Shoaib's yes.
+The reception phone itself can't be a test number when it is the hotel's WhatsApp number. Still switch off the ABS "Instant reply" only at launch, not for the test.
+
+A typed question is matched to an answer by the words of its title, or a facility its answer names (`topicAsked` in `engine.ts`).
+
+No new SQL: everything is stored in the existing `booking_bot` and `wa_bot_sessions.data`. Still needed before switch-on: the checklist above (steps 1 to 4),
+then step 5 with "Staff" and the alert email, then the test with your own number.
+
+Not built yet: the staff "make booking" button in the chat (dashboard entry, WhatsApp and email confirmation, Meta Purchase), Roman Urdu, voice notes, room photos,
+and the Silver Sand WhatsApp number (not connected yet).
+
+### Silver Sand and Shiza Inn
+Their sites have a read-only `POST /api/bot/booking` (`quote` and `lookup`, no `create`), so only Staff mode can be switched on for them (`hotelCanRunBot`).
+A group that no single room fits goes to staff, because they may need two rooms. Before switch-on, for each hotel: its site branch deployed, its number connected
+and linked to its project in ABS, its booking source connected (`project_booking_sources.site_url` is set by SQL, there is no field for it), its own `guest-faq-bot` approved, and its own alert email.
+
+Setting `site_url` (ABS Supabase, SQL editor), after the booking source is connected on the Bookings page. Look up the project's id first, and never
+use one hotel's website for another:
+
+```sql
+select s.project_id, p.name, s.kind, s.site_url from project_booking_sources s join client_projects p on p.id = s.project_id;
+-- Silver Sand: https://www.hotelsilversandmultan.com   Shiza Inn: https://hotelshizainn.com
+update project_booking_sources set site_url = 'https://hotelshizainn.com' where project_id = '<the project id from above>';
+```

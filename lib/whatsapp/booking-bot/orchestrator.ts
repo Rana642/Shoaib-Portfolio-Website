@@ -3,7 +3,7 @@
 // tested without any of them. runner.ts supplies the real ones.
 
 import { handle, type BotConfig, type BotOutput, type BotSession, type HotelApi } from "./engine";
-import { botInputFrom, quietReason, sessionStillValid, type BotGuestMessage } from "./input";
+import { ALERT_REPEAT_MINUTES, alertAction, botInputFrom, quietReason, sessionStillValid, type BotGuestMessage } from "./input";
 import { plainText, toInteractive } from "./messages";
 import { isOptInYes } from "../words";
 
@@ -31,6 +31,9 @@ export interface RunnerDeps {
   recordBooking(contactId: string, created: NonNullable<BotOutput["created"]>): Promise<void>;
   /** Mark the chat Intervened, so staff see it. */
   handoff(contactId: string): Promise<void>;
+  /** Tell staff something needs them (email). Does nothing when the number has no alert address. */
+  alertStaff(contactId: string, config: BotConfig, body: string): Promise<SendResult>;
+  tag(contactId: string, tags: NonNullable<BotOutput["tags"]>): Promise<void>;
   now(): Date;
   receiptLinkFor(contactId: string): string;
   log?(line: string): void;
@@ -45,6 +48,9 @@ export async function processGuestMessage(m: BotGuestMessage, deps: RunnerDeps):
   if (!account) return { ran: false, reason: "bot_off" };
   const contact = await deps.contact(m.contactId);
   if (!contact) return { ran: false, reason: "no_contact" };
+  // During a test real guests get nothing from the bot: no answer, no label, no alert.
+  const testers = account.config.testNumbers;
+  if (testers && !testers.includes(contact.wa_id.replace(/\D/g, ""))) return { ran: false, reason: "not_a_test_number" };
 
   const optIn = m.type === "text" && isOptInYes(m.body) ? await deps.optInOpen(contact.id, m.at) : false;
   // "Intervened" only silences the bot when a person really took the chat (not the phone app's canned greeting).
@@ -55,7 +61,7 @@ export async function processGuestMessage(m: BotGuestMessage, deps: RunnerDeps):
 
   const stored = await deps.loadSession(contact.id);
   if (stored?.lastWamid === m.wamid) return { ran: false, reason: "already_handled" }; // a webhook retry
-  const session = stored && sessionStillValid({ step: stored.session.step, updatedAt: stored.updatedAt }, contact.resolved_at) ? stored.session : null;
+  const session = stored && sessionStillValid({ step: stored.session.step, updatedAt: stored.updatedAt }, contact.resolved_at, deps.now().getTime()) ? stored.session : null;
 
   const input = botInputFrom(m, {
     phone: contact.wa_id,
@@ -70,6 +76,11 @@ export async function processGuestMessage(m: BotGuestMessage, deps: RunnerDeps):
   } catch (error) {
     deps.log?.(`engine failed: ${error instanceof Error ? error.message : String(error)}`);
     return { ran: false, reason: "error" };
+  }
+
+  // Remembered with the conversation, so the alert can be repeated until a person answers (sweepStaffAlerts).
+  if (out.handoff && out.staffAlert && account.config.alertEmail) {
+    out = { ...out, session: { ...out.session, data: { ...out.session.data, alert: { at: deps.now().toISOString(), text: out.staffAlert, tries: 1 } } } };
   }
 
   // Save first: a booking may just have been made, and a retry must not make a second one.
@@ -94,5 +105,56 @@ export async function processGuestMessage(m: BotGuestMessage, deps: RunnerDeps):
     sent += 1;
   }
   if (out.handoff) await deps.handoff(contact.id).catch((e) => deps.log?.(`handoff failed: ${e instanceof Error ? e.message : e}`));
+  if (out.tags) await deps.tag(contact.id, out.tags).catch((e) => deps.log?.(`tag failed: ${e instanceof Error ? e.message : e}`));
+  if (out.staffAlert && account.config.alertEmail) {
+    const r = await deps.alertStaff(contact.id, account.config, out.staffAlert).catch((e) => ({ error: e instanceof Error ? e.message : String(e) }) as SendResult);
+    if (r.error) deps.log?.(`staff alert failed: ${r.error}`);
+  }
   return { ran: true, sent };
+}
+
+export type WaitingAlert = { contactId: string; accountId: string; data: BotSession["data"]; updatedAt: string };
+export interface AlertDeps {
+  /** Handed-over chats whose last alert is older than this time, longest waiting first. */
+  waiting(olderThanIso: string): Promise<WaitingAlert[]>;
+  /** A person has written to the guest since then, or the chat was resolved. */
+  answered(contactId: string, sinceIso: string): Promise<boolean>;
+  /** Save the conversation's data; false when it changed meanwhile (the guest wrote, or another run took this alert). */
+  claim(row: WaitingAlert, expectedTries: number, next: BotSession["data"]): Promise<boolean>;
+  send(row: WaitingAlert, body: string): Promise<SendResult>;
+  now(): Date;
+  log?(line: string): void;
+}
+
+/** Send the alert again for guests nobody has answered. Stops when the time budget is used; the next run carries on. */
+export async function repeatStaffAlerts(deps: AlertDeps, budgetMs = 15_000): Promise<{ repeated: number }> {
+  const started = deps.now().getTime();
+  let repeated = 0;
+  for (const row of await deps.waiting(new Date(started - ALERT_REPEAT_MINUTES * 60_000).toISOString())) {
+    const now = deps.now();
+    if (now.getTime() - started > budgetMs) break;
+    const alert = row.data.alert;
+    if (!alert) continue;
+    try {
+      const action = alertAction(alert, await deps.answered(row.contactId, alert.at), now.getTime());
+      if (action === "wait") continue;
+      if (action === "stop") {
+        await deps.claim(row, alert.tries, { ...row.data, alert: undefined });
+        continue;
+      }
+      // Claimed before sending, so two runs can't both send it.
+      const next = { ...alert, at: now.toISOString(), tries: alert.tries + 1 };
+      if (!(await deps.claim(row, alert.tries, { ...row.data, alert: next }))) continue;
+      const r = await deps.send(row, `Still waiting (alert ${next.tries}): ${alert.text}`).catch((e) => ({ error: e instanceof Error ? e.message : String(e) }) as SendResult);
+      if (!r.error) repeated += 1;
+      else {
+        deps.log?.(`alert repeat: ${r.error}`);
+        // Not delivered, so it doesn't count towards the limit. Tried again in 10 minutes.
+        await deps.claim(row, next.tries, { ...row.data, alert: { ...next, tries: alert.tries } });
+      }
+    } catch (error) {
+      deps.log?.(`alert ${row.contactId}: ${error instanceof Error ? error.message : String(error)}`);
+    }
+  }
+  return { repeated };
 }

@@ -6,6 +6,15 @@ context (decisions, gotchas, rules) is in the second-brain vault:
 
 
 
+## 2026-12-22 — WhatsApp booking bot: staff make the bookings (branch, not merged, not switched on)
+- **Shoaib's decision:** the bot collects the guest's details and answers questions, then hands the guest to staff, who make the booking. Same flow for Elegant, Silver Sand and Shiza Inn.
+- New mode "Staff" in the Booking bot card, an alert email repeated every 10 minutes until a person answers (3 at most), labels `qualified` / `not a guest`. Details in `docs/WHATSAPP-BOOKING-BOT.md`.
+- In staff mode the answers come live from the KB doc `guest-faq-bot` once it says `Status: APPROVED` (all three hotels have a draft).
+- Silver Sand and Shiza Inn can run the bot too, in Staff mode only; their sites get a read-only bot endpoint (own branches).
+- Test mode: until "All guests" is chosen the bot answers only the listed test numbers (Elegant tests first, launch after the KB is complete). Typed questions like "location?" get the answer.
+- 139 bot tests pass. No SQL. Not tested on a real WhatsApp number.
+- **Pending:** the alert email for Elegant, the staff "make booking" button with confirmations, Roman Urdu, voice notes, photos, connecting the Silver Sand number.
+
 ## 2026-12-21 — Client portal: "Connect with Facebook", Reels from the client planner, no-account check
 - **Facebook login in the portal** (feature `facebook`, off by default, `/portal/facebook`): a client signs in with their own profile and puts their Pages, with the linked Instagram, on their own projects. Asked for Serge (Aya Business Hub, CLIF).
   - Login in the new table `portal_facebook_logins`, apart from Shoaib's `social_connections`. Same Planner app and callback; state `pfb:` plus a cookie.

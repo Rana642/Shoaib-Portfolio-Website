@@ -2,11 +2,12 @@ import "server-only";
 import { db } from "../../dashboard/db";
 import { decryptField } from "../../api-vault-crypto";
 import { optInQuestionOpen, sendInteractive, sendText, updateChat, type GuestMessage } from "../index";
-import { parseBotSettings } from "./config";
+import { hotelCanRunBot, KB_ANSWERS_DOC, parseBotSettings, topicsFromKb } from "./config";
 import type { BotConfig, BotSession, HotelApi } from "./engine";
 import { makeHotelApi } from "./hotel-api";
 import { holdAction } from "./input";
-import { processGuestMessage, type ContactRow, type RunnerDeps, type StoredSession } from "./orchestrator";
+import { fromEmail, isResendConfigured, resend } from "../../resend";
+import { processGuestMessage, repeatStaffAlerts, type ContactRow, type RunnerDeps, type StoredSession } from "./orchestrator";
 
 /**
  * The booking bot's connection to the real world: database, WhatsApp and the hotel's booking API.
@@ -20,7 +21,7 @@ const log = (line: string) => console.error("[booking-bot]", line);
 
 type AccountRow = { id: string; project_id: string | null; booking_bot: unknown };
 
-/** The bot's settings and hotel API for one number, or null when the bot is off / the number isn't a connected Elegant. */
+/** The bot's settings and hotel API for one number, or null when the bot is off / the number has no hotel connected that can run it. */
 async function loadAccount(accountId: string): Promise<{ config: BotConfig; api: HotelApi } | null> {
   const { data } = await db.from("wa_accounts").select("id, project_id, booking_bot").eq("id", accountId).maybeSingle();
   const a = data as AccountRow | null;
@@ -28,11 +29,19 @@ async function loadAccount(accountId: string): Promise<{ config: BotConfig; api:
   const parsed = parseBotSettings(a.booking_bot);
   if (!parsed.ok) return null;
   const { data: src } = await db.from("project_booking_sources").select("kind, key_enc, site_url").eq("project_id", a.project_id).maybeSingle();
-  // The booking API exists on the Elegant site only (Silver Sand follows).
-  if (!src || src.kind !== "elegant" || !src.site_url) return null;
+  if (!src?.site_url || !hotelCanRunBot(src.kind as string, parsed.config.staffBooks === true)) return null;
   const api = makeHotelApi({ url: `${String(src.site_url).replace(/\/$/, "")}/api/bot/booking`, key: decryptField(src.key_enc as string) });
-  return { config: parsed.config, api };
+  if (!parsed.config.staffBooks) return { config: parsed.config, api };
+  return { config: { ...parsed.config, info: await kbTopics(a.project_id, { draft: !!parsed.config.testNumbers }) }, api };
 }
+
+/** This hotel's approved answers (in a test the draft ones too), read fresh each time: a change in the knowledge base is what the next guest gets. */
+export async function kbTopics(projectId: string, opts: { draft?: boolean } = {}) {
+  const { data, error } = await db.from("project_knowledge_docs").select("content").eq("project_id", projectId).eq("doc_type", KB_ANSWERS_DOC.docType).eq("slug", KB_ANSWERS_DOC.slug).maybeSingle();
+  if (error) log(`knowledge base: ${error.code ?? error.message}`);
+  return topicsFromKb(data?.content as string | undefined, opts);
+}
+
 async function loadContact(contactId: string): Promise<ContactRow | null> {
   const { data } = await db
     .from("wa_contacts")
@@ -73,6 +82,36 @@ async function saveSession(contactId: string, accountId: string, s: BotSession, 
   if (error) throw new Error(`session not saved: ${error.code ?? error.message}`);
 }
 
+/**
+ * Messages a person typed: sent from the phone app or the inbox since then, and not a canned text. A text that went to 5 or
+ * more different guests word for word is canned (the app's greeting, a saved quick reply).
+ */
+async function personWroteSince(contactId: string, since: string): Promise<boolean> {
+  const { data } = await db.from("wa_messages").select("body, via").eq("contact_id", contactId).eq("direction", "out").in("via", ["app", "api"]).gte("sent_at", since).order("sent_at", { ascending: false }).limit(10);
+  for (const msg of data ?? []) {
+    const body = (msg.body as string | null)?.trim();
+    if (!body) return true; // a photo or voice note from staff
+    const { data: same } = await db.from("wa_messages").select("contact_id").eq("direction", "out").eq("via", msg.via as string).eq("body", body).limit(8);
+    if (new Set((same ?? []).map((r) => r.contact_id)).size < 5) return true;
+  }
+  return false;
+}
+
+/** The alert email: the guest's answers, and a link that opens their chat on the reception phone. */
+async function alertStaff(contactId: string, config: BotConfig, body: string): Promise<{ ok?: true; error?: string }> {
+  if (!config.alertEmail) return { ok: true };
+  if (!isResendConfigured) return { error: "email is not set up" };
+  const { data } = await db.from("wa_contacts").select("wa_id").eq("id", contactId).maybeSingle();
+  const [subject] = body.split("\n");
+  const { error } = await resend.emails.send({
+    from: fromEmail,
+    to: config.alertEmail,
+    subject: `${config.hotelName}: ${subject}`.slice(0, 200),
+    text: `${body}\n\nOpen the chat: https://wa.me/${String(data?.wa_id ?? "").replace(/\D/g, "")}\n\nPlease answer the guest in this hotel's WhatsApp. The alert is repeated until someone does.`,
+  });
+  return error ? { error: error.message } : { ok: true };
+}
+
 const realDeps = (): RunnerDeps => ({
   account: async (id) => {
     const a = await loadAccount(id);
@@ -82,19 +121,7 @@ const realDeps = (): RunnerDeps => ({
   loadSession,
   saveSession: (contactId, accountId, s, wamid) => saveSession(contactId, accountId, s, wamid),
   optInOpen: optInQuestionOpen,
-  staffIsChatting: async (contactId) => {
-    // Messages a person typed: sent from the phone app or the inbox in the last 24 hours, and not a canned text. A text that
-    // went to 5 or more different guests word for word is canned (the app's greeting, a saved quick reply).
-    const since = new Date(Date.now() - 24 * 3600 * 1000).toISOString();
-    const { data } = await db.from("wa_messages").select("body, via").eq("contact_id", contactId).eq("direction", "out").in("via", ["app", "api"]).gte("sent_at", since).order("sent_at", { ascending: false }).limit(10);
-    for (const msg of data ?? []) {
-      const body = (msg.body as string | null)?.trim();
-      if (!body) return true; // a photo or voice note from staff
-      const { data: same } = await db.from("wa_messages").select("contact_id").eq("direction", "out").eq("via", msg.via as string).eq("body", body).limit(8);
-      if (new Set((same ?? []).map((r) => r.contact_id)).size < 5) return true;
-    }
-    return false;
-  },
+  staffIsChatting: (contactId) => personWroteSince(contactId, new Date(Date.now() - 24 * 3600 * 1000).toISOString()),
   sendText: async (contactId, body) => {
     const r = await sendText(contactId, body, "auto", { kind: "booking_bot" });
     return "error" in r ? { error: r.error } : { ok: true };
@@ -116,6 +143,13 @@ const realDeps = (): RunnerDeps => ({
   },
   handoff: async (contactId) => {
     await updateChat(contactId, { handoff: "intervene" });
+  },
+  alertStaff,
+  tag: async (contactId, tags) => {
+    const { data } = await db.from("wa_contacts").select("tags").eq("id", contactId).maybeSingle();
+    const now = (data?.tags as string[] | null) ?? [];
+    const r = await updateChat(contactId, { tags: [...now.filter((t) => t !== tags.remove && t !== tags.add), tags.add] });
+    if ("error" in r) throw new Error(r.error);
   },
   now: () => new Date(),
   receiptLinkFor: (contactId) => `${appBase()}/dashboard/whatsapp?chat=${contactId}`,
@@ -204,4 +238,41 @@ export async function sweepBookingBots(now: Date = new Date()): Promise<{ releas
     }
   }
   return out;
+}
+
+/**
+ * Every minute: a guest who was handed to staff and has had no answer from a person for 10 minutes is announced again, up
+ * to 3 alerts in all.
+ */
+export async function sweepStaffAlerts(): Promise<{ repeated: number }> {
+  return repeatStaffAlerts({
+    waiting: async (olderThan) => {
+      const { data, error } = await db
+        .from("wa_bot_sessions")
+        .select("contact_id, account_id, data, updated_at")
+        .eq("step", "handoff")
+        .lte("data->alert->>at", olderThan)
+        .gt("updated_at", new Date(Date.now() - 24 * 3600 * 1000).toISOString())
+        .order("data->alert->>at", { ascending: true })
+        .limit(50);
+      if (error) throw new Error(`alerts: ${error.code ?? error.message}`);
+      return (data ?? []).map((r) => ({ contactId: r.contact_id as string, accountId: r.account_id as string, data: r.data as BotSession["data"], updatedAt: r.updated_at as string }));
+    },
+    answered: async (contactId, since) => {
+      const contact = await loadContact(contactId);
+      if (!contact || (contact.resolved_at && new Date(contact.resolved_at) > new Date(since))) return true;
+      return personWroteSince(contactId, since);
+    },
+    claim: async (row, tries, next) => {
+      const { data, error } = await db.from("wa_bot_sessions").update({ data: next }).eq("contact_id", row.contactId).eq("updated_at", row.updatedAt).eq("data->alert->>tries", String(tries)).select("contact_id");
+      if (error) throw new Error(error.message);
+      return !!data?.length;
+    },
+    send: async (row, body) => {
+      const acct = await loadAccount(row.accountId);
+      return acct ? alertStaff(row.contactId, acct.config, body) : { ok: true };
+    },
+    now: () => new Date(),
+    log,
+  });
 }

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { botInputFrom, holdAction, quietReason, sessionStillValid, type BotGuestMessage } from "./input";
+import { alertAction, botInputFrom, holdAction, quietReason, sessionStillValid, type BotGuestMessage } from "./input";
 
 const msg = (over: Partial<BotGuestMessage>): BotGuestMessage => ({ accountId: "a", contactId: "c", wamid: "w", type: "text", body: "hi", at: "2026-11-17T05:00:00Z", raw: {}, ...over });
 const extra = { phone: "923001234567", profileName: "Ali Raza", ref: { src: "FB", code: "EFC1" }, receiptLink: "https://adsbyshoaib.com/x" };
@@ -82,5 +82,27 @@ describe("holdAction", () => {
   });
   it("no hold, no action", () => {
     assert.equal(holdAction({ holdUntil: null, remindedAt: null }, now, 120), "none");
+  });
+});
+
+describe("alertAction", () => {
+  const at = "2026-11-17T10:00:00Z";
+  const min = (n: number) => Date.parse(at) + n * 60_000;
+  it("repeats after 10 minutes without an answer, 3 alerts at most, and stops when a person answers", () => {
+    assert.equal(alertAction({ at, tries: 1 }, false, min(9)), "wait");
+    assert.equal(alertAction({ at, tries: 1 }, false, min(10)), "repeat");
+    assert.equal(alertAction({ at, tries: 1 }, true, min(10)), "stop");
+    assert.equal(alertAction({ at, tries: 3 }, false, min(10)), "stop");
+  });
+});
+
+describe("a conversation left for a day", () => {
+  const now = Date.parse("2026-11-18T10:00:00Z");
+  it("starts afresh, except a booking waiting for its receipt", () => {
+    assert.equal(sessionStillValid({ step: "handoff", updatedAt: "2026-11-17T09:00:00Z" }, null, now), false);
+    assert.equal(sessionStillValid({ step: "ask_nights", updatedAt: "2026-11-17T09:00:00Z" }, null, now), false);
+    assert.equal(sessionStillValid({ step: "ask_nights", updatedAt: "2026-11-17T10:00:00Z" }, null, now), true);
+    assert.equal(sessionStillValid({ step: "ask_nights", updatedAt: "2026-11-17T09:59:59.999Z" }, null, now), false);
+    assert.equal(sessionStillValid({ step: "await_receipt", updatedAt: "2026-11-17T09:00:00Z" }, null, now), true);
   });
 });
