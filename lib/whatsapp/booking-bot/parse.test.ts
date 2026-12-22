@@ -85,6 +85,10 @@ describe("parseName", () => {
 });
 
 describe("findBookingRef", () => {
+  it("knows the refs of all three hotels", () => {
+    assert.equal(findBookingRef("my booking is hss-7K2Q9P"), "HSS-7K2Q9P");
+    assert.equal(findBookingRef("Ref HSI-AACAC7 please"), "HSI-AACAC7");
+  });
   it("finds the ref the website puts in its WhatsApp message", () => {
     assert.equal(findBookingRef("📋 *Booking Ref:* HE-CAMHUD\nRoom: King"), "HE-CAMHUD");
     assert.equal(findBookingRef("my ref is he-4esssv ok"), "HE-4ESSSV");

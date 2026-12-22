@@ -10,7 +10,7 @@
 // the chat goes to staff with everything the guest said. It never creates a booking or says a room is reserved. Job seekers
 // and vendors get one polite answer and never reach staff.
 
-import { addDays, parseDate, parseEmail, parseGuests, parseName, parseNights, roundUp100, todayKarachi } from "./parse";
+import { addDays, findBookingRef, parseDate, parseEmail, parseGuests, parseName, parseNights, roundUp100, todayKarachi } from "./parse";
 
 export type BotMessage =
   | { type: "text"; body: string }
@@ -288,6 +288,10 @@ async function runQuote(s: BotSession, deps: BotDeps): Promise<BotOutput> {
     return { session: { ...s, step: "ask_checkin" }, messages: [buttons(`Sorry, I couldn't check the rooms right now (${clip(q.error, 80)}).`, [["staff", "Talk to staff"], ["dates", "Try again"]])] };
   }
   const open = q.rooms.filter((r) => r.available).sort((a, b) => a.total - b.total).slice(0, 10);
+  // Not sold out, but no single room fits the group (a family that needs two rooms): that is a guest for staff.
+  if (!open.length && deps.config.staffBooks && q.rooms.some((r) => /^sleeps/i.test(r.reason ?? ""))) {
+    return handoffOutput({ ...s, data: d }, "Guest wants to book, but no free room fits the whole group. They may need more than one room.");
+  }
   if (!open.length) {
     return { session: { ...s, step: "ask_checkin", strikes: 0 }, messages: [buttons(`Sorry, we have no room for ${day(d.checkIn!)} to ${day(checkOut)} for ${d.adults} guest${d.adults! > 1 ? "s" : ""}. Would you like other dates?`, [["dates", "Other dates"], ["staff", "Talk to staff"]])] };
   }
@@ -407,7 +411,7 @@ async function nextStep(session: BotSession | null, input: BotInput, deps: BotDe
   // A new conversation, or the guest greets again after finishing.
   // (A button or list tap with no saved session is an answer to an older menu: it is handled as the menu step.)
   if ((!session && input.kind !== "button" && input.kind !== "list") || s.step === "done" || (input.kind === "text" && MENU_WORDS.test(said) && (s.step === "menu" || s.step === "existing"))) {
-    const refInText = (input.text ?? "").match(/\b(HE-[A-Z0-9]{4,12})\b/i)?.[1];
+    const refInText = findBookingRef(input.text) ?? undefined;
     // A first message that is already a booking request goes straight to the questions, unless a booking exists.
     return start(input, deps, refInText);
   }

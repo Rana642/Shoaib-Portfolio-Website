@@ -12,7 +12,7 @@ import { accountOfChat, createTemplate, deleteTemplate, listTemplates, sendTempl
 import type { TemplateInput } from "../../whatsapp/template-shared";
 import { cancelBroadcast, createBroadcast, previewAudience, type Audience } from "../../whatsapp/broadcasts";
 import { addQuickReplyTo, automationSchema, deleteQuickReplyById, saveAutomation } from "../../whatsapp/automation-settings";
-import { cleanInfoTopics, parseBotSettings } from "../../whatsapp/booking-bot/config";
+import { cleanInfoTopics, hotelCanRunBot, parseBotSettings } from "../../whatsapp/booking-bot/config";
 
 async function assertAuthed() {
   const user = await getAdminUser();
@@ -117,7 +117,7 @@ export async function saveWhatsAppAutomation(accountId: string, settings: z.infe
 
 /**
  * The WhatsApp booking bot's settings for one number. It can only be switched on when every setting is filled in sensibly
- * and the number belongs to a business whose bookings are connected (Elegant: the bot books through the hotel's own site).
+ * and the number belongs to a business whose bookings are connected: the bot reads rooms and prices from the hotel's own site (hotelCanRunBot says which hotel can do what).
  */
 export async function saveBookingBotSettings(accountId: string, input: unknown) {
   await assertAuthed();
@@ -131,7 +131,8 @@ export async function saveBookingBotSettings(accountId: string, input: unknown) 
     const { data: src } = acct?.project_id
       ? await db.from("project_booking_sources").select("kind, site_url").eq("project_id", acct.project_id).maybeSingle()
       : { data: null };
-    if (src?.kind !== "elegant" || !src.site_url) return { error: "This number's business has no connected Elegant booking source, so the bot can't book. Connect it first (Bookings source)." };
+    if (!src?.site_url) return { error: "This number's business has no connected booking source, so the bot can't read rooms and prices. Connect it first (Bookings source)." };
+    if (!hotelCanRunBot(src.kind as string, raw.bookingMode === "staff")) return { error: "For this hotel only staff can make the booking. Choose Staff under \"Who makes the booking\"." };
   }
   const text = (v: unknown, n: number) => (typeof v === "string" ? v.trim().slice(0, n) : "");
   const stored = {

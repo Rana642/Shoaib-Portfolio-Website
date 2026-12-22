@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { parseBotSettings, topicsFromKb } from "./config";
+import { hotelCanRunBot, parseBotSettings, topicsFromKb } from "./config";
 
 const GOOD = { enabled: true, hotelName: "Hotel Elegant Executive Suites", advanceMode: "percent", advanceValue: 30, holdMinutes: 120, paymentText: "Easypaisa 0300 0000000 (Hotel Elegant)" };
 
@@ -125,5 +125,15 @@ Status: ${status}
   it("in staff mode answers typed into the settings are ignored, so there is one source", () => {
     const r = parseBotSettings({ enabled: true, hotelName: "Hotel Elegant", bookingMode: "staff", alertEmail: "a@b.com", info: [{ title: "Old", body: "Old answer" }] });
     assert.ok(r.ok && r.config.info.length === 0);
+  });
+});
+
+describe("which hotel can run the bot", () => {
+  it("Silver Sand and Shiza Inn only with staff booking, Elegant both ways, anything else never", () => {
+    assert.equal(hotelCanRunBot("silver_sand", true), true);
+    assert.equal(hotelCanRunBot("silver_sand", false), false);
+    assert.equal(hotelCanRunBot("elegant", false), true);
+    assert.equal(hotelCanRunBot("other", true), false);
+    assert.equal(hotelCanRunBot(null, true), false);
   });
 });

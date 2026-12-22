@@ -571,6 +571,18 @@ describe("staff make the bookings (the bot only collects)", () => {
     assert.match(out.staffAlert!, /could not load the rooms/);
   });
 
+  it("a group too big for every room goes to staff, but sold-out dates offer other dates", async () => {
+    const steps = [text("book a room"), text("5 Dec"), button("n_2"), text("4 adults")];
+    const none = (reason: string) => staffDeps(fakeApi({ quote: async () => ({ ok: true, nights: 2, rooms: ROOMS.map((r) => ({ ...r, available: false, reason })) }) }));
+    const big = await run(steps, none("Sleeps up to 2 guests."));
+    assert.equal(big.session.step, "handoff");
+    assert.match(big.staffAlert!, /more than one room/);
+    assert.match(big.staffAlert!, /4 adults/);
+    const full = await run(steps, none("Fully booked on these dates."));
+    assert.equal(full.handoff, undefined);
+    assert.ok(buttonIds(full.messages).includes("dates"));
+  });
+
   it("a guest staying now goes straight to staff", async () => {
     const out = await handle(null, text("Hi"), staffDeps(fakeApi({ lookup: async () => ({ ok: true, bookings: [own({ status: "checked_in" })] }) })));
     assert.equal(out.handoff, true);

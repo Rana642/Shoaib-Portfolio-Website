@@ -36,6 +36,14 @@ export function cleanInfoTopics(raw: unknown): InfoTopic[] {
   return out;
 }
 
+/**
+ * What a hotel's website lets the bot do. Elegant's booking API can also make a booking; the Silver Sand code base
+ * (Silver Sand and Shiza Inn) only answers questions about rooms and existing bookings, so there staff must book.
+ */
+export function hotelCanRunBot(kind: string | null | undefined, staffBooks: boolean): boolean {
+  return kind === "elegant" || (kind === "silver_sand" && staffBooks);
+}
+
 /** The knowledge base doc a staff-mode bot answers from (one per hotel, in that hotel's own project). */
 export const KB_ANSWERS_DOC = { docType: "marketing_doc", slug: "guest-faq-bot" };
 

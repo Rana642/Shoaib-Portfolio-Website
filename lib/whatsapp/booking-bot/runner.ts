@@ -2,7 +2,7 @@ import "server-only";
 import { db } from "../../dashboard/db";
 import { decryptField } from "../../api-vault-crypto";
 import { optInQuestionOpen, sendInteractive, sendText, updateChat, type GuestMessage } from "../index";
-import { KB_ANSWERS_DOC, parseBotSettings, topicsFromKb } from "./config";
+import { hotelCanRunBot, KB_ANSWERS_DOC, parseBotSettings, topicsFromKb } from "./config";
 import type { BotConfig, BotSession, HotelApi } from "./engine";
 import { makeHotelApi } from "./hotel-api";
 import { holdAction } from "./input";
@@ -21,7 +21,7 @@ const log = (line: string) => console.error("[booking-bot]", line);
 
 type AccountRow = { id: string; project_id: string | null; booking_bot: unknown };
 
-/** The bot's settings and hotel API for one number, or null when the bot is off / the number isn't a connected Elegant. */
+/** The bot's settings and hotel API for one number, or null when the bot is off / the number has no hotel connected that can run it. */
 async function loadAccount(accountId: string): Promise<{ config: BotConfig; api: HotelApi } | null> {
   const { data } = await db.from("wa_accounts").select("id, project_id, booking_bot").eq("id", accountId).maybeSingle();
   const a = data as AccountRow | null;
@@ -29,8 +29,7 @@ async function loadAccount(accountId: string): Promise<{ config: BotConfig; api:
   const parsed = parseBotSettings(a.booking_bot);
   if (!parsed.ok) return null;
   const { data: src } = await db.from("project_booking_sources").select("kind, key_enc, site_url").eq("project_id", a.project_id).maybeSingle();
-  // The booking API exists on the Elegant site only (Silver Sand follows).
-  if (!src || src.kind !== "elegant" || !src.site_url) return null;
+  if (!src?.site_url || !hotelCanRunBot(src.kind as string, parsed.config.staffBooks === true)) return null;
   const api = makeHotelApi({ url: `${String(src.site_url).replace(/\/$/, "")}/api/bot/booking`, key: decryptField(src.key_enc as string) });
   if (!parsed.config.staffBooks) return { config: parsed.config, api };
   return { config: { ...parsed.config, info: await kbTopics(a.project_id) }, api };

@@ -116,9 +116,9 @@ export function parseEmail(text: string): string | null {
   return m && m[0].length <= 120 ? m[0].toLowerCase() : null;
 }
 
-/** A booking ref typed or pasted by the guest, e.g. from the website's WhatsApp message: "Booking Ref: HE-AB12CD". */
+/** A booking ref typed or pasted by the guest, e.g. from the website's WhatsApp message: "Booking Ref: HE-AB12CD" (HE Elegant, HSS Silver Sand, HSI Shiza Inn). */
 export function findBookingRef(text: string | null | undefined): string | null {
-  const m = (text ?? "").match(/\b(HE-[A-Z0-9]{4,12})\b/i);
+  const m = (text ?? "").match(/\b((?:HE|HSS|HSI)-[A-Z0-9]{4,12})\b/i);
   return m ? m[1].toUpperCase() : null;
 }
 
