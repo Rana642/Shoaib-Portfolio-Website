@@ -9,6 +9,8 @@ export type BookingBotSettings = {
   hotelName: string;
   bookingMode: "staff" | "bot";
   alertEmail: string;
+  audience: "test" | "all";
+  testNumbers: string;
   advanceMode: "percent" | "first_night" | "none";
   advanceValue: number;
   holdMinutes: number;
@@ -68,6 +70,25 @@ export function BookingBotCard({ initial, kbTopics, onSave }: { initial: Booking
       </div>
       {(staffBooks || s.alertEmail.trim()) && <p className="text-tag text-ink-subtle">If nobody answers a guest within 10 minutes the alert is sent again, 3 alerts at most.</p>}
 
+      <div className="grid gap-3 sm:grid-cols-2">
+        <label className="block text-small font-medium">
+          Who the bot answers
+          <select value={s.audience} onChange={(e) => set({ audience: e.target.value as BookingBotSettings["audience"] })} className={`${inputClasses} mt-1`}>
+            <option value="test">Test: only the numbers I write here</option>
+            <option value="all">All guests</option>
+          </select>
+        </label>
+        {s.audience === "test" && (
+          <label className="block text-small font-medium">
+            Test numbers (one per line)
+            <textarea rows={3} value={s.testNumbers} onChange={(e) => set({ testNumbers: e.target.value })} className={`${inputClasses} mt-1`} maxLength={600} placeholder="0300 1234567" />
+          </label>
+        )}
+      </div>
+      {s.audience === "test" && (
+        <p className="text-tag text-ink-subtle">Real guests get nothing from the bot during a test. It makes no booking and sends nothing to Meta, and it may use answers that are not approved yet.</p>
+      )}
+
       {!staffBooks && (
       <>
       <div className="grid gap-3 sm:grid-cols-3">
@@ -121,7 +142,7 @@ export function BookingBotCard({ initial, kbTopics, onSave }: { initial: Booking
             ))}
           </ul>
         ) : (
-          <p className="text-small text-ink-muted">No approved answers yet. The bot gives live rates and sends other questions to staff.</p>
+          <p className="text-small text-ink-muted">{s.audience === "test" ? "No answers found." : "No approved answers yet."} The bot gives live rates and sends other questions to staff.</p>
         )}
       </div>
       ) : (
@@ -159,7 +180,7 @@ export function BookingBotCard({ initial, kbTopics, onSave }: { initial: Booking
           onClick={() =>
             start(async () => {
               const r = await onSave(s);
-              setMsg(r?.error ? { ok: false, text: r.error } : { ok: true, text: s.enabled ? "Saved. The bot is on for this number." : "Saved. The bot is off." });
+              setMsg(r?.error ? { ok: false, text: r.error } : { ok: true, text: s.enabled ? (s.audience === "test" ? "Saved. The bot is on for the test numbers only." : "Saved. The bot is on for all guests of this number.") : "Saved. The bot is off." });
             })
           }
         >

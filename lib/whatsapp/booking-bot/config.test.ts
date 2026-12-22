@@ -76,7 +76,7 @@ describe("hotel info topics and no-advance hotels", () => {
 });
 
 describe("staff make the bookings", () => {
-  const STAFF = { enabled: true, hotelName: "Hotel Elegant Executive Suites", bookingMode: "staff", alertEmail: "Desk@Hotel.test" };
+  const STAFF = { enabled: true, hotelName: "Hotel Elegant Executive Suites", bookingMode: "staff", alertEmail: "Desk@Hotel.test", audience: "all" };
   it("needs an alert email, and no payment settings", () => {
     const r = parseBotSettings(STAFF);
     assert.ok(r.ok && r.config.staffBooks === true && r.config.alertEmail === "desk@hotel.test" && r.config.advance.mode === "none");
@@ -127,7 +127,7 @@ Status: ${status}
     for (const d of [doc("DRAFT, waiting to be approved"), doc("not approved"), doc("DRAFT").replace("- Never guess.", "Status: APPROVED"), doc("DRAFT\nStatus: APPROVED"), "", null, undefined, "Status: APPROVED"]) assert.deepEqual(topicsFromKb(d), []);
   });
   it("in staff mode answers typed into the settings are ignored, so there is one source", () => {
-    const r = parseBotSettings({ enabled: true, hotelName: "Hotel Elegant", bookingMode: "staff", alertEmail: "a@b.com", info: [{ title: "Old", body: "Old answer" }] });
+    const r = parseBotSettings({ enabled: true, hotelName: "Hotel Elegant", bookingMode: "staff", audience: "all", alertEmail: "a@b.com", info: [{ title: "Old", body: "Old answer" }] });
     assert.ok(r.ok && r.config.info.length === 0);
   });
 });
@@ -139,5 +139,29 @@ describe("which hotel can run the bot", () => {
     assert.equal(hotelCanRunBot("elegant", false), true);
     assert.equal(hotelCanRunBot("other", true), false);
     assert.equal(hotelCanRunBot(null, true), false);
+  });
+});
+
+describe("a test with chosen numbers", () => {
+  const BASE = { enabled: true, hotelName: "Hotel Elegant", bookingMode: "staff", alertEmail: "a@b.com" };
+  it("staff mode is a test until All guests is chosen, and a test needs numbers", () => {
+    assert.equal(parseBotSettings(BASE).ok, false);
+    assert.equal(parseBotSettings({ ...BASE, audience: "test", testNumbers: " \n" }).ok, false);
+    const r = parseBotSettings({ ...BASE, testNumbers: "0300 1234567\n+92 300 1234567, 3017654321\n+44 7700 900123" });
+    assert.deepEqual(r.ok && r.config.testNumbers, ["923001234567", "923017654321", "447700900123"]);
+    const all = parseBotSettings({ ...BASE, audience: "all", testNumbers: "0300 1234567" });
+    assert.equal(all.ok && all.config.testNumbers, undefined);
+    assert.equal(all.ok, true);
+  });
+  it("refuses something that is not a number, and a bot that books by itself", () => {
+    assert.equal(parseBotSettings({ ...BASE, testNumbers: "0300 1234567\nreception" }).ok, false);
+    assert.equal(parseBotSettings({ ...BASE, testNumbers: "12345" }).ok, false);
+    const r = parseBotSettings({ ...BASE, bookingMode: "bot", audience: "test", testNumbers: "0300 1234567", advanceMode: "none" });
+    assert.match(r.ok ? "" : r.problem, /no real booking/);
+  });
+  it("only a test reads answers that are not approved", () => {
+    const doc = "Status: DRAFT\n\n## A. Ready answers\n| Topic | English |\n|---|---|\n| Location | Gulgasht |";
+    assert.deepEqual(topicsFromKb(doc), []);
+    assert.deepEqual(topicsFromKb(doc, { draft: true }), [{ title: "Location", body: "Gulgasht" }]);
   });
 });

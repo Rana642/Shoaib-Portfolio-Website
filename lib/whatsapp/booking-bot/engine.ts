@@ -75,6 +75,8 @@ export type BotConfig = {
   refundNote: string;
   /** Staff make the bookings: the bot collects the details and hands the guest over, and never books by itself. */
   staffBooks?: boolean;
+  /** A test: only these WhatsApp numbers (digits, with the country code) are answered. Not set: every guest is. */
+  testNumbers?: string[];
   /** Where staff alerts go. */
   alertEmail?: string;
   /** This hotel's own facts (location, check-in, policies...). Empty: "Rates & info" shows the rates only. */
@@ -113,6 +115,26 @@ const clip = (s: string, n: number) => (s.length <= n ? s : `${s.slice(0, n - 1)
 const text = (body: string): BotMessage => ({ type: "text", body });
 const buttons = (body: string, b: [string, string][]): BotMessage => ({ type: "buttons", body, buttons: b.map(([id, title]) => ({ id, title: clip(title, 20) })) });
 
+/** Everyday words for what a topic is called. */
+const TOPIC_WORDS: Record<string, string> = { address: "location", kahan: "location", nashta: "breakfast", discount: "offers", discounts: "offers", deal: "offers", deals: "offers", kids: "children", child: "children", bache: "children", bachay: "children", car: "parking", smoke: "smoking", pet: "pets", internet: "wifi", refundable: "refund", cancellation: "cancel" };
+/** Things guests ask about that are inside an answer rather than in its title. */
+const IN_ANSWER = new Set(["wifi", "parking", "breakfast", "smoking", "pets", "shuttle", "address"]);
+/** In many titles or questions, so they say nothing about the topic. */
+const VAGUE = new Set(["hotel", "room", "rooms", "and", "the", "out", "extra", "contact"]);
+
+/** The topic a typed question is about: a word of its title ("location", "tax"), or a facility its answer names ("wifi"). -1 when none. */
+function topicAsked(said: string, info: InfoTopic[]): number {
+  if (/\bavailab/i.test(said)) return -1; // a guest asking for a room, whatever else is in the message
+  const words = said.toLowerCase().replace(/wi-fi/g, "wifi").split(/[^a-z]+/).filter(Boolean).map((w) => TOPIC_WORDS[w] ?? w);
+  const inTitle = info.findIndex((tp) => tp.title.toLowerCase().split(/[^a-z]+/).some((w) => w.length > 2 && !VAGUE.has(w) && words.some((x) => x === w || x === `${w}s` || `${x}s` === w)));
+  return inTitle >= 0 ? inTitle : info.findIndex((tp) => words.some((w) => IN_ANSWER.has(w) && tp.body.toLowerCase().replace(/wi-fi/g, "wifi").includes(w)));
+}
+
+const answerTopic = (s: BotSession, topic: InfoTopic): BotOutput => ({
+  session: { ...s, step: "info", strikes: 0 },
+  messages: [buttons(`${topic.title}\n\n${topic.body}`, [["book", "Book a room"], ["rates", "More info"], ["staff", "Talk to staff"]])],
+});
+
 /**
  * If buttons or lists don't work on a number (or the guest just types), what they type still means the same thing.
  * Returns the id the matching button would have had.
@@ -131,8 +153,7 @@ function idFromText(step: Step, said: string, s: BotSession, info: InfoTopic[]):
     case "info": {
       if (/\b(book|booking|reserve)\b/.test(t)) return "book";
       if (/\b(rate|rates|price|prices|room|rooms|rent|kitna)\b/.test(t)) return "info_rooms";
-      // A typed topic: any longer word of a topic's title ("location", "check", "policies") that the guest wrote.
-      const i = info.findIndex((tp) => tp.title.toLowerCase().split(/[^a-z]+/).some((w) => w.length > 3 && t.includes(w)));
+      const i = topicAsked(t, info);
       return i >= 0 ? `i_${i}` : undefined;
     }
     case "await_receipt": return /\bcancel\b/.test(t) ? "cancel_booking" : undefined;
@@ -240,6 +261,9 @@ async function start(input: BotInput, deps: BotDeps, refInText?: string): Promis
   }
   // Someone whose first words are already a booking request is asked for the date straight away.
   if (input.kind === "text" && BOOK_WORDS.test(input.text ?? "") && !MENU_WORDS.test((input.text ?? "").trim())) return askCheckin({ step: "menu", data: {}, strikes: 0 });
+  // A first message that asks something the hotel has answered gets the answer, not a menu.
+  const asked = deps.config.staffBooks && input.kind === "text" ? topicAsked(input.text ?? "", deps.config.info) : -1;
+  if (asked >= 0 && !RATE_WORDS.test(input.text ?? "")) return answerTopic({ step: "menu", data: {}, strikes: 0 }, deps.config.info[asked]);
   // "What are your rates?" as the first message gets the rates, not a menu.
   if (deps.config.staffBooks && input.kind === "text" && RATE_WORDS.test(input.text ?? "")) return ratesInfo({ step: "menu", data: {}, strikes: 0 }, deps);
   return { session: { step: "menu", data: {}, strikes: 0 }, messages: [menu(deps.config)] };
@@ -433,6 +457,8 @@ async function nextStep(session: BotSession | null, input: BotInput, deps: BotDe
     case "menu": {
       if (id === "book" || (input.kind === "text" && BOOK_WORDS.test(said))) return askCheckin(s);
       if (id === "rates") return infoList(s, deps);
+      const asked = deps.config.staffBooks && input.kind === "text" ? topicAsked(said, deps.config.info) : -1;
+      if (asked >= 0) return answerTopic(s, deps.config.info[asked]);
       const st = strike(s, false);
       if (deps.config.staffBooks) {
         if (st.strikes >= 3) return handoffOutput(st, "The bot could not understand this guest.");
@@ -452,7 +478,7 @@ async function nextStep(session: BotSession | null, input: BotInput, deps: BotDe
         if (st.strikes >= 3) return handoffOutput(st, "Guest could not pick an info topic.");
         return { session: st, messages: [text("Please choose a topic from the list (tap Choose a topic), or tap Book a room.")] };
       }
-      return { session: { ...s, strikes: 0 }, messages: [buttons(`${topic.title}\n\n${topic.body}`, [["book", "Book a room"], ["rates", "More info"], ["staff", "Talk to staff"]])] };
+      return answerTopic(s, topic);
     }
 
     case "ask_checkin": {

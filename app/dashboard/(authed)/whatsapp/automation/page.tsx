@@ -30,7 +30,7 @@ export default async function WhatsAppAutomationPage({ searchParams }: { searchP
   const { data: quick } = selected
     ? await db.from("wa_quick_replies").select("id, title, body").eq("account_id", selected.id).order("sort_order")
     : { data: [] };
-  const botTopics = selected?.project_id ? await kbTopics(selected.project_id) : [];
+  const botTopics = selected?.project_id ? await kbTopics(selected.project_id, { draft: selected.booking_bot?.audience !== "all" }) : [];
   // null = the switch SQL has not been run yet (or the job is missing).
   const cron = await db.rpc("wa_auto_cron_status");
   const cronOn = cron.error || cron.data === null ? null : cron.data === true;
@@ -86,6 +86,9 @@ export default async function WhatsAppAutomationPage({ searchParams }: { searchP
               // A number set up before this choice existed keeps booking by itself; a new one starts with staff booking.
               bookingMode: selected.booking_bot?.bookingMode ?? (selected.booking_bot ? "bot" : "staff"),
               alertEmail: selected.booking_bot?.alertEmail ?? "",
+              // A bot that books by itself was set up before tests existed and answers everyone; staff mode starts as a test.
+              audience: selected.booking_bot?.audience ?? (selected.booking_bot && selected.booking_bot.bookingMode !== "staff" ? "all" : "test"),
+              testNumbers: selected.booking_bot?.testNumbers ?? "",
               advanceMode: selected.booking_bot?.advanceMode === "first_night" ? "first_night" : selected.booking_bot?.advanceMode === "none" ? "none" : "percent",
               advanceValue: selected.booking_bot?.advanceValue ?? 30,
               holdMinutes: selected.booking_bot?.holdMinutes ?? 120,

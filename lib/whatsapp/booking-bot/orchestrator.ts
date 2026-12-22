@@ -48,6 +48,9 @@ export async function processGuestMessage(m: BotGuestMessage, deps: RunnerDeps):
   if (!account) return { ran: false, reason: "bot_off" };
   const contact = await deps.contact(m.contactId);
   if (!contact) return { ran: false, reason: "no_contact" };
+  // During a test real guests get nothing from the bot: no answer, no label, no alert.
+  const testers = account.config.testNumbers;
+  if (testers && !testers.includes(contact.wa_id.replace(/\D/g, ""))) return { ran: false, reason: "not_a_test_number" };
 
   const optIn = m.type === "text" && isOptInYes(m.body) ? await deps.optInOpen(contact.id, m.at) : false;
   // "Intervened" only silences the bot when a person really took the chat (not the phone app's canned greeting).

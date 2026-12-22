@@ -100,6 +100,13 @@ What staff mode adds:
 `Status: APPROVED`. Rows with a [placeholder], a pointer to another doc or a "hand over" note are skipped. The first 9 usable rows show in the list. Rates and free
 rooms still come live from the hotel's website. `WHATSAPP-BOT-HOTEL-INFO.md` is only for the self-booking mode.
 
+**Test with chosen numbers first (Shoaib, 22 Dec: Elegant is a test until the KB is complete).** "Who the bot answers" starts at *Test*: only the phone numbers written there
+are answered (`testNumbers`, 20 at most). Every other guest gets nothing from the bot: no reply, label or alert. A test works only in Staff mode, so it can't block a room or
+send Meta a Purchase, and it also reads `guest-faq-bot` answers that are still DRAFT. *All guests* is the launch: it needs APPROVED answers and Shoaib's yes.
+The reception phone itself can't be a test number when it is the hotel's WhatsApp number. Still switch off the ABS "Instant reply" only at launch, not for the test.
+
+A typed question is matched to an answer by the words of its title, or a facility its answer names (`topicAsked` in `engine.ts`).
+
 No new SQL: everything is stored in the existing `booking_bot` and `wa_bot_sessions.data`. Still needed before switch-on: the checklist above (steps 1 to 4),
 then step 5 with "Staff" and the alert email, then the test with your own number.
 

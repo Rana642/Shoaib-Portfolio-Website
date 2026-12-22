@@ -612,6 +612,21 @@ describe("staff make the bookings (the bot only collects)", () => {
     assert.match(bodies((await handle(null, text("Rates?"), staffDeps(fakeApi()))).messages), /King Room: Rs 8,500 per night/);
   });
 
+  it("a typed question the hotel has answered gets that answer, first message or later", async () => {
+    const d = staffDeps(fakeApi());
+    d.config.info = [{ title: "Location & contact", body: "Gulgasht Colony" }, { title: "Payment & tax", body: "26%" }, { title: "Breakfast & facilities", body: "Breakfast, WiFi and parking are free." }, { title: "Hotel rules", body: "Pets are not allowed." }];
+    const cases: [string, RegExp][] = [["location?", /Gulgasht/], ["Hotel kahan hai", /Gulgasht/], ["is wi-fi free", /WiFi/], ["how much tax", /26%/], ["can I bring a pet", /Pets/]];
+    for (const [said, answer] of cases) {
+      assert.match(bodies((await handle(null, text(said), d)).messages), answer, said);
+      const later = await run([text("Hi"), text(said)], d);
+      assert.match(bodies(later.messages), answer, said);
+      assert.equal(later.session.step, "info");
+    }
+    assert.equal((await handle(null, text("nice hotel"), d)).session.step, "menu");
+    assert.equal((await handle(null, text("available for payment tomorrow?"), d)).session.step, "menu");
+    assert.equal((await handle(null, text("book a room with breakfast"), d)).session.step, "ask_checkin");
+  });
+
   it("a guest the bot can't understand three times goes to staff", async () => {
     const voice: BotInput = { kind: "other", phone: "923001234567" };
     const d = staffDeps(fakeApi());

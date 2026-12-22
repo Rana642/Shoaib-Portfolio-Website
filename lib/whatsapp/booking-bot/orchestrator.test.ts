@@ -170,6 +170,14 @@ describe("staff make the bookings", () => {
     updatedAt: NOW.toISOString(),
   });
 
+  it("in a test only the test numbers are answered", async () => {
+    const real = world({ config: { ...STAFF, testNumbers: ["923009999999"] } });
+    assert.deepEqual(await processGuestMessage(msg({ body: "talk to staff" }), real.deps), { ran: false, reason: "not_a_test_number" });
+    assert.equal(real.texts.length + real.interactives.length + real.alerts.length + real.handoffs.length + real.tags.length + real.sessions.size, 0);
+    const tester = world({ config: { ...STAFF, testNumbers: ["923001234567"] } });
+    assert.equal((await processGuestMessage(msg(), tester.deps)).ran, true);
+  });
+
   it("a complete request marks the chat, alerts staff once and is remembered for the repeat; nothing is booked", async () => {
     const w = world({ config: STAFF });
     w.sessions.set("c1", atEmail());

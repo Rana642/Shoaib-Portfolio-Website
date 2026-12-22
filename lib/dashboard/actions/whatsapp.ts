@@ -140,6 +140,8 @@ export async function saveBookingBotSettings(accountId: string, input: unknown) 
     hotelName: text(raw.hotelName, 80),
     bookingMode: raw.bookingMode === "staff" ? "staff" : "bot",
     alertEmail: text(raw.alertEmail, 120).toLowerCase(),
+    audience: raw.audience === "all" ? "all" : "test",
+    testNumbers: text(raw.testNumbers, 600),
     advanceMode: raw.advanceMode === "first_night" ? "first_night" : raw.advanceMode === "none" ? "none" : "percent",
     advanceValue: Math.max(0, Math.min(100, Math.round(Number(raw.advanceValue) || 0))),
     holdMinutes: Math.max(0, Math.min(1440, Math.round(Number(raw.holdMinutes) || 0))),

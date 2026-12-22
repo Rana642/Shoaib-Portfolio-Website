@@ -32,14 +32,14 @@ async function loadAccount(accountId: string): Promise<{ config: BotConfig; api:
   if (!src?.site_url || !hotelCanRunBot(src.kind as string, parsed.config.staffBooks === true)) return null;
   const api = makeHotelApi({ url: `${String(src.site_url).replace(/\/$/, "")}/api/bot/booking`, key: decryptField(src.key_enc as string) });
   if (!parsed.config.staffBooks) return { config: parsed.config, api };
-  return { config: { ...parsed.config, info: await kbTopics(a.project_id) }, api };
+  return { config: { ...parsed.config, info: await kbTopics(a.project_id, { draft: !!parsed.config.testNumbers }) }, api };
 }
 
-/** This hotel's approved answers, read fresh each time: a change in the knowledge base is what the next guest gets. */
-export async function kbTopics(projectId: string) {
+/** This hotel's approved answers (in a test the draft ones too), read fresh each time: a change in the knowledge base is what the next guest gets. */
+export async function kbTopics(projectId: string, opts: { draft?: boolean } = {}) {
   const { data, error } = await db.from("project_knowledge_docs").select("content").eq("project_id", projectId).eq("doc_type", KB_ANSWERS_DOC.docType).eq("slug", KB_ANSWERS_DOC.slug).maybeSingle();
   if (error) log(`knowledge base: ${error.code ?? error.message}`);
-  return topicsFromKb(data?.content as string | undefined);
+  return topicsFromKb(data?.content as string | undefined, opts);
 }
 
 async function loadContact(contactId: string): Promise<ContactRow | null> {
