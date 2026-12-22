@@ -9,6 +9,7 @@ context (decisions, gotchas, rules) is in the second-brain vault:
 ## 2026-12-22 — WhatsApp booking bot: the easy flow (PR 3)
 - Shoaib's first full test on Elegant worked from "hi" to the staff alert. He asked for an easier flow and approved the plan: one message per answer, all details at once, go to info and back.
 - Built for Staff mode: booking form (WhatsApp Flow, draft on Elegant's number only), typed one-message booking, photo cards of the rooms, "Continue booking", info after the hand-over, a check for dates that have passed. Details in `docs/WHATSAPP-BOOKING-BOT.md`.
+- Shoaib asked to play the guest and find the gaps: 33 test chats on the bot's own code (Roman Urdu, wrong dates, big families, haggling, changes, cancelling). Fixed: sentences taken as names, names without commas lost, weekdays, "2 rooms", cancelling, complaints and price talk to staff, voice messages. Still open: answers in Roman Urdu.
 - A staff emoji no longer silences the bot (same PR).
 - Room photos are a table in the KB doc `guest-faq-bot` (Elegant: 18 photos from its website, plus the hotel front).
 - **Not tested yet:** the form and the photo cards on real WhatsApp; Shoaib tests them on his own number after the deploy.

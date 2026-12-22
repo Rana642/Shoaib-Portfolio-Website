@@ -346,6 +346,63 @@ describe("when the bot hands over or stays out", () => {
   });
 });
 
+describe("how guests really write (each found by playing the guest on 22 Dec 2026)", () => {
+  const after = (list: BotInput[]) => run(list, world(FORM).deps);
+  const start = text("25 dec 2 nights 2 adults Ali Khan");
+
+  it("a sentence is not taken for the guest's name", async () => {
+    const asked = [text("25 dec 2 nights 2 adults"), tap("r_0")];
+    for (const said of ["ok", "yes", "actually triple room", "kya nashta free hai", "3 rooms"]) assert.equal((await after([...asked, text(said)])).session.data.guestName, undefined, said);
+    for (const [said, name] of [["mera naam Ahmed Raza hai", "Ahmed Raza"], ["Salah ud Din", "Salah ud Din"], ["my name is Sara Khan", "Sara Khan"]]) assert.equal((await after([...asked, text(said)])).session.data.guestName, name);
+    assert.equal((await after([start, tap("r_0"), text("name change to Hamza Ali")])).session.data.guestName, "Hamza Ali");
+  });
+
+  it("Roman Urdu from hello to the request", async () => {
+    const out = await after([text("AOA"), text("mujhe room chahiye"), text("kal 2 raat 2 log"), text("king wala"), text("mera naam Ahmed Raza hai"), text("theek hai bhej do")]);
+    assert.match(out.staffAlert!, /^New booking request: Ahmed Raza[\s\S]*Wed,? 23 Dec 2026[\s\S]*King Room/);
+  });
+
+  it("changes in the guest's own words, and the number of a room in the list", async () => {
+    let out = await after([start, text("2")]);
+    assert.equal(out.session.data.roomName, "Standard Triple Room");
+    out = await after([start, tap("r_0"), text("3 nights kar dein"), text("actually triple room")]);
+    assert.deepEqual([out.session.step, out.session.data.nights, out.session.data.roomName], ["confirm", 3, "Standard Triple Room"]);
+  });
+
+  it("two rooms, a haggler, a complaint and rules without an approved answer go to staff with the reason", async () => {
+    for (const [said, why] of [["need 2 rooms for 25 dec, 5 people", /more than one room[\s\S]*25 Dec 2026[\s\S]*5 adults/], ["12 people for tomorrow", /large group/], ["2 adults 7 kids", /large group/], ["bohat zyada hai, kuch kam karo", /better price/], ["AC is not working", /problem/], ["couple allowed hai?", /couples/], ["short stay 3 hours", /few hours/], ["do you have a hall for a wedding", /event/], ["jazzcash?", /no approved answer/]] as [string, RegExp][])
+      assert.match((await after([text("hi"), text(said)])).staffAlert ?? "", why, said);
+    for (const said of ["coming for a wedding, need a room", "do rooms have AC?", "25 dec 2 nights 2 adults, last price?", "I have a meeting in Multan, need a room", "Need room for 2 staff members 25 dec", "next month 2 nights"]) assert.equal((await after([text("hi"), text(said)])).handoff, undefined, said);
+  });
+
+  it("cancelling: a real booking goes to staff, an unsent one is explained", async () => {
+    for (const said of ["I want to cancel my booking", "meri booking cancel karni hai"]) assert.match((await after([text(said)])).staffAlert!, /change or cancel a booking/);
+    const own: ActiveBooking = { bookingRef: "HE-AAA111", status: "confirmed", checkIn: "2026-12-25", checkOut: "2026-12-27", nights: 2, grandTotal: 1, roomName: "King Room", source: "website", hasReceipt: false, matchedBy: "phone" };
+    const { deps } = world(FORM, { lookup: async () => ({ ok: true, bookings: [own] }) });
+    assert.match((await run([text("cancel my booking")], deps)).staffAlert!, /HE-AAA111/);
+    assert.match((await run([text("hi"), text("I want to change my dates")], deps)).staffAlert!, /HE-AAA111/);
+    const out = await after([start, tap("r_0"), text("cancel kar dein")]);
+    assert.match(body(out), /nothing to cancel/);
+    assert.match(body(await after([text("can I cancel?")])), /./);
+  });
+
+  it("'tax kitna hai' gets the tax, 'king room kitne ka hai' the rates", async () => {
+    assert.match(body(await after([text("tax kitna hai")])), /Payment & tax/);
+    assert.match(body(await after([text("king room kitne ka hai")])), /Our rooms/);
+  });
+
+  it("handed over for a question, the guest can still book", async () => {
+    const out = await after([text("hi"), text("last price?"), start]);
+    assert.equal(out.session.step, "pick_room");
+  });
+
+  it("thanks is not a misunderstanding, a voice message is explained", async () => {
+    const out = await after([text("hi"), text("shukriya"), text("thanks"), text("ok thanks")]);
+    assert.deepEqual([out.handoff, out.session.strikes], [undefined, 0]);
+    assert.match(body(await after([text("hi"), { kind: "other", phone }])), /voice messages/);
+  });
+});
+
 describe("what WhatsApp is sent", () => {
   it("the form opens on its screen with the data, as a draft only while it is one", async () => {
     const m = only(await run([tap("book")], world(FORM).deps));

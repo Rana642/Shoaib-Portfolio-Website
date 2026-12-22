@@ -130,7 +130,7 @@ export const text = (body: string): BotMessage => ({ type: "text", body });
 export const buttons = (body: string, b: [string, string][], extra: { image?: string; footer?: string } = {}): BotMessage => ({ type: "buttons", body, buttons: b.map(([id, title]) => ({ id, title: clip(title, 20) })), ...extra });
 
 /** Everyday words for what a topic is called. */
-const TOPIC_WORDS: Record<string, string> = { address: "location", kahan: "location", where: "location", map: "location", directions: "location", nashta: "breakfast", discount: "offers", discounts: "offers", deal: "offers", deals: "offers", kids: "children", child: "children", bache: "children", bachay: "children", car: "parking", smoke: "smoking", pet: "pets", internet: "wifi", refundable: "refund", cancellation: "cancel" };
+const TOPIC_WORDS: Record<string, string> = { address: "location", kahan: "location", where: "location", map: "location", directions: "location", nashta: "breakfast", discount: "offers", discounts: "offers", deal: "offers", deals: "offers", kids: "children", child: "children", bache: "children", bachay: "children", bachon: "children", bacha: "children", bachy: "children", car: "parking", gari: "parking", gaari: "parking", pickup: "shuttle", pick: "shuttle", khana: "breakfast", advance: "payment", smoke: "smoking", pet: "pets", internet: "wifi", refundable: "refund", cancellation: "cancel" };
 /** Things guests ask about that are inside an answer rather than in its title. */
 const IN_ANSWER = new Set(["wifi", "parking", "breakfast", "smoking", "pets", "shuttle", "address"]);
 /** In many titles or questions, so they say nothing about the topic. */
@@ -144,7 +144,7 @@ export function topicAsked(said: string, info: InfoTopic[]): number {
   return inTitle >= 0 ? inTitle : info.findIndex((tp) => words.some((w) => IN_ANSWER.has(w) && tp.body.toLowerCase().replace(/wi-fi/g, "wifi").includes(w)));
 }
 
-export const STAFF_WORDS = /\b(staff|human|agent|reception|manager|call me|talk to (someone|a person)|insaan)\b/i;
+export const STAFF_WORDS = /\b(staff|human|agent|reception|manager|call me|(talk|speak) (to|with) (someone|a person|somebody)|baat kar(ni|na|wa\w*|a\w*)?|insaan)\b/i;
 export const MENU_WORDS = /^(menu|start|restart|hi|hello|hey|salam|salaam|assalam[a-z ]*|aoa|a\.?o\.?a|hlo|helo)\W*$/i;
 export const BOOK_WORDS = /\b(book|booking|reserve|reservation|room|kamra|kamre|rooms)\b/i;
 
