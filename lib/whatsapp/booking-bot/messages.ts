@@ -14,9 +14,9 @@ const reply = (b: { id: string; title: string }) => ({ id: clip(b.id, 256), titl
 const footer = (s?: string) => (s ? { footer: { text: clip(s, 60) } } : {});
 const listRow = (r: ListRow) => ({ id: clip(r.id, 200), title: clip(r.title, 24), ...(r.description ? { description: clip(r.description, 72) } : {}) });
 
-/** null for a plain text message (send it as text). */
+/** null for what is not an interactive message: plain text and a map pin. */
 export function toInteractive(m: BotMessage): InteractivePayload | null {
-  if (m.type === "text") return null;
+  if (m.type === "text" || m.type === "location") return null;
   if (m.type === "buttons") {
     return {
       type: "button",
@@ -80,7 +80,7 @@ export function toInteractive(m: BotMessage): InteractivePayload | null {
 
 /** What staff read in the inbox, and what is sent when buttons can't be used. */
 export function plainText(m: BotMessage): string {
-  if (m.type === "text") return m.body;
+  if (m.type === "text" || m.type === "location") return m.body;
   if (m.type === "form") return `${m.plain}${m.footer ? `\n\n${m.footer}` : ""}`;
   if (m.type === "cards") {
     const room = m.cards[0].body.split("\n")[0].replace(/\*/g, "");

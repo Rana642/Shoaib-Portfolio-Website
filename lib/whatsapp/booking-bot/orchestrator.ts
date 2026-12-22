@@ -5,6 +5,7 @@
 import { handle, type BotConfig, type BotOutput, type BotSession, type HotelApi } from "./engine";
 import { ALERT_REPEAT_MINUTES, alertAction, botInputFrom, quietReason, sessionStillValid, type BotGuestMessage } from "./input";
 import { plainText, toInteractive } from "./messages";
+import type { MapPin } from "../../socially-snap/client";
 import { isOptInYes } from "../words";
 
 export type StoredSession = { session: BotSession; lastWamid: string | null; updatedAt: string };
@@ -28,6 +29,7 @@ export interface RunnerDeps {
   staffIsChatting(contactId: string, sinceIso: string): Promise<boolean>;
   sendText(contactId: string, body: string): Promise<SendResult>;
   sendInteractive(contactId: string, interactive: Record<string, unknown>, summary: string): Promise<SendResult>;
+  sendLocation(contactId: string, pin: MapPin, summary: string): Promise<SendResult>;
   recordBooking(contactId: string, created: NonNullable<BotOutput["created"]>): Promise<void>;
   /** Mark the chat Intervened, so staff see it. */
   handoff(contactId: string): Promise<void>;
@@ -94,10 +96,10 @@ export async function processGuestMessage(m: BotGuestMessage, deps: RunnerDeps):
   for (const msg of out.messages) {
     let r: SendResult;
     const interactive = toInteractive(msg);
-    if (!interactive) r = await deps.sendText(contact.id, msg.type === "text" ? msg.body : plainText(msg));
+    if (!interactive && msg.type !== "location") r = await deps.sendText(contact.id, plainText(msg));
     else {
-      r = await deps.sendInteractive(contact.id, interactive, plainText(msg));
-      // A number that can't show buttons still gets the same words, to be answered by typing.
+      r = await (msg.type === "location" ? deps.sendLocation(contact.id, msg.pin, plainText(msg)) : deps.sendInteractive(contact.id, interactive!, plainText(msg)));
+      // A number that can't show buttons or a pin still gets the same words, to be answered by typing.
       if (r.error && !windowClosed(r.error)) r = await deps.sendText(contact.id, plainText(msg));
     }
     if (r.error) {

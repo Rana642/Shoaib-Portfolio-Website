@@ -1,9 +1,9 @@
 import "server-only";
 import { db } from "../../dashboard/db";
 import { decryptField } from "../../api-vault-crypto";
-import { optInQuestionOpen, sendInteractive, sendText, updateChat, type GuestMessage } from "../index";
+import { optInQuestionOpen, sendInteractive, sendLocation, sendText, updateChat, type GuestMessage } from "../index";
 import { clientFromEnv } from "../../socially-snap/client";
-import { hotelCanRunBot, KB_ANSWERS_DOC, parseBotSettings, photosFromKb, topicsFromKb } from "./config";
+import { hotelCanRunBot, KB_ANSWERS_DOC, KB_NAP_DOC, parseBotSettings, photosFromKb, pinFromNap, topicsFromKb } from "./config";
 import type { BotConfig, BotSession, HotelApi } from "./engine";
 import { findForm, type BookingForm } from "./form";
 import { makeHotelApi } from "./hotel-api";
@@ -35,15 +35,16 @@ async function loadAccount(accountId: string): Promise<{ config: BotConfig; api:
   const api = makeHotelApi({ url: `${String(src.site_url).replace(/\/$/, "")}/api/bot/booking`, key: decryptField(src.key_enc as string) });
   if (!parsed.config.staffBooks) return { config: parsed.config, api };
   const draft = !!parsed.config.testNumbers;
-  const [doc, form] = await Promise.all([kbAnswersDoc(a.project_id), bookingForm(a.phone_number_id, draft)]);
-  return { config: { ...parsed.config, info: topicsFromKb(doc, { draft }), ...photosFromKb(doc, { draft }), ...(form ? { form } : {}) }, api };
+  const [doc, nap, form] = await Promise.all([kbDoc(a.project_id, KB_ANSWERS_DOC), kbDoc(a.project_id, KB_NAP_DOC), bookingForm(a.phone_number_id, draft)]);
+  const pin = pinFromNap(nap);
+  return { config: { ...parsed.config, ...(pin ? { pin } : {}), info: topicsFromKb(doc, { draft }), ...photosFromKb(doc, { draft }), ...(form ? { form } : {}) }, api };
 }
 
 /** This hotel's approved answers (in a test the draft ones too), read fresh each time: a change in the knowledge base is what the next guest gets. */
-export const kbTopics = async (projectId: string, opts: { draft?: boolean } = {}) => topicsFromKb(await kbAnswersDoc(projectId), opts);
+export const kbTopics = async (projectId: string, opts: { draft?: boolean } = {}) => topicsFromKb(await kbDoc(projectId, KB_ANSWERS_DOC), opts);
 
-async function kbAnswersDoc(projectId: string): Promise<string | undefined> {
-  const { data, error } = await db.from("project_knowledge_docs").select("content").eq("project_id", projectId).eq("doc_type", KB_ANSWERS_DOC.docType).eq("slug", KB_ANSWERS_DOC.slug).maybeSingle();
+async function kbDoc(projectId: string, doc: { docType: string; slug: string }): Promise<string | undefined> {
+  const { data, error } = await db.from("project_knowledge_docs").select("content").eq("project_id", projectId).eq("doc_type", doc.docType).eq("slug", doc.slug).maybeSingle();
   if (error) log(`knowledge base: ${error.code ?? error.message}`);
   return data?.content as string | undefined;
 }
@@ -157,6 +158,10 @@ const realDeps = (): RunnerDeps => ({
   },
   sendInteractive: async (contactId, interactive, summary) => {
     const r = await sendInteractive(contactId, interactive, summary, { kind: "booking_bot" });
+    return "error" in r ? { error: r.error } : { ok: true };
+  },
+  sendLocation: async (contactId, pin, summary) => {
+    const r = await sendLocation(contactId, pin, summary, { kind: "booking_bot" });
     return "error" in r ? { error: r.error } : { ok: true };
   },
   recordBooking: async (contactId, created) => {

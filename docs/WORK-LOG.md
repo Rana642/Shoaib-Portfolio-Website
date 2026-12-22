@@ -12,6 +12,7 @@ context (decisions, gotchas, rules) is in the second-brain vault:
 - Shoaib asked to play the guest and find the gaps: 33 test chats on the bot's own code (Roman Urdu, wrong dates, big families, haggling, changes, cancelling). Fixed: sentences taken as names, names without commas lost, weekdays, "2 rooms", cancelling, complaints and price talk to staff, voice messages. Still open: answers in Roman Urdu.
 - A staff emoji no longer silences the bot (same PR).
 - Room photos are a table in the KB doc `guest-faq-bot` (Elegant: 18 photos from its website, plus the hotel front).
+- Shoaib asked if the bot sends a location pin: added after PR 3 (own PR), from the KB `nap` doc, for all three hotels.
 - **Not tested yet:** the form and the photo cards on real WhatsApp; Shoaib tests them on his own number after the deploy.
 - **Pending:** publishing the form at launch, forms and photos for Silver Sand and Shiza Inn, Elegant's WhatsApp payment card (error 141006).
 

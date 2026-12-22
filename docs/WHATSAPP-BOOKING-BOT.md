@@ -115,6 +115,8 @@ and the Silver Sand WhatsApp number (not connected yet).
 
 ### The easy flow (22 Dec 2026, Shoaib approved the plan with form and photos)
 Staff mode only (`request.ts`). Every answer is ONE message; a hint is part of that message, never a second one.
+Only the location answer has two: the hotel's pin on the map first (a Google Maps link when WhatsApp refuses the pin), then the address with the buttons.
+The pin, name and address come from the KB doc `nap` ("Map pin" or "Coordinates").
 
 ```
 Hi -> hotel photo: Book a room | Rooms & photos | More options (list: book, photos, info, staff)

@@ -1,6 +1,7 @@
 // A number's booking-bot settings (wa_accounts.booking_bot). The bot runs only when every needed setting is present and sane,
 // so a half-filled form can never make it tell guests something empty or wrong.
 
+import type { MapPin } from "../../socially-snap/client";
 import type { BotConfig, InfoTopic, RoomPhoto } from "./engine";
 import { parseEmail } from "./parse";
 
@@ -88,6 +89,25 @@ export function photosFromKb(content: string | null | undefined, opts: { draft?:
   const rows = kbTable(content, /^[^\n]*room photos/i, opts).filter(([room, url]) => room && room.length <= 100 && /^https:\/\/\S+\.(jpe?g|png)(\?\S*)?$/i.test(url ?? ""));
   const hotelPhoto = rows.find(([room]) => /^hotel$/i.test(room))?.[1];
   return { photos: rows.filter(([room]) => !/^hotel$/i.test(room)).map(([room, url]) => ({ room, url })), ...(hotelPhoto ? { hotelPhoto } : {}) };
+}
+
+/** The doc with the hotel's name, address and map pin: the only place these are kept. */
+export const KB_NAP_DOC = { docType: "nap", slug: "main" };
+
+/** The hotel's place on the map from that doc ("Map pin" or "Coordinates", as a table row or a list item). Undefined when a part is missing. */
+export function pinFromNap(content: string | null | undefined): MapPin | undefined {
+  const lines = (content ?? "").split("\n").map((line) => line.replace(/\*\*/g, "").trim());
+  const value = (label: string) => {
+    for (const line of lines) {
+      const found = line.match(new RegExp(`^(?:\\|\\s*(?:${label})\\s*\\|\\s*([^|]+)|[-*]\\s*(?:${label})\\s*:\\s*(.+))`, "i"));
+      if (found) return (found[1] ?? found[2]).trim();
+    }
+  };
+  const [, latitude, longitude] = value("map pin|coordinates")?.match(/^(-?\d{1,2}\.\d{3,})\s*,\s*(-?\d{1,3}\.\d{3,})/) ?? [];
+  const name = value("name");
+  const address = value("address");
+  if (!latitude || !name || !address || Math.abs(+latitude) > 90 || Math.abs(+longitude) > 180) return undefined;
+  return { latitude: +latitude, longitude: +longitude, name, address };
 }
 
 /**
