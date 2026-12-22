@@ -68,13 +68,11 @@ export async function processGuestMessage(m: BotGuestMessage, deps: RunnerDeps):
   const optIn = m.type === "text" && isOptInYes(m.body) ? await deps.optInOpen(contact.id, m.at) : false;
   // "Intervened" only silences the bot when a person really took the chat (not the phone app's canned greeting).
   const intervenedOpen = !!contact.intervened_at && !(contact.resolved_at && new Date(contact.resolved_at) >= new Date(contact.intervened_at));
-  const [staffActive, stored] = await Promise.all([
-    intervenedOpen ? deps.staffIsChatting(contact.id, staffSince(contact.resolved_at, deps.now().getTime())) : false,
-    deps.loadSession(contact.id),
-  ]);
+  const staffActive = intervenedOpen ? await deps.staffIsChatting(contact.id, staffSince(contact.resolved_at, deps.now().getTime())) : false;
   const quiet = quietReason(staffActive ? contact : { ...contact, intervened_at: null }, m, optIn);
   if (quiet) return { ran: false, reason: quiet };
 
+  const stored = await deps.loadSession(contact.id);
   if (stored?.lastWamid === m.wamid) return { ran: false, reason: "already_handled" }; // a webhook retry
   const session = stored && sessionStillValid({ step: stored.session.step, updatedAt: stored.updatedAt }, contact.resolved_at, deps.now().getTime()) ? stored.session : null;
 
@@ -116,7 +114,7 @@ export async function processGuestMessage(m: BotGuestMessage, deps: RunnerDeps):
       r = await (msg.type === "location" ? deps.sendLocation(contact.id, msg.pin, plainText(msg), ms) : deps.sendInteractive(contact.id, interactive!, plainText(msg), ms));
       // A number that can't show buttons or a pin still gets the same words, to be answered by typing.
       // Not a pin that may have arrived after all: the address follows anyway, and a guest must not get it twice.
-      if (r.error && !windowClosed(r.error) && !(msg.type === "location" && r.mayHaveSent)) r = await deps.sendText(contact.id, plainText(msg));
+      if (r.error && !windowClosed(r.error) && !(msg.type === "location" && r.mayHaveSent)) r = await deps.sendText(contact.id, plainText(msg), ms);
     }
     if (r.error) {
       deps.log?.(`send failed: ${r.error}`);

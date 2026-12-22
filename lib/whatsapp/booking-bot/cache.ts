@@ -41,7 +41,7 @@ export function remember<T>(opts: { freshMs: number; staleMs: number; keep?: (va
       load(key, get).catch(() => {});
       return known!.value!;
     }
-    if (entries.size > 200) entries.clear();
+    if (entries.size > 200) for (const [old, entry] of entries) if (!entry.loading) entries.delete(old);
     return load(key, get);
   };
 }
