@@ -85,7 +85,7 @@ function kbTable(content: string | null | undefined, heading: RegExp, opts: { dr
  * hotel's website; the row "Hotel" is the greeting's photo. WhatsApp fetches the link itself and takes only JPG and PNG.
  */
 export function photosFromKb(content: string | null | undefined, opts: { draft?: boolean } = {}): { photos: RoomPhoto[]; hotelPhoto?: string } {
-  const rows = kbTable(content, /^[^\n]*room photos/i, opts).filter(([room, url]) => room && /^https:\/\/\S+\.(jpe?g|png)(\?\S*)?$/i.test(url ?? ""));
+  const rows = kbTable(content, /^[^\n]*room photos/i, opts).filter(([room, url]) => room && room.length <= 100 && /^https:\/\/\S+\.(jpe?g|png)(\?\S*)?$/i.test(url ?? ""));
   const hotelPhoto = rows.find(([room]) => /^hotel$/i.test(room))?.[1];
   return { photos: rows.filter(([room]) => !/^hotel$/i.test(room)).map(([room, url]) => ({ room, url })), ...(hotelPhoto ? { hotelPhoto } : {}) };
 }

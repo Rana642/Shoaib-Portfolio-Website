@@ -21,7 +21,7 @@ import {
 } from "./common";
 import { readDetails, type Asked, type Details } from "./details";
 import { formData, readForm } from "./form";
-import { forStaff, THANKS, wantsChange, wantsMany } from "./intents";
+import { forStaff, THANKS, wantsCancel, wantsChange, wantsMany } from "./intents";
 import { addDays, findBookingRef, parseGuests, todayKarachi } from "./parse";
 
 const PHOTO_WORDS = /\b(photos?|pics?|pictures?|images?|tasv?w?ee?r\w*)\b/i;
@@ -259,8 +259,8 @@ async function applyDetails(s: BotSession, details: Details, deps: BotDeps): Pro
 // ── What a tap or a message leads to ────────────────────────────────────────────────────────────────────────────────
 
 /** Cancelling or changing a booking that exists is for staff. */
-const changeBooking = (s: BotSession): BotOutput =>
-  toStaff(s, s.data.existing?.length ? `The guest wants to change or cancel booking ${s.data.existing.map((b) => b.bookingRef).join(", ")}.` : "The guest wants to change or cancel a booking. No upcoming booking was found for this number.");
+const changeBooking = (s: BotSession, said: string): BotOutput =>
+  toStaff(s, `${s.data.existing?.length ? `The guest wants to change or cancel booking ${s.data.existing.map((b) => b.bookingRef).join(", ")}.` : "The guest wants to change or cancel a booking. No upcoming booking was found for this number."} They wrote: "${clip(said, 200)}"`);
 
 async function start(input: BotInput, deps: BotDeps): Promise<BotOutput> {
   const s = newSession();
@@ -272,11 +272,11 @@ async function start(input: BotInput, deps: BotDeps): Promise<BotOutput> {
     const inHouse = list.find((b) => b.matchedBy === "phone" && b.status === "checked_in");
     if (inHouse) return toStaff(s, `A guest staying now needs help (booking ${inHouse.bookingRef}).`);
     const own = list.some((b) => b.matchedBy === "phone");
-    if (wantsChange(said)) return changeBooking({ ...s, data: { existing: list } });
+    if (wantsChange(said) || wantsCancel(said)) return changeBooking({ ...s, data: { existing: list } }, said);
     return say({ ...s, data: { existing: list } }, buttons(`Hello! I can see your booking:\n${describeExisting(list)}\n\nWhat would you like to do?`, [["extra", own ? "Book another room" : "New booking"], ["staff", "Talk to staff"], ["menu", "Main menu"]]), "existing");
   }
   if (!said || MENU_WORDS.test(said)) return say(s, greeting(deps));
-  if (wantsChange(said)) return changeBooking(s);
+  if (wantsChange(said)) return changeBooking(s, said);
   return (await understand(s, said, deps)) ?? say(s, greeting(deps));
 }
 
@@ -391,9 +391,11 @@ async function route(session: BotSession | null, input: BotInput, deps: BotDeps)
       const told = Object.fromEntries(Object.entries({ checkIn, nights, adults, children }).filter(([, v]) => v !== undefined));
       return toStaff({ ...s, data: withDetails(s.data, told) }, `The guest wants more than one room, or is a large group: "${clip(said, 200)}"`, "Our team will arrange this with you here shortly.");
     }
-    if (wantsChange(said) && !started(s.data)) return session && s.step !== "done" ? changeBooking(s) : start(input, deps);
+    // With a booking on file and a new request begun, only "cancel" is surely about the booking: "change my dates" can be the request.
+    if (s.data.existing?.length && s.step !== "done" && wantsCancel(said)) return changeBooking(s, said);
+    if (wantsChange(said) && !started(s.data)) return session && s.step !== "done" ? changeBooking(s, said) : start(input, deps);
     const why = forStaff(said);
-    // With a date in it, it is a booking first: staff get it at the end anyway.
+    // With a date in it, it is a booking first: staff get it at the end, with these words (see requestStep).
     if (why && !readDetails(said, deps.now(), null, s.data).checkIn) return toStaff(s, `${why} They wrote: "${clip(said, 200)}"`);
   }
   if (wantsStaff && !waiting) return toStaff(s, "Guest asked to talk to staff.");
@@ -411,7 +413,7 @@ async function route(session: BotSession | null, input: BotInput, deps: BotDeps)
       if (known.checkIn || passed) return applyDetails(s, { ...known, ...(passed ? { passed } : {}) }, deps);
     }
     const asks = typed && (/\?|\b(what|where|when|how|is|are|can|do|kya|kahan|kab|kitn\w*|hoga|hogi|milega|milta)\b/i.test(said) || /^(\S+\s+){1,4}hai\W*$/i.test(said) && !/\b(di|diya|dia|gaya|gya|kar|kr) hai/i.test(said));
-    if (typed && RATE_WORDS.test(said) && /\?|^(what|how|kya|kitn\w*|rates?|prices?)\b/i.test(said)) { // not "the price is too high"
+    if (typed && RATE_WORDS.test(said) && !forStaff(said) && /\?|^(what|how|kya|kitn\w*|rates?|prices?)\b/i.test(said)) { // not "the price is too high"
       const out = await ratesInfo(s, deps);
       return out.handoff ? { session: s, messages: [] } : out; // staff have the chat already: no second alert
     }
@@ -428,7 +430,7 @@ async function route(session: BotSession | null, input: BotInput, deps: BotDeps)
   }
   if (typed && CONTINUE.test(said) && started(s.data)) return proceed(s, deps);
   if (typed && s.step === "pick_room" && /^\d$/.test(said) && s.data.rooms?.[Number(said) - 1]) return proceed({ ...s, data: withRoom(s.data, s.data.rooms[Number(said) - 1]) }, deps);
-  if (typed && started(s.data) && /^\W*(cancel|stop)\b|\bcancel (kar|it|my|the)\b/i.test(said)) {
+  if (typed && started(s.data) && wantsCancel(said)) {
     return say(s, buttons("Nothing has been booked or sent yet, so there is nothing to cancel.", [["resume", "Continue booking"], ["staff", "Talk to staff"], ["menu", "Main menu"]]));
   }
   if (typed && THANKS.test(said) && s.step !== "confirm") return say(s, buttons("Is there anything else we can help you with?", wayOn(s.data)));
@@ -443,7 +445,14 @@ export async function requestStep(session: BotSession | null, input: BotInput, d
   // A guest already waiting for staff who goes on with the bot is still waiting: the alert is repeated until a person writes.
   const alert = out.session.data.alert ?? session?.data.alert;
   const kept = alert ? { ...out, session: { ...out.session, data: { ...out.session.data, alert } } } : out;
+  const said = input.kind === "text" ? (input.text ?? "").trim() : "";
+  const why = forStaff(said);
+  // "25 dec, 2 nights, last price?": the booking goes on, and staff read the question together with the request.
+  if (why && !kept.handoff && BOOKING_STEPS.includes(kept.session.step) && readDetails(said, deps.now()).checkIn) {
+    const note = clip([kept.session.data.note, `${why} They wrote: "${clip(said, 200)}"`].filter(Boolean).join("\n"), 600);
+    return { ...kept, session: { ...kept.session, data: { ...kept.session.data, note } } };
+  }
   if (!kept.staffAlert) return kept;
   // Staff book from the alert, so it carries the guest's number and every answer so far.
-  return { ...kept, staffAlert: [kept.staffAlert, ...requestLines(kept.session.data), `WhatsApp: +${input.phone.replace(/\D/g, "")}`].join("\n") };
+  return { ...kept, staffAlert: [kept.staffAlert, ...(kept.session.data.note ? [kept.session.data.note] : []), ...requestLines(kept.session.data), `WhatsApp: +${input.phone.replace(/\D/g, "")}`].join("\n") };
 }

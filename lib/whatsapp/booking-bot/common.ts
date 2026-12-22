@@ -33,6 +33,8 @@ export type BookingData = {
   checkIn?: string; nights?: number; adults?: number; children?: number;
   rooms?: RoomOption[]; roomId?: string; roomName?: string; total?: number; preTax?: number; requiresAdvance?: boolean;
   guestName?: string; bookingRef?: string; extra?: boolean; existing?: ActiveBooking[];
+  /** What staff must read with the request: the guest asked it in the same message as the dates. */
+  note?: string;
   guestEmail?: string;
   /** The room the guest asked for before the free rooms were known. */
   wantRoom?: string;
@@ -144,11 +146,11 @@ export function topicAsked(said: string, info: InfoTopic[]): number {
   return inTitle >= 0 ? inTitle : info.findIndex((tp) => words.some((w) => IN_ANSWER.has(w) && tp.body.toLowerCase().replace(/wi-fi/g, "wifi").includes(w)));
 }
 
-export const STAFF_WORDS = /\b(staff|human|agent|reception|manager|call me|(talk|speak) (to|with) (someone|a person|somebody)|baat kar(ni|na|wa\w*|a\w*)?|insaan)\b/i;
+export const STAFF_WORDS = /\b(staff|human|agent|reception|manager|call me|(talk|speak) (to|with) (someone|a person|somebody)|baat kar\w*|insaan)\b/i;
 export const MENU_WORDS = /^(menu|start|restart|hi|hello|hey|salam|salaam|assalam[a-z ]*|aoa|a\.?o\.?a|hlo|helo)\W*$/i;
 export const BOOK_WORDS = /\b(book|booking|reserve|reservation|room|kamra|kamre|rooms)\b/i;
 
-export const RATE_WORDS = /\b(rates?|prices?|rent|tariff|kitna|kitne|kiraya)\b/i;
+export const RATE_WORDS = /\b(rates?|prices?|rent|tariff|kitna|kitne|kiraya|cheap|cheapest|affordable|sast[aei])\b/i;
 /** Someone looking for work or selling something. Only trusted when nothing else in the message sounds like a guest. */
 export const NOT_GUEST_WORDS = /\b(jobs?|vacanc(y|ies)|hiring|cv|resume|internship|naukri|mulazmat|suppliers?|vendors?|wholesale|seo|digital marketing|social media marketing|software house|sponsorship)\b/i;
 export const GUEST_WORDS = /\b(stay|staying|nights?|raat|rehna|guests?|check.?in|available|availability|family)\b/i;

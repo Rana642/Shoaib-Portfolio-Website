@@ -78,16 +78,18 @@ function findDates(t: string, today: string): (Found | null)[] {
   return out;
 }
 
+/** "Peer" (Monday) is also a name, so it stays. */
+const DAY_WORDS = Object.keys(WEEKDAYS).filter((w) => w !== "peer").join("|");
 /** Dates and counts, to be taken out of a message before looking for a name. */
 const NUMBERS = new RegExp(
-  `\\b(?:\\d{4}-\\d{1,2}-\\d{1,2}|\\d{1,2}[/-]\\d{1,2}(?:[/-]\\d{2,4})?|\\d{1,2}${TH}(?:\\s*(?:-|–|to|till|se)\\s*\\d{1,2}${TH})?\\s*(?:${MONTH})\\b(?:\\s+\\d{4})?|(?:${MONTH})\\s+\\d{1,2}${TH}|\\d{1,2}\\s*(?:nights?|raat(?:ein|en|on)?|days?|din|adults?|persons?|people|guests?|bande|log|members?|child(?:ren)?|kids?|bach[ae]y?|baccha|bachon)|day after tomorrow|today|tomorrow|kal|aaj|parson?)\\b`,
+  `\\b(?:\\d{4}-\\d{1,2}-\\d{1,2}|\\d{1,2}[/-]\\d{1,2}(?:[/-]\\d{2,4})?|\\d{1,2}${TH}(?:\\s*(?:-|–|to|till|se)\\s*\\d{1,2}${TH})?\\s*(?:${MONTH})\\b(?:\\s+\\d{4})?|(?:${MONTH})\\s+\\d{1,2}${TH}(?:\\s+\\d{4})?|\\d{1,2}\\s*(?:nights?|raat(?:ein|en|on)?|days?|din|adults?|persons?|people|guests?|bande|log|members?|child(?:ren)?|kids?|bach[ae]y?|baccha|bachon)|day after tomorrow|today|tomorrow|kal|aaj|parson?|${DAY_WORDS})\\b`,
   "i"
 );
 
 /** Words that show a piece of the message is not a name. */
 const NOT_NAME = /\b(rooms?|king|triple|suite|junior|double|single|twin|deluxe|family|couple|husband|wife|friends?|book|booking|need|want|please|plz|pls|hi|hello|hey|salam|aoa|nights?|adults?|child|children|kids?|persons?|people|guests?|chahiye|chahie|hai|hain|check|from|to|till|today|tomorrow|kal|aaj|with|for|we|are|is|and|or|the|my|me|i|breakfast|email|name|advance|price|rates?|available|only|yes|no|ok|okay|thanks|thank|you|u|menu|staff|change|instead|dates?|cancel|actually|final|what|when|where|how|why|do|does|have|this|that|it|will|would|not|be|in|on|at|of|a|an|good|last|discount|free|sir|bhai|jee|ji|dear|aoa|assalam|alaikum|kamr\w+|chahiy?e|chaiye|log|raat|raatein|wal[aei]|aur|ya|ke|k|ka|ki|ko|se|say|tak|liye|lye|mein|main|mai|hum|mujhe|mujhay|kya|kab|kahan|kitn\w*|kar|karo|karna|karni|karun|kar(?:ein|dein|do)|de|dein|do|den|mil|jay?e|ga|gi|hoga|hogi|haan?|han|nahi|nhi|theek|thek|thik|bhej|acha|achha|shukriya|bachay?|bache|bacch\w*|biwi|parson?|(?:mon|tues|wednes|thurs|fri|satur|sun)day|weekend|next|cheap\w*|options?|urgent\w*|early|late|morning|evening|night|stay\w*|hotel|multan|arriv\w*|coming|leaving|budget|best|only|total|per|both|couples?|wedding|meeting|adult|location|address|photos?|pics?|pictures?|tasv\w*|discount)\b/i;
 
-const isName = (p: string) => !/[\d@?]/.test(p) && p.split(/\s+/).length <= 5 && !NOT_NAME.test(p) && !new RegExp(`\\b(?:${MONTH})\\b`, "i").test(p) && !!parseName(p);
+const isName = (p: string) => WEEKDAYS[p.toLowerCase()] === undefined && !/[\d@?]/.test(p) && p.split(/\s+/).length <= 5 && !NOT_NAME.test(p) && !new RegExp(`\\b(?:${MONTH})\\b`, "i").test(p) && !!parseName(p);
 const NAMED = /\b(?:(?:guest'?s? |mera |meray? |hamara )?(?:name|naam|nam)(?: change)?)\s*(?:is|to|kar(?:ke)?|:|-|=)?\s*([\p{L}\p{M} .'-]{2,60})/iu;
 
 /** The name in a message: said as one ("my name is", "mera naam ... hai"), a part between commas, or all that is left. */
@@ -100,8 +102,8 @@ function findName(raw: string): string | undefined {
     if (names.length) return names.length === 1 ? parseName(names[0])! : undefined;
   }
   // "25 dec 2 nights 2 adults Ali Khan": what is left after the numbers. Two words at least, so a stray word is no name.
-  const left = raw.replace(new RegExp(NUMBERS, "gi"), " , ").split(/[,\n;]+/).map((p) => p.trim()).filter(Boolean);
-  return left.length === 1 && NUMBERS.test(raw) && left[0].includes(" ") && isName(left[0]) ? parseName(left[0])! : undefined;
+  const left = raw.replace(new RegExp(COUNT_WORDS, "gi"), (w) => String(COUNTS[w.toLowerCase()])).replace(new RegExp(NUMBERS, "gi"), " , ").split(/[,\n;]+/).map((p) => p.trim()).filter(Boolean);
+  return left.length === 1 && left[0] !== raw.trim() && left[0].includes(" ") && isName(left[0]) ? parseName(left[0])! : undefined;
 }
 
 /** What a typed message says about a booking. `known` is what the guest has told before; empty when the message says nothing. */
