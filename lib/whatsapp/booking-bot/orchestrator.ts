@@ -31,6 +31,9 @@ export interface RunnerDeps {
   recordBooking(contactId: string, created: NonNullable<BotOutput["created"]>): Promise<void>;
   /** Mark the chat Intervened, so staff see it. */
   handoff(contactId: string): Promise<void>;
+  /** Tell staff something needs them (email). Does nothing when the number has no alert address. */
+  alertStaff(contactId: string, config: BotConfig, body: string): Promise<SendResult>;
+  tag(contactId: string, tags: NonNullable<BotOutput["tags"]>): Promise<void>;
   now(): Date;
   receiptLinkFor(contactId: string): string;
   log?(line: string): void;
@@ -55,7 +58,7 @@ export async function processGuestMessage(m: BotGuestMessage, deps: RunnerDeps):
 
   const stored = await deps.loadSession(contact.id);
   if (stored?.lastWamid === m.wamid) return { ran: false, reason: "already_handled" }; // a webhook retry
-  const session = stored && sessionStillValid({ step: stored.session.step, updatedAt: stored.updatedAt }, contact.resolved_at) ? stored.session : null;
+  const session = stored && sessionStillValid({ step: stored.session.step, updatedAt: stored.updatedAt }, contact.resolved_at, deps.now().getTime()) ? stored.session : null;
 
   const input = botInputFrom(m, {
     phone: contact.wa_id,
@@ -70,6 +73,11 @@ export async function processGuestMessage(m: BotGuestMessage, deps: RunnerDeps):
   } catch (error) {
     deps.log?.(`engine failed: ${error instanceof Error ? error.message : String(error)}`);
     return { ran: false, reason: "error" };
+  }
+
+  // Remembered with the conversation, so the alert can be repeated until a person answers (sweepStaffAlerts).
+  if (out.handoff && out.staffAlert && account.config.alertEmail) {
+    out = { ...out, session: { ...out.session, data: { ...out.session.data, alert: { at: deps.now().toISOString(), text: out.staffAlert, tries: 1 } } } };
   }
 
   // Save first: a booking may just have been made, and a retry must not make a second one.
@@ -94,5 +102,10 @@ export async function processGuestMessage(m: BotGuestMessage, deps: RunnerDeps):
     sent += 1;
   }
   if (out.handoff) await deps.handoff(contact.id).catch((e) => deps.log?.(`handoff failed: ${e instanceof Error ? e.message : e}`));
+  if (out.tags) await deps.tag(contact.id, out.tags).catch((e) => deps.log?.(`tag failed: ${e instanceof Error ? e.message : e}`));
+  if (out.staffAlert && account.config.alertEmail) {
+    const r = await deps.alertStaff(contact.id, account.config, out.staffAlert).catch((e) => ({ error: e instanceof Error ? e.message : String(e) }) as SendResult);
+    if (r.error) deps.log?.(`staff alert failed: ${r.error}`);
+  }
   return { ran: true, sent };
 }

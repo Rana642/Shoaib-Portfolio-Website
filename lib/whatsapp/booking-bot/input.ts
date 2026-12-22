@@ -54,9 +54,17 @@ export function quietReason(
   return null;
 }
 
-/** A conversation parked with staff ("handoff") starts afresh once staff have resolved the chat after that. */
-export function sessionStillValid(session: { step: string; updatedAt: string } | null, resolvedAt: string | null): boolean {
+/** How long an unfinished conversation is remembered after the guest's last message. */
+const SESSION_HOURS = 24;
+
+/**
+ * A conversation parked with staff ("handoff") starts afresh once staff have resolved the chat after that. Any conversation
+ * also starts afresh when the guest comes back a day later, so an old handoff or half-answered question can't leave a
+ * returning guest without a proper answer. A booking waiting for its receipt has its own hold time and is kept.
+ */
+export function sessionStillValid(session: { step: string; updatedAt: string } | null, resolvedAt: string | null, nowMs?: number): boolean {
   if (!session) return false;
+  if (nowMs !== undefined && session.step !== "await_receipt" && nowMs - new Date(session.updatedAt).getTime() > SESSION_HOURS * 3600_000) return false;
   if (session.step === "handoff" && resolvedAt && new Date(resolvedAt) > new Date(session.updatedAt)) return false;
   return true;
 }
@@ -71,4 +79,16 @@ export function holdAction(s: { holdUntil: string | null; remindedAt: string | n
   const remindWindow = Math.min(30, Math.floor(holdMinutes / 2)) * 60_000;
   if (!s.remindedAt && left <= remindWindow) return "remind";
   return "none";
+}
+
+export const ALERT_REPEAT_MINUTES = 10;
+export const ALERT_MAX = 3;
+
+/**
+ * A guest was handed to staff and an alert went out. "stop": a person has answered (or the alerts are used up), nothing
+ * more to send. "repeat": 10 minutes have passed with no answer. "wait": not yet.
+ */
+export function alertAction(a: { at: string; tries: number }, answered: boolean, nowMs: number): "stop" | "repeat" | "wait" {
+  if (answered || a.tries >= ALERT_MAX) return "stop";
+  return nowMs - new Date(a.at).getTime() >= ALERT_REPEAT_MINUTES * 60_000 ? "repeat" : "wait";
 }

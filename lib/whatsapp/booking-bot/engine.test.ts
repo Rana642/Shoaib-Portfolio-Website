@@ -507,3 +507,90 @@ describe("the refund promise is told wherever the guest pays in advance", () => 
     assert.doesNotMatch(bodies(out.messages), /refund/i);
   });
 });
+
+describe("staff make the bookings (the bot only collects)", () => {
+  const staffDeps = (api: HotelApi): BotDeps => ({ api, now: () => NOW, config: { ...CONFIG, staffBooks: true, alertEmail: "desk@hotel.test", advance: { mode: "none", value: 0 }, paymentText: "" } });
+  const run = async (inputs: BotInput[], d: BotDeps, s: BotSession | null = null) => {
+    let out = await handle(s, inputs[0], d);
+    for (const i of inputs.slice(1)) out = await handle(out.session, i, d);
+    return out;
+  };
+  const TO_NAME = [text("Hi"), button("book"), text("5 Dec"), button("n_2"), list("g_2_1"), list("r_0"), text("Ali Raza")];
+
+  it("asks for dates, guests, room, name and email, then hands everything to staff without booking", async () => {
+    const calls: Calls = [];
+    const d = staffDeps(fakeApi({}, calls));
+    const asked = await run(TO_NAME, d);
+    assert.equal(asked.session.step, "ask_email");
+    const out = await handle(asked.session, text("my email is Ali.Raza@Example.com"), d);
+    assert.equal(out.session.step, "handoff");
+    assert.equal(out.handoff, true);
+    assert.equal(out.created, undefined);
+    assert.ok(!calls.some((c) => c.name === "create"));
+    assert.match(bodies(out.messages), /not booked yet/);
+    for (const part of [/^New booking request: Ali Raza/, /5 Dec to .*7 Dec \(2 nights\)/, /2 adults, 1 child/, /Room: King Room/, /Total: Rs 17,000/, /Email: ali\.raza@example\.com/, /WhatsApp: \+923001234567/]) assert.match(out.staffAlert!, part);
+    assert.deepEqual(out.tags, { add: "qualified", remove: "not a guest" });
+  });
+
+  it("the email can be skipped, and a guest is never lost over a bad one", async () => {
+    const d = staffDeps(fakeApi());
+    assert.equal((await run([...TO_NAME, button("skip")], d)).session.step, "handoff");
+    assert.equal((await run([...TO_NAME, text("skip")], d)).session.step, "handoff");
+    const once = await run([...TO_NAME, text("ali at gmail")], d);
+    assert.equal(once.session.step, "ask_email");
+    assert.equal((await handle(once.session, text("ali gmail"), d)).session.step, "handoff");
+  });
+
+  it("an email with a staff word in it is an email", async () => {
+    const out = await run([...TO_NAME, text("manager@acme.com")], staffDeps(fakeApi()));
+    assert.match(out.staffAlert!, /Email: manager@acme\.com/);
+  });
+
+  it("asking for staff half way tells them what is known so far", async () => {
+    const out = await run([text("Hi"), button("book"), text("5 Dec"), text("talk to staff")], staffDeps(fakeApi()));
+    assert.match(out.staffAlert!, /asked to talk to staff/);
+    assert.match(out.staffAlert!, /Check-in: .*5 Dec/);
+  });
+
+  it("if the rooms can't be loaded the guest goes to staff instead of an error", async () => {
+    const out = await run([text("book a room"), text("5 Dec"), button("n_2"), list("g_2_0")], staffDeps(fakeApi({ quote: async () => ({ ok: false, error: "down" }) })));
+    assert.equal(out.session.step, "handoff");
+    assert.match(out.staffAlert!, /could not load the rooms/);
+  });
+
+  it("a guest staying now goes straight to staff", async () => {
+    const out = await handle(null, text("Hi"), staffDeps(fakeApi({ lookup: async () => ({ ok: true, bookings: [own({ status: "checked_in" })] }) })));
+    assert.equal(out.handoff, true);
+    assert.match(out.staffAlert!, /staying now.*HE-AAA111/);
+  });
+
+  it("a job seeker or vendor gets one polite answer, no staff, and can still book", async () => {
+    const d = staffDeps(fakeApi());
+    for (const said of ["Any job vacancy?", "Naukri chahiye", "We do SEO and digital marketing", "I am a towel supplier"]) {
+      const out = await handle(null, text(said), d);
+      assert.equal(out.tags?.add, "not a guest", said);
+      assert.equal(out.handoff, undefined);
+      assert.equal(out.staffAlert, undefined);
+      const more = await handle(out.session, text("please reply"), d);
+      assert.deepEqual(more.messages, []);
+      assert.equal((await handle(more.session, button("book"), d)).session.step, "ask_checkin");
+      assert.equal((await handle(more.session, text("what is the rent"), d)).messages.length, 1);
+    }
+  });
+
+  it("a real guest who mentions a job is still a guest", async () => {
+    const d = staffDeps(fakeApi());
+    for (const said of ["I have a job interview in Multan, need a room", "coming for a job, what are your rates", "job interview, 2 nights stay"]) assert.equal((await handle(null, text(said), d)).tags, undefined, said);
+  });
+
+  it("a first message about rates is answered with the rates", async () => {
+    assert.match(bodies((await handle(null, text("Rates?"), staffDeps(fakeApi()))).messages), /King Room: Rs 8,500 per night/);
+  });
+
+  it("a guest the bot can't understand three times goes to staff", async () => {
+    const voice: BotInput = { kind: "other", phone: "923001234567" };
+    const d = staffDeps(fakeApi());
+    assert.equal((await run([text("Hi"), voice, voice], d)).handoff, undefined);
+    assert.equal((await run([text("Hi"), voice, voice, voice], d)).handoff, true);
+  });
+});

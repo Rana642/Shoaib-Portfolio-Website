@@ -5,15 +5,19 @@
 // Guest flow:  menu → check-in date → nights → guests → pick a room (live price) → name → confirm → payment details →
 // receipt photo → staff confirm. A guest who already has a booking (e.g. from the website) is shown it instead of the menu,
 // so nobody is booked twice. "Talk to staff" is always available.
+//
+// When the hotel's staff make the bookings (config.staffBooks) the bot only collects: ... → name → email (may be skipped) →
+// the chat goes to staff with everything the guest said. It never creates a booking or says a room is reserved. Job seekers
+// and vendors get one polite answer and never reach staff.
 
-import { addDays, parseDate, parseGuests, parseName, parseNights, roundUp100, todayKarachi } from "./parse";
+import { addDays, parseDate, parseEmail, parseGuests, parseName, parseNights, roundUp100, todayKarachi } from "./parse";
 
 export type BotMessage =
   | { type: "text"; body: string }
   | { type: "buttons"; body: string; buttons: { id: string; title: string }[] }
   | { type: "list"; body: string; button: string; rows: { id: string; title: string; description?: string }[] };
 
-export type Step = "existing" | "menu" | "info" | "ask_checkin" | "ask_nights" | "ask_guests" | "pick_room" | "ask_name" | "confirm" | "await_receipt" | "done" | "handoff";
+export type Step = "existing" | "menu" | "info" | "ask_checkin" | "ask_nights" | "ask_guests" | "pick_room" | "ask_name" | "ask_email" | "confirm" | "await_receipt" | "done" | "handoff";
 
 export type RoomOption = {
   roomId: string; name: string; total: number; perNight: number; nights: number; refundable: boolean; requiresAdvance: boolean;
@@ -29,6 +33,11 @@ export type BookingData = {
   checkIn?: string; nights?: number; adults?: number; children?: number;
   rooms?: RoomOption[]; roomId?: string; roomName?: string; total?: number; preTax?: number; requiresAdvance?: boolean;
   guestName?: string; bookingRef?: string; extra?: boolean; existing?: ActiveBooking[];
+  guestEmail?: string;
+  /** This person was told the chat is for bookings (a job seeker, a vendor): the bot doesn't keep answering them. */
+  notGuest?: boolean;
+  /** The alert staff got when the chat was handed to them; repeated until a person answers (see alertAction). */
+  alert?: { at: string; text: string; tries: number };
 };
 
 export type BotSession = { step: Step; data: BookingData; strikes: number; holdUntil?: string | null };
@@ -64,6 +73,10 @@ export type BotConfig = {
   paymentText: string;
   /** The hotel's refund promise, shown wherever the guest is asked to pay in advance (e.g. "Free cancellation: 100% refund at any time."). May be empty. */
   refundNote: string;
+  /** Staff make the bookings: the bot collects the details and hands the guest over, and never books by itself. */
+  staffBooks?: boolean;
+  /** Where staff alerts go. */
+  alertEmail?: string;
   /** This hotel's own facts (location, check-in, policies...). Empty: "Rates & info" shows the rates only. */
   info: InfoTopic[];
 };
@@ -86,6 +99,8 @@ export type BotOutput = {
   handoff?: boolean;
   /** Tell staff something needs them now. */
   staffAlert?: string;
+  /** Labels to put on (and take off) the chat, so staff can filter the inbox. */
+  tags?: { add: string; remove?: string };
   /** A booking was just created (the runner records it on the chat). */
   created?: { bookingRef: string; total: number | null; roomName: string | null; checkIn: string; nights: number };
 };
@@ -122,6 +137,7 @@ function idFromText(step: Step, said: string, s: BotSession, info: InfoTopic[]):
     }
     case "await_receipt": return /\bcancel\b/.test(t) ? "cancel_booking" : undefined;
     case "ask_name": return undefined;
+    case "ask_email": return /^(skip|no|none|nahi|nhi|nahin)\b/.test(t) && !t.includes("@") ? "skip" : undefined;
     default: return /\b(other dates|change date|different date)\b/.test(t) ? "dates" : undefined;
   }
 }
@@ -129,6 +145,15 @@ function idFromText(step: Step, said: string, s: BotSession, info: InfoTopic[]):
 const STAFF_WORDS = /\b(staff|human|agent|reception|manager|call me|talk to (someone|a person)|insaan)\b/i;
 const MENU_WORDS = /^(menu|start|restart|hi|hello|hey|salam|salaam|assalam[a-z ]*|aoa|a\.?o\.?a|hlo|helo)\W*$/i;
 const BOOK_WORDS = /\b(book|booking|reserve|reservation|room|kamra|kamre|rooms)\b/i;
+
+const RATE_WORDS = /\b(rates?|prices?|rent|tariff|kitna|kitne|kiraya)\b/i;
+/** Someone looking for work or selling something. Only trusted when nothing else in the message sounds like a guest. */
+const NOT_GUEST_WORDS = /\b(jobs?|vacanc(y|ies)|hiring|cv|resume|internship|naukri|mulazmat|suppliers?|vendors?|wholesale|seo|digital marketing|social media marketing|software house|sponsorship)\b/i;
+const GUEST_WORDS = /\b(stay|staying|nights?|raat|rehna|guests?|check.?in|available|availability|family)\b/i;
+const soundsLikeNotGuest = (t: string) => NOT_GUEST_WORDS.test(t) && !BOOK_WORDS.test(t) && !RATE_WORDS.test(t) && !GUEST_WORDS.test(t);
+
+export const TAG_QUALIFIED = "qualified";
+export const TAG_NOT_GUEST = "not a guest";
 
 /** The tax on a stay, as the website shows it: price before tax, the tax, the total. Null when the hotel sent no pre-tax price. */
 const taxOf = (r: { preTax?: number; total: number }) => (r.preTax && r.total > r.preTax ? { tax: Math.round(r.total - r.preTax), pct: Math.round(((r.total - r.preTax) / r.preTax) * 100) } : null);
@@ -165,12 +190,41 @@ const handoffOutput = (s: BotSession, why: string): BotOutput => ({
   staffAlert: why,
 });
 
+const guestsWord = (d: BookingData) => `${d.adults} adult${d.adults! > 1 ? "s" : ""}${d.children ? `, ${d.children} child${d.children > 1 ? "ren" : ""}` : ""}`;
+
+/** Everything the guest has told us so far, one line each: for the guest to check and for staff to book from. */
+function requestLines(d: BookingData): string[] {
+  const lines: string[] = [];
+  if (d.guestName) lines.push(`Name: ${d.guestName}`);
+  if (d.checkIn) lines.push(d.nights ? `Dates: ${day(d.checkIn)} to ${day(addDays(d.checkIn, d.nights))} (${d.nights} night${d.nights > 1 ? "s" : ""})` : `Check-in: ${day(d.checkIn)}`);
+  if (d.adults) lines.push(`Guests: ${guestsWord(d)}`);
+  if (d.roomName) lines.push(`Room: ${d.roomName}`);
+  if (d.total) lines.push(`Total: ${rs(d.total)}, taxes included`);
+  if (d.guestEmail) lines.push(`Email: ${d.guestEmail}`);
+  return lines;
+}
+
+/** Staff-made bookings: the guest's answers are complete, so a person takes over from here. */
+function passToStaff(s: BotSession): BotOutput {
+  const d = s.data;
+  return {
+    session: { ...s, step: "handoff", strikes: 0 },
+    messages: [text(`Thank you, ${d.guestName}. I have passed your request to our booking team:\n\n${requestLines(d).join("\n")}\n\nThey will reply here to confirm the room and complete your booking. Your room is not booked yet. If anything above is wrong, just write it here.`)],
+    handoff: true,
+    staffAlert: `New booking request: ${d.guestName}${d.requiresAdvance ? "\nThis room's offer is paid in full in advance." : ""}${d.extra ? "\nThe guest already has a booking and wants another room." : ""}`,
+    tags: { add: TAG_QUALIFIED, remove: TAG_NOT_GUEST },
+  };
+}
+
 /** Start (or restart) a conversation: look up an existing booking first, so nobody is booked twice. */
 async function start(input: BotInput, deps: BotDeps, refInText?: string): Promise<BotOutput> {
   const found = await deps.api.lookup(input.phone, refInText);
   const list = found.ok ? found.bookings : [];
   if (list.length) {
     const own = list.some((b) => b.matchedBy === "phone");
+    // A guest in the hotel right now needs a person, not a menu.
+    const inHouse = list.find((b) => b.matchedBy === "phone" && b.status === "checked_in");
+    if (deps.config.staffBooks && inHouse) return handoffOutput({ step: "menu", data: {}, strikes: 0 }, `A guest staying now needs help (booking ${inHouse.bookingRef}).`);
     const opts: [string, string][] = own
       ? [list.some((b) => b.status === "pending" && !b.hasReceipt) && deps.config.advance.mode !== "none" ? ["receipt", "Send receipt"] : ["status", "Booking status"], ["extra", "Another room"], ["staff", "Talk to staff"]]
       : [["staff", "Talk to staff"], ["extra", "New booking"]];
@@ -181,6 +235,8 @@ async function start(input: BotInput, deps: BotDeps, refInText?: string): Promis
   }
   // Someone whose first words are already a booking request is asked for the date straight away.
   if (input.kind === "text" && BOOK_WORDS.test(input.text ?? "") && !MENU_WORDS.test((input.text ?? "").trim())) return askCheckin({ step: "menu", data: {}, strikes: 0 });
+  // "What are your rates?" as the first message gets the rates, not a menu.
+  if (deps.config.staffBooks && input.kind === "text" && RATE_WORDS.test(input.text ?? "")) return ratesInfo({ step: "menu", data: {}, strikes: 0 }, deps);
   return { session: { step: "menu", data: {}, strikes: 0 }, messages: [menu(deps.config)] };
 }
 
@@ -222,6 +278,7 @@ async function runQuote(s: BotSession, deps: BotDeps): Promise<BotOutput> {
   const checkOut = addDays(d.checkIn!, d.nights!);
   const q = await deps.api.quote({ checkIn: d.checkIn!, checkOut, adults: d.adults!, children: d.children ?? 0 });
   if (!q.ok) {
+    if (deps.config.staffBooks) return handoffOutput(s, "Guest wants to book, but the bot could not load the rooms.");
     return { session: { ...s, step: "ask_checkin" }, messages: [buttons(`Sorry, I couldn't check the rooms right now (${clip(q.error, 80)}).`, [["staff", "Talk to staff"], ["dates", "Try again"]])] };
   }
   const open = q.rooms.filter((r) => r.available).sort((a, b) => a.total - b.total).slice(0, 10);
@@ -309,10 +366,17 @@ async function createBooking(s: BotSession, input: BotInput, deps: BotDeps): Pro
 
 /** One step of the conversation. Never throws on bad guest input; hotel API failures become polite messages. */
 export async function handle(session: BotSession | null, input: BotInput, deps: BotDeps): Promise<BotOutput> {
+  const out = await nextStep(session, input, deps);
+  if (!deps.config.staffBooks || !out.staffAlert) return out;
+  // Staff book from the alert, so it carries the guest's number and every answer so far.
+  return { ...out, staffAlert: [out.staffAlert, ...requestLines(out.session.data), `WhatsApp: +${input.phone.replace(/\D/g, "")}`].join("\n") };
+}
+
+async function nextStep(session: BotSession | null, input: BotInput, deps: BotDeps): Promise<BotOutput> {
   const s: BotSession = session ?? newSession();
   const said = (input.text ?? "").trim();
   const id = input.id ?? (input.kind === "text" ? idFromText(s.step, said, s, deps.config.info) : undefined);
-  const wantsStaff = id === "staff" || (input.kind === "text" && STAFF_WORDS.test(said));
+  const wantsStaff = id === "staff" || (input.kind === "text" && STAFF_WORDS.test(said) && !(s.step === "ask_email" && said.includes("@")));
 
   // Staff took over: the bot stays quiet until the guest asks for the menu.
   if (s.step === "handoff") {
@@ -320,6 +384,19 @@ export async function handle(session: BotSession | null, input: BotInput, deps: 
     return { session: s, messages: [] };
   }
   if (wantsStaff) return handoffOutput(s, s.step === "await_receipt" ? `Guest of booking ${s.data.bookingRef} asked for staff.` : "Guest asked to talk to staff.");
+
+  if (deps.config.staffBooks && input.kind === "text" && (!session || s.step === "menu" || s.step === "done")) {
+    if (soundsLikeNotGuest(said)) {
+      if (s.data.notGuest) return { session: s, messages: [] };
+      return {
+        session: { step: "menu", data: { notGuest: true }, strikes: 0 },
+        messages: [buttons("Thank you for your message. This chat is for room bookings. The hotel has your message and will contact you if needed.", [["book", "Book a room"]])],
+        tags: { add: TAG_NOT_GUEST },
+      };
+    }
+    // Still the same job seeker or vendor: stay quiet unless they now ask for something a guest would.
+    if (s.data.notGuest && !id && !BOOK_WORDS.test(said) && !MENU_WORDS.test(said)) return { session: s, messages: [] };
+  }
 
   // A new conversation, or the guest greets again after finishing.
   // (A button or list tap with no saved session is an answer to an older menu: it is handled as the menu step.)
@@ -347,7 +424,10 @@ export async function handle(session: BotSession | null, input: BotInput, deps: 
       if (id === "book" || (input.kind === "text" && BOOK_WORDS.test(said))) return askCheckin(s);
       if (id === "rates") return infoList(s, deps);
       const st = strike(s, false);
-      if (st.strikes >= 2) return { session: { ...st, strikes: 0 }, messages: [buttons("I can help you book a room, share our rates and hotel information, or connect you with our staff.", [["book", "Book a room"], ["rates", "Rates & info"], ["staff", "Talk to staff"]])] };
+      if (deps.config.staffBooks) {
+        if (st.strikes >= 3) return handoffOutput(st, "The bot could not understand this guest.");
+        if (st.strikes === 2) return { session: st, messages: [buttons("I can help you book a room, share our rates and hotel information, or connect you with our staff.", [["book", "Book a room"], ["rates", "Rates & info"], ["staff", "Talk to staff"]])] };
+      } else if (st.strikes >= 2) return { session: { ...st, strikes: 0 }, messages: [buttons("I can help you book a room, share our rates and hotel information, or connect you with our staff.", [["book", "Book a room"], ["rates", "Rates & info"], ["staff", "Talk to staff"]])] };
       return { session: st, messages: [menu(deps.config)] };
     }
 
@@ -437,7 +517,20 @@ export async function handle(session: BotSession | null, input: BotInput, deps: 
         if (st.strikes >= 3) return handoffOutput(st, "Guest could not give a name.");
         return { session: st, messages: [text("Please type the guest's full name (letters only).")] };
       }
-      return summary({ ...s, data: { ...s.data, guestName: name } }, deps);
+      const named = { ...s, data: { ...s.data, guestName: name } };
+      if (deps.config.staffBooks) return { session: { ...named, step: "ask_email", strikes: 0 }, messages: [buttons("What is your email? We will send the booking confirmation there too.", [["skip", "Skip"]])] };
+      return summary(named, deps);
+    }
+
+    case "ask_email": {
+      if (id === "dates") return askCheckin({ ...s, data: { ...s.data, rooms: undefined } });
+      if (id === "skip") return passToStaff(s);
+      const email = input.kind === "text" ? parseEmail(said) : null;
+      if (email) return passToStaff({ ...s, data: { ...s.data, guestEmail: email } });
+      const st = strike(s, false);
+      // The email is a nice-to-have: a guest is never lost over it.
+      if (st.strikes >= 2) return passToStaff(s);
+      return { session: st, messages: [buttons("That does not look like an email address. Please write it again, or tap Skip.", [["skip", "Skip"]])] };
     }
 
     case "confirm": {

@@ -5,7 +5,8 @@ import { optInQuestionOpen, sendInteractive, sendText, updateChat, type GuestMes
 import { parseBotSettings } from "./config";
 import type { BotConfig, BotSession, HotelApi } from "./engine";
 import { makeHotelApi } from "./hotel-api";
-import { holdAction } from "./input";
+import { alertAction, holdAction } from "./input";
+import { fromEmail, isResendConfigured, resend } from "../../resend";
 import { processGuestMessage, type ContactRow, type RunnerDeps, type StoredSession } from "./orchestrator";
 
 /**
@@ -73,6 +74,36 @@ async function saveSession(contactId: string, accountId: string, s: BotSession, 
   if (error) throw new Error(`session not saved: ${error.code ?? error.message}`);
 }
 
+/**
+ * Messages a person typed: sent from the phone app or the inbox since then, and not a canned text. A text that went to 5 or
+ * more different guests word for word is canned (the app's greeting, a saved quick reply).
+ */
+async function personWroteSince(contactId: string, since: string): Promise<boolean> {
+  const { data } = await db.from("wa_messages").select("body, via").eq("contact_id", contactId).eq("direction", "out").in("via", ["app", "api"]).gte("sent_at", since).order("sent_at", { ascending: false }).limit(10);
+  for (const msg of data ?? []) {
+    const body = (msg.body as string | null)?.trim();
+    if (!body) return true; // a photo or voice note from staff
+    const { data: same } = await db.from("wa_messages").select("contact_id").eq("direction", "out").eq("via", msg.via as string).eq("body", body).limit(8);
+    if (new Set((same ?? []).map((r) => r.contact_id)).size < 5) return true;
+  }
+  return false;
+}
+
+/** The alert email: the guest's answers, and a link that opens their chat on the reception phone. */
+async function alertStaff(contactId: string, config: BotConfig, body: string): Promise<{ ok?: true; error?: string }> {
+  if (!config.alertEmail) return { ok: true };
+  if (!isResendConfigured) return { error: "email is not set up" };
+  const { data } = await db.from("wa_contacts").select("wa_id").eq("id", contactId).maybeSingle();
+  const [subject] = body.split("\n");
+  const { error } = await resend.emails.send({
+    from: fromEmail,
+    to: config.alertEmail,
+    subject: `${config.hotelName}: ${subject}`.slice(0, 200),
+    text: `${body}\n\nOpen the chat: https://wa.me/${String(data?.wa_id ?? "").replace(/\D/g, "")}\n\nPlease answer the guest in this hotel's WhatsApp. The alert is repeated until someone does.`,
+  });
+  return error ? { error: error.message } : { ok: true };
+}
+
 const realDeps = (): RunnerDeps => ({
   account: async (id) => {
     const a = await loadAccount(id);
@@ -82,19 +113,7 @@ const realDeps = (): RunnerDeps => ({
   loadSession,
   saveSession: (contactId, accountId, s, wamid) => saveSession(contactId, accountId, s, wamid),
   optInOpen: optInQuestionOpen,
-  staffIsChatting: async (contactId) => {
-    // Messages a person typed: sent from the phone app or the inbox in the last 24 hours, and not a canned text. A text that
-    // went to 5 or more different guests word for word is canned (the app's greeting, a saved quick reply).
-    const since = new Date(Date.now() - 24 * 3600 * 1000).toISOString();
-    const { data } = await db.from("wa_messages").select("body, via").eq("contact_id", contactId).eq("direction", "out").in("via", ["app", "api"]).gte("sent_at", since).order("sent_at", { ascending: false }).limit(10);
-    for (const msg of data ?? []) {
-      const body = (msg.body as string | null)?.trim();
-      if (!body) return true; // a photo or voice note from staff
-      const { data: same } = await db.from("wa_messages").select("contact_id").eq("direction", "out").eq("via", msg.via as string).eq("body", body).limit(8);
-      if (new Set((same ?? []).map((r) => r.contact_id)).size < 5) return true;
-    }
-    return false;
-  },
+  staffIsChatting: (contactId) => personWroteSince(contactId, new Date(Date.now() - 24 * 3600 * 1000).toISOString()),
   sendText: async (contactId, body) => {
     const r = await sendText(contactId, body, "auto", { kind: "booking_bot" });
     return "error" in r ? { error: r.error } : { ok: true };
@@ -116,6 +135,13 @@ const realDeps = (): RunnerDeps => ({
   },
   handoff: async (contactId) => {
     await updateChat(contactId, { handoff: "intervene" });
+  },
+  alertStaff,
+  tag: async (contactId, tags) => {
+    const { data } = await db.from("wa_contacts").select("tags").eq("id", contactId).maybeSingle();
+    const now = (data?.tags as string[] | null) ?? [];
+    const r = await updateChat(contactId, { tags: [...now.filter((t) => t !== tags.remove && t !== tags.add), tags.add] });
+    if ("error" in r) throw new Error(r.error);
   },
   now: () => new Date(),
   receiptLinkFor: (contactId) => `${appBase()}/dashboard/whatsapp?chat=${contactId}`,
@@ -201,6 +227,48 @@ export async function sweepBookingBots(now: Date = new Date()): Promise<{ releas
       }
     } catch (error) {
       log(`sweep ${row.contact_id}: ${error instanceof Error ? error.message : String(error)}`);
+    }
+  }
+  return out;
+}
+
+/**
+ * Every minute: a guest who was handed to staff and has had no answer from a person for 10 minutes is announced again, up
+ * to 3 alerts in all.
+ */
+export async function sweepStaffAlerts(now: Date = new Date()): Promise<{ repeated: number }> {
+  const out = { repeated: 0 };
+  const { data, error } = await db
+    .from("wa_bot_sessions")
+    .select("contact_id, account_id, data, updated_at")
+    .eq("step", "handoff")
+    .not("data->alert", "is", null)
+    .gt("updated_at", new Date(now.getTime() - 24 * 3600 * 1000).toISOString())
+    .order("updated_at", { ascending: true })
+    .limit(50);
+  if (error) {
+    log(`alerts: ${error.code ?? error.message}`);
+    return out;
+  }
+  for (const row of data ?? []) {
+    try {
+      const state = row.data as BotSession["data"];
+      const alert = state.alert!;
+      const contact = await loadContact(row.contact_id as string);
+      const resolved = !!contact?.resolved_at && new Date(contact.resolved_at) > new Date(alert.at);
+      const action = alertAction(alert, !contact || resolved || (await personWroteSince(row.contact_id as string, alert.at)), now.getTime());
+      if (action === "wait") continue;
+      const next = { ...state, alert: action === "repeat" ? { ...alert, at: now.toISOString(), tries: alert.tries + 1 } : undefined };
+      // Saved before sending, and only if the guest hasn't written meanwhile: two runs can't both send, and no answer is lost.
+      const { data: saved } = await db.from("wa_bot_sessions").update({ data: next }).eq("contact_id", row.contact_id).eq("updated_at", row.updated_at).eq("data->alert->>tries", String(alert.tries)).select("contact_id");
+      if (action !== "repeat" || !saved?.length) continue;
+      const acct = await loadAccount(row.account_id as string);
+      if (!acct) continue;
+      const r = await alertStaff(row.contact_id as string, acct.config, `Still waiting (alert ${alert.tries + 1}): ${alert.text}`);
+      if (r.error) log(`alert repeat: ${r.error}`);
+      else out.repeated += 1;
+    } catch (error) {
+      log(`alert ${row.contact_id}: ${error instanceof Error ? error.message : String(error)}`);
     }
   }
   return out;

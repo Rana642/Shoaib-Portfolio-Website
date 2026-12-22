@@ -2,10 +2,14 @@
 // so a half-filled form can never make it tell guests something empty or wrong.
 
 import type { BotConfig, InfoTopic } from "./engine";
+import { parseEmail } from "./parse";
 
 export type StoredBotSettings = {
   enabled?: boolean;
   hotelName?: string;
+  /** "staff": the bot collects the details and staff book. Anything else: the bot books. */
+  bookingMode?: string;
+  alertEmail?: string;
   advanceMode?: string;
   advanceValue?: number | string;
   holdMinutes?: number | string;
@@ -37,6 +41,16 @@ export function parseBotSettings(raw: unknown, opts: { requireEnabled?: boolean 
   if (opts.requireEnabled !== false && s.enabled !== true) return { ok: false, problem: "The booking bot is off for this number." };
   const hotelName = typeof s.hotelName === "string" ? s.hotelName.trim() : "";
   if (hotelName.length < 2 || hotelName.length > 80) return { ok: false, problem: "Write the hotel's name (shown in the greeting)." };
+  const alertRaw = typeof s.alertEmail === "string" ? s.alertEmail.trim() : "";
+  const alertEmail = alertRaw ? parseEmail(alertRaw) : null;
+  if (alertRaw && alertEmail !== alertRaw.toLowerCase()) return { ok: false, problem: "The alert email is not a valid address." };
+  const alert = alertEmail ? { alertEmail } : {};
+  if (s.bookingMode === "staff") {
+    // The bot takes no money and holds no room here, so none of the payment settings are needed. The alert is: without it
+    // a guest who is ready to book would wait and nobody would know.
+    if (!alertEmail) return { ok: false, problem: "Write the email that staff alerts go to (one that is open on the reception phone)." };
+    return { ok: true, config: { hotelName, staffBooks: true, alertEmail, advance: { mode: "none", value: 0 }, holdMinutes: 120, paymentText: "", refundNote: "", info: cleanInfoTopics(s.info) } };
+  }
   const mode = s.advanceMode === "none" ? "none" : s.advanceMode === "first_night" ? "first_night" : s.advanceMode === "percent" ? "percent" : null;
   if (!mode) return { ok: false, problem: "Choose the advance: a percent of the total, the first night, or none (pay at the hotel)." };
   const paymentText = typeof s.paymentText === "string" ? s.paymentText.trim() : "";
@@ -54,6 +68,7 @@ export function parseBotSettings(raw: unknown, opts: { requireEnabled?: boolean 
     ok: true,
     config: {
       hotelName,
+      ...alert,
       advance: { mode, value: mode === "percent" ? Math.round(value) : 0 },
       holdMinutes: mode === "none" && !(hold >= 15 && hold <= 1440) ? 120 : Math.round(hold),
       paymentText,

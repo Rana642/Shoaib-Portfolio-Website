@@ -74,3 +74,19 @@ describe("hotel info topics and no-advance hotels", () => {
     assert.equal(parseBotSettings({ ...GOOD, paymentText: "", advanceMode: "first_night" }).ok, false);
   });
 });
+
+describe("staff make the bookings", () => {
+  const STAFF = { enabled: true, hotelName: "Hotel Elegant Executive Suites", bookingMode: "staff", alertEmail: "Desk@Hotel.test" };
+  it("needs an alert email, and no payment settings", () => {
+    const r = parseBotSettings(STAFF);
+    assert.ok(r.ok && r.config.staffBooks === true && r.config.alertEmail === "desk@hotel.test" && r.config.advance.mode === "none");
+    for (const alertEmail of ["", undefined, "desk", "a@b.com, c@d.com"]) {
+      const bad = parseBotSettings({ ...STAFF, alertEmail });
+      assert.ok(!bad.ok && /alert/i.test(bad.problem), String(alertEmail));
+    }
+  });
+  it("settings saved before this choice existed still book by themselves", () => {
+    const r = parseBotSettings(GOOD);
+    assert.ok(r.ok && r.config.staffBooks === undefined);
+  });
+});

@@ -80,6 +80,9 @@ export default async function WhatsAppAutomationPage({ searchParams }: { searchP
             initial={{
               enabled: selected.booking_bot?.enabled === true,
               hotelName: selected.booking_bot?.hotelName ?? "",
+              // A number set up before this choice existed keeps booking by itself; a new one starts with staff booking.
+              bookingMode: selected.booking_bot?.bookingMode ?? (selected.booking_bot ? "bot" : "staff"),
+              alertEmail: selected.booking_bot?.alertEmail ?? "",
               advanceMode: selected.booking_bot?.advanceMode === "first_night" ? "first_night" : selected.booking_bot?.advanceMode === "none" ? "none" : "percent",
               advanceValue: selected.booking_bot?.advanceValue ?? 30,
               holdMinutes: selected.booking_bot?.holdMinutes ?? 120,

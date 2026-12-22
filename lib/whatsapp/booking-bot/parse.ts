@@ -110,6 +110,12 @@ export function parseName(text: string): string | null {
   return t;
 }
 
+/** An email address anywhere in what the guest typed, lower case; null when there is none. */
+export function parseEmail(text: string): string | null {
+  const m = text.match(/[a-z0-9._%+-]+@[a-z0-9-]+(?:\.[a-z0-9-]+)*\.[a-z]{2,}/i);
+  return m && m[0].length <= 120 ? m[0].toLowerCase() : null;
+}
+
 /** A booking ref typed or pasted by the guest, e.g. from the website's WhatsApp message: "Booking Ref: HE-AB12CD". */
 export function findBookingRef(text: string | null | undefined): string | null {
   const m = (text ?? "").match(/\b(HE-[A-Z0-9]{4,12})\b/i);
