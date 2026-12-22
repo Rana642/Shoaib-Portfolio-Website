@@ -55,13 +55,7 @@ function check(out: BotOutput, i: BotInput) {
     assert.ok(m.buttons.length <= 3);
     for (const b of m.buttons) assert.ok(b.title.length <= 20 && !b.title.endsWith("…"), b.title);
   }
-  if (m.type === "list") {
-    const rows = [...m.rows, ...(m.more ?? [])];
-    assert.ok(rows.length <= 10 && m.button.length <= 20);
-    for (const r of rows) assert.ok(r.title.length <= 24 && (r.description ?? "").length <= 72, r.title);
-    assert.equal(new Set(rows.map((r) => r.id)).size, rows.length);
-  }
-  if (m.type === "form") assert.ok(m.button.length <= 20);
+  assert.notEqual(m.type, "list", `a list opens as a popup: ${about}`);
   if (m.type === "cards") assert.ok(m.cards.length >= 2 && new Set(m.cards.map((c) => c.buttons.length)).size === 1);
 }
 const only = (out: BotOutput): BotMessage => out.messages[0];
@@ -81,7 +75,7 @@ describe("the booking form", () => {
     out = await run([form()], w.deps, out.session);
     assert.equal(out.session.step, "pick_room");
     assert.deepEqual(w.calls.at(-1)?.arg, { checkIn: "2026-12-25", checkOut: "2026-12-27", adults: 2, children: 1 });
-    assert.deepEqual(ids(out), ["r_0", "r_1", "r_2", "change", "menu"]);
+    assert.deepEqual(ids(out), ["r_0", "r_1", "r_2"]);
     out = await run([tap("r_0")], w.deps, out.session);
     assert.equal(out.session.step, "confirm");
     assert.match(body(out), /Fri,? 25 Dec 2026 to Sun,? 27 Dec 2026 \(2 nights\)/);
@@ -130,10 +124,43 @@ describe("looking around in the middle of a booking", () => {
     assert.match(body(out), /Write “continue”/);
     assert.equal((await run([text("continue")], deps, out.session)).session.step, "pick_room");
     out = await run([tap("menu")], deps, out.session);
-    assert.ok(ids(out).includes("resume") && ids(out).includes("staff"));
+    assert.ok(ids(out).includes("resume") && /“staff”/.test(plainText(only(out))));
     out = await run([tap("resume")], deps, out.session);
     assert.equal(out.session.step, "pick_room");
     assert.equal(out.session.data.guestName, "Ali Raza");
+  });
+
+  it("hotel info shows every topic in the chat: a button or its number", async () => {
+    const { deps } = world();
+    const list = await run([text("Hi"), tap("rates")], deps);
+    assert.match(body(list), /1\. Rooms & rates\n2\. Room sizes\n3\. Location & contact/);
+    assert.deepEqual(ids(list), ["i_1", "i_2", "info_rooms"]);
+    let out = await run([text("7")], deps, list.session);
+    assert.match(body(out), /Pets are not allowed/);
+    out = await run([text("1.")], deps, out.session); // another number from the same list
+    assert.match(body(out), /\*Our rooms\*/);
+    assert.equal((await run([text("25 dec 2 adults"), tap("rates"), tap("resume"), text("3")], deps)).session.data.nights, 3); // back at the booking a number is an answer again
+  });
+
+  it("free rooms are photo cards with the price, or numbered lines without photos", async () => {
+    const ask = text("25 Dec, 2 nights, 2 adults, Ali Khan");
+    const cards = only(await run([ask], world().deps));
+    assert.ok(cards.type === "cards" && /^\*King Room\*\nRs 13,000 \+ Rs 3,380 tax = Rs 16,380$/.test(cards.cards[0].body ?? ""));
+    const bare = world({ photos: [] }).deps;
+    const out = await run([ask], bare);
+    assert.match(body(out), /2\. \*Standard Triple Room\*/);
+    assert.deepEqual(ids(out), ["r_0", "r_1", "r_2"]);
+    assert.equal((await run([text("2")], bare, out.session)).session.data.roomName, "Standard Triple Room");
+  });
+
+  it("“change” and “new booking” can be written instead of tapped", async () => {
+    for (const taps of [[], [tap("r_0")]]) {
+      const at = [text("25 Dec, 2 nights, 2 adults"), ...taps];
+      const changed = await run([...at, text("change")], world().deps);
+      assert.deepEqual([changed.session.step, changed.session.data.checkIn], ["ask_details", "2026-12-25"]);
+      const again = await run([...at, text("new booking")], world().deps);
+      assert.deepEqual([again.session.step, again.session.data.checkIn, again.session.data.guestName], ["ask_details", undefined, undefined]);
+    }
   });
 
   it("a question does not end a half-asked step", async () => {
@@ -195,7 +222,7 @@ describe("photos", () => {
     assert.equal(m.type, "cards");
     if (m.type === "cards") {
       assert.deepEqual(m.cards.map((c) => c.image), PHOTOS.filter((_, i) => i % 2 === 0).map((p) => p.url));
-      assert.match(m.cards[0].body, /\*King Room\*\nRs 6,500 per night \+ 26% tax/);
+      assert.match(m.cards[0].body ?? "", /\*King Room\*\nRs 6,500 per night \+ 26% tax/);
     }
     assert.ok(ids(out).includes("w_King Room") && ids(out).includes("p_King Room"));
   });
@@ -470,6 +497,11 @@ describe("what WhatsApp is sent", () => {
     const p = toInteractive(only(await run([tap("rooms")], world().deps))) as { type: string; action: { cards: { card_index: number; header: { image: { link: string } }; action: { buttons: { type: string; quick_reply: { id: string } }[] } }[] } };
     assert.equal(p.type, "carousel");
     assert.deepEqual(p.action.cards.map((c) => c.card_index), [0, 1, 2]);
+    const one = only(await run([tap("p_King Room")], world().deps));
+    const own = toInteractive(one) as { body: { text: string }; action: { cards: { body?: unknown; action: { buttons: unknown[] } }[] } };
+    assert.match(own.body.text, /^\*King Room\*/); // once, not under every photo
+    assert.ok(own.action.cards.length >= 2 && own.action.cards.every((c) => !("body" in c) && c.action.buttons.length === 1));
+    assert.match(plainText(one), /^\*King Room\*[^•]*write the room's name, like “book King Room”/);
     assert.deepEqual(p.action.cards[0].action.buttons.map((b) => [b.type, b.quick_reply.id]), [["quick_reply", "w_King Room"], ["quick_reply", "p_King Room"]]);
   });
 });
