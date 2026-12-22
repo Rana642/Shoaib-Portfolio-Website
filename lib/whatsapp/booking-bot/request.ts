@@ -87,7 +87,14 @@ function infoList(s: BotSession, deps: BotDeps): Promise<BotOutput> | BotOutput 
   });
 }
 
-const answer = (s: BotSession, deps: BotDeps, i: number): BotOutput => say(s, buttons(`*${deps.config.info[i].title}*\n\n${deps.config.info[i].body}`, wayOn(s.data)));
+function answer(s: BotSession, deps: BotDeps, i: number): BotOutput {
+  const { title, body } = deps.config.info[i];
+  const out = say(s, buttons(`*${title}*\n\n${body}`, wayOn(s.data)));
+  const { pin } = deps.config;
+  // The one answer in two messages: WhatsApp has no pin with text and buttons. The buttons stay at the bottom.
+  if (!pin || !/\b(location|address)\b/i.test(title)) return out;
+  return { ...out, messages: [{ type: "location", pin, body: `📍 ${pin.name}\nhttps://www.google.com/maps/search/?api=1&query=${pin.latitude},${pin.longitude}` }, ...out.messages] };
+}
 
 /** One night from tomorrow, for two: what "our rates" means before the guest has given any dates. */
 function tomorrowsRooms(deps: BotDeps) {
@@ -341,7 +348,7 @@ async function askAgain(s: BotSession, deps: BotDeps, typed: boolean): Promise<B
     : !BOOKING_STEPS.includes(s.step)
       ? again.strikes === 1 && typed ? say(s, buttons("Sorry, I don't have an answer to that. Our staff can help you, or look at the hotel info.", [["staff", "Talk to staff"], ["rates", "Hotel info"], ["menu", "Main menu"]])) : mainMenu(s)
       : s.step === "ask_details" ? askDetails(s, deps) : s.step === "ask_checkin" ? askCheckin(s, deps) : await proceed(s, deps);
-  const [first] = out.messages;
+  const [first] = out.messages; // always a question or a menu, never the pin
   const sorry = out.handoff ? "" : !typed ? "Sorry, I can't open voice messages, photos or files. Please write your message, or write “staff” to talk to a person.\n\n" : BOOKING_STEPS.includes(s.step) ? "Sorry, I did not understand that.\n\n" : "";
   return { ...out, session: { ...out.session, strikes: out.handoff ? 0 : again.strikes }, messages: [{ ...first, body: `${sorry}${first.body}` }] };
 }

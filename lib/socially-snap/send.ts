@@ -5,9 +5,10 @@
 // A dry run is reported through the error channel on purpose: callers store a message and mark
 // the chat replied only on { wamid }, so nothing from a test can ever look like a real message.
 
-import { clientFromEnv, DRY_RUN_MESSAGE, interactiveMessage, sociallySnapMode, templateMessage, textMessage, type Env, type Failure } from "./client";
+import { clientFromEnv, DRY_RUN_MESSAGE, interactiveMessage, locationMessage, sociallySnapMode, templateMessage, textMessage, type Env, type Failure, type MapPin } from "./client";
 
-export type ViaResult = { wamid: string } | { error: string };
+/** `mayHaveSent`: not confirmed, but the guest may have the message. */
+export type ViaResult = { wamid: string } | { error: string; mayHaveSent?: true };
 
 /** What staff read. The API's own messages are already plain; the rest need a sentence. */
 export function failureText(failure: Failure): string {
@@ -24,7 +25,7 @@ async function send(message: Record<string, unknown>, env: Env, fetchImpl?: type
   const client = clientFromEnv(env, fetchImpl);
   if ("failure" in client) return { error: failureText(client.failure) };
   const sent = await client.sendMessage(message);
-  if (!sent.ok) return { error: failureText(sent.failure) };
+  if (!sent.ok) return { error: failureText(sent.failure), ...(sent.failure.mayHaveSent ? { mayHaveSent: true as const } : {}) };
   // In test mode every success is a dry run, however the answer is marked; and anything marked
   // as one is a dry run in any mode.
   if (sociallySnapMode(env) === "test" || sent.test || sent.wamid.startsWith("wamid.test_")) return { error: DRY_RUN_MESSAGE };
@@ -36,6 +37,9 @@ export const sendTextViaSociallySnap = (to: string, text: string, from: string, 
 
 export const sendInteractiveViaSociallySnap = (to: string, interactive: Record<string, unknown>, from: string, env: Env = process.env, fetchImpl?: typeof fetch) =>
   send(interactiveMessage(to, interactive, from), env, fetchImpl);
+
+export const sendLocationViaSociallySnap = (to: string, pin: MapPin, from: string, env: Env = process.env, fetchImpl?: typeof fetch) =>
+  send(locationMessage(to, pin, from), env, fetchImpl);
 
 export const sendTemplateViaSociallySnap = (to: string, name: string, language: string, values: string[], from: string, env: Env = process.env, fetchImpl?: typeof fetch) =>
   send(templateMessage(to, name, language, values, from), env, fetchImpl);

@@ -236,6 +236,16 @@ export const textMessage = (to: string, text: string, from?: string) => ({
   ...(from ? { from } : {}),
 });
 
+/** A pin on the map, with the place's name and address under it. */
+export type MapPin = { latitude: number; longitude: number; name: string; address: string };
+export const locationMessage = (to: string, location: MapPin, from?: string) => ({
+  messaging_product: "whatsapp",
+  to,
+  type: "location",
+  location,
+  ...(from ? { from } : {}),
+});
+
 /** Reply buttons or a list (the WhatsApp booking bot). `interactive` is Meta's own object, built in lib/whatsapp/booking-bot/messages.ts. */
 export const interactiveMessage = (to: string, interactive: Record<string, unknown>, from?: string) => ({
   messaging_product: "whatsapp",

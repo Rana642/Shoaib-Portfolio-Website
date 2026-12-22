@@ -3,9 +3,12 @@
 
 import { addDays } from "./parse";
 import type { BookingForm } from "./form";
+import type { MapPin } from "../../socially-snap/client";
 
 export type BotMessage =
   | { type: "text"; body: string }
+  /** A pin on the map. `body` is the same as a link, for the inbox and for when a pin can't be sent. */
+  | { type: "location"; pin: MapPin; body: string }
   /** `image`: a photo above the text. `footer`: a hint in small print, so it never needs a message of its own. */
   | { type: "buttons"; body: string; buttons: { id: string; title: string }[]; image?: string; footer?: string }
   /** `more`: choices that are not the answer itself (change the details, main menu), under their own heading. */
@@ -93,6 +96,8 @@ export type BotConfig = {
   /** Real photos of the rooms, and one of the hotel for the greeting. */
   photos?: RoomPhoto[];
   hotelPhoto?: string;
+  /** Where the hotel is, sent with the answer about its location. */
+  pin?: MapPin;
   /** The booking form on this number's WhatsApp account. Not set: the guest writes the details. */
   form?: BookingForm;
 };

@@ -433,6 +433,19 @@ describe("how guests really write (each found by playing the guest on 22 Dec 202
   });
 });
 
+describe("the map pin", () => {
+  const pin = { latitude: 30.21, longitude: 71.47, name: "Hotel Test", address: "77A, Multan" };
+  it("comes with the location answer only, also after the hand-over, with the buttons last", async () => {
+    const { deps } = world({ pin });
+    for (const list of [[text("location?")], [tap("i_1")], [text("hotel kahan hai?")], [text("hi"), tap("staff"), text("where is the hotel?")]]) {
+      let out = await handle(null, list[0], deps);
+      for (const i of list.slice(1)) out = await handle(out.session, i, deps);
+      assert.deepEqual(out.messages.map((m) => m.type), ["location", "buttons"], JSON.stringify(list));
+    }
+    assert.equal((await run([text("is parking free?")], deps)).messages.length, 1);
+  });
+});
+
 describe("what WhatsApp is sent", () => {
   it("the form opens on its screen with the data, as a draft only while it is one", async () => {
     const m = only(await run([tap("book")], world(FORM).deps));

@@ -3,7 +3,8 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 import { db } from "../dashboard/db";
 import { getVaultCredential } from "../marketing-vault";
 import { sociallySnapMode } from "../socially-snap/client";
-import { sendInteractiveViaSociallySnap, sendTextViaSociallySnap } from "../socially-snap/send";
+import type { MapPin } from "../socially-snap/client";
+import { sendInteractiveViaSociallySnap, sendLocationViaSociallySnap, sendTextViaSociallySnap, type ViaResult } from "../socially-snap/send";
 import { replaceableStatuses } from "../socially-snap/inbound";
 import { formSummary } from "./booking-bot/form";
 import { isOptInPrompt, isOptInYes, isStartWord, isStopWord } from "./words";
@@ -538,7 +539,14 @@ export async function sendText(contactId: string, text: string, via: "api" | "au
  * Always sent as `via: "auto"`: it never counts as staff answering. Through Socially Snap, or Meta direct when that
  * number isn't linked to it.
  */
-export async function sendInteractive(contactId: string, interactive: Record<string, unknown>, summary: string, raw?: Record<string, unknown>) {
+export const sendInteractive = (contactId: string, interactive: Record<string, unknown>, summary: string, raw?: Record<string, unknown>) =>
+  sendAuto(contactId, "interactive", (to, from) => sendInteractiveViaSociallySnap(to, interactive, from), summary, raw);
+
+/** The hotel's pin on the map, under the same rules as sendInteractive. */
+export const sendLocation = (contactId: string, pin: MapPin, summary: string, raw?: Record<string, unknown>) =>
+  sendAuto(contactId, "location", (to, from) => sendLocationViaSociallySnap(to, pin, from), summary, raw);
+
+async function sendAuto(contactId: string, type: "interactive" | "location", post: (to: string, from: string) => Promise<ViaResult>, summary: string, raw?: Record<string, unknown>) {
   const { data: contact } = await db
     .from("wa_contacts")
     .select("id, wa_id, last_inbound_at, opted_out_at, wa_accounts(id, phone_number_id)")
@@ -553,7 +561,7 @@ export async function sendInteractive(contactId: string, interactive: Record<str
   if (sociallySnapMode() === "off") {
     return { error: "WhatsApp sending is off: set WHATSAPP_VIA_SOCIALLY_SNAP to live (every number goes through Socially Snap)." };
   } else {
-    const sent = await sendInteractiveViaSociallySnap(contact.wa_id, interactive, account.phone_number_id);
+    const sent = await post(contact.wa_id, account.phone_number_id);
     if ("error" in sent) return sent;
     wamid = sent.wamid;
   }
@@ -565,7 +573,7 @@ export async function sendInteractive(contactId: string, interactive: Record<str
     wamid,
     direction: "out",
     via: "auto",
-    type: "interactive",
+    type,
     body: summary,
     status: "sent",
     sent_at: at,

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { hotelCanRunBot, parseBotSettings, photosFromKb, topicsFromKb } from "./config";
+import { hotelCanRunBot, parseBotSettings, photosFromKb, pinFromNap, topicsFromKb } from "./config";
 
 const GOOD = { enabled: true, hotelName: "Hotel Elegant Executive Suites", advanceMode: "percent", advanceValue: 30, holdMinutes: 120, paymentText: "Easypaisa 0300 0000000 (Hotel Elegant)" };
 
@@ -173,5 +173,16 @@ describe("photos from the knowledge base", () => {
     assert.deepEqual(photosFromKb(doc("DRAFT")), { photos: [] });
     assert.equal(photosFromKb(doc("DRAFT"), { draft: true }).photos.length, 2);
     assert.deepEqual(topicsFromKb(doc("APPROVED")).map((t) => t.title), ["Offers"]);
+  });
+});
+
+describe("pinFromNap", () => {
+  it("reads the pin, name and address from a table or a list", () => {
+    const pin = { latitude: 30.2175963, longitude: 71.4707967, name: "Hotel Test", address: "77A, A Block, Multan" };
+    assert.deepEqual(pinFromNap("| Field | Value |\n|---|---|\n| **Name** | Hotel Test |\n| **Address** | 77A, A Block, Multan |\n| Address — structured | Street |\n| Map pin | 30.2175963, 71.4707967 · Place ID x |"), pin);
+    assert.deepEqual(pinFromNap("- **Name:** Hotel Test\n- **Address:** 77A, A Block, Multan\n\nGoogle IDs:\n- Map pin: 30.2175963, 71.4707967"), pin);
+    assert.equal(pinFromNap("| Name | Hotel Test |\n| Coordinates | 30.2175963, 71.4707967 |"), undefined);
+    assert.equal(pinFromNap("| Name | A |\n| Address | B |\n| Coordinates | to confirm |"), undefined);
+    assert.equal(pinFromNap(null), undefined);
   });
 });
