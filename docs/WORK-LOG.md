@@ -13,7 +13,8 @@ context (decisions, gotchas, rules) is in the second-brain vault:
 - A staff emoji no longer silences the bot (same PR).
 - Room photos are a table in the KB doc `guest-faq-bot` (Elegant: 18 photos from its website, plus the hotel front).
 - Shoaib asked if the bot sends a location pin: added after PR 3 (own PR), from the KB `nap` doc, for all three hotels.
-- **Not tested yet:** the form and the photo cards on real WhatsApp; Shoaib tests them on his own number after the deploy.
+- Tested by Shoaib on his number after the deploy: greeting with photo, photo cards and "More photos" work, but answers were slow (8 to 22 s). Made faster (`docs/WHATSAPP-BOOKING-BOT.md`, "Speed"); needs a deploy.
+- **Not tested yet:** the form and the map pin on real WhatsApp.
 - **Pending:** publishing the form at launch, forms and photos for Silver Sand and Shiza Inn, Elegant's WhatsApp payment card (error 141006).
 
 ## 2026-12-22 — WhatsApp booking bot: staff make the bookings (branch, not merged, not switched on)

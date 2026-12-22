@@ -97,9 +97,9 @@ function answer(s: BotSession, deps: BotDeps, i: number): BotOutput {
 }
 
 /** One night from tomorrow, for two: what "our rates" means before the guest has given any dates. */
-function tomorrowsRooms(deps: BotDeps) {
+export function tomorrowsRooms(deps: Pick<BotDeps, "api" | "now">) {
   const checkIn = addDays(todayKarachi(deps.now()), 1);
-  return deps.api.quote({ checkIn, checkOut: addDays(checkIn, 1), adults: 2, children: 0 });
+  return (deps.api.showRates ?? deps.api.quote)({ checkIn, checkOut: addDays(checkIn, 1), adults: 2, children: 0 });
 }
 const perNight = (r: RoomOption) => {
   const t = taxOf(r);

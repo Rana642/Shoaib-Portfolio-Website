@@ -3,11 +3,13 @@ import { db } from "../../dashboard/db";
 import { decryptField } from "../../api-vault-crypto";
 import { optInQuestionOpen, sendInteractive, sendLocation, sendText, updateChat, type GuestMessage } from "../index";
 import { clientFromEnv } from "../../socially-snap/client";
+import { remember } from "./cache";
 import { hotelCanRunBot, KB_ANSWERS_DOC, KB_NAP_DOC, parseBotSettings, photosFromKb, pinFromNap, topicsFromKb } from "./config";
 import type { BotConfig, BotSession, HotelApi } from "./engine";
 import { findForm, type BookingForm } from "./form";
 import { makeHotelApi } from "./hotel-api";
 import { holdAction } from "./input";
+import { tomorrowsRooms } from "./request";
 import { fromEmail, isResendConfigured, resend } from "../../resend";
 import { processGuestMessage, repeatStaffAlerts, type ContactRow, type RunnerDeps, type StoredSession } from "./orchestrator";
 
@@ -23,6 +25,12 @@ const log = (line: string) => console.error("[booking-bot]", line);
 
 type AccountRow = { id: string; phone_number_id: string; project_id: string | null; booking_bot: unknown };
 
+/** Prices that are only shown: at most 10 minutes old, and normally renewed before a guest asks (see warmRates). */
+const shownRates = remember<Awaited<ReturnType<HotelApi["quote"]>>>({ freshMs: 3 * 60_000, staleMs: 10 * 60_000, keep: (r) => r.ok });
+/** The hotel's connection and knowledge base docs: a change there reaches guests within minutes. The bot's own settings are read every time. */
+const bookingSource = remember<{ kind: string; key_enc: string; site_url: string | null } | null>({ freshMs: 60_000, staleMs: 5 * 60_000, keep: (s) => !!s });
+const kbDocs = remember<string | undefined>({ freshMs: 60_000, staleMs: 5 * 60_000, keep: (d) => !!d });
+
 /** The bot's settings and hotel API for one number, or null when the bot is off / the number has no hotel connected that can run it. */
 async function loadAccount(accountId: string): Promise<{ config: BotConfig; api: HotelApi } | null> {
   const { data } = await db.from("wa_accounts").select("id, phone_number_id, project_id, booking_bot").eq("id", accountId).maybeSingle();
@@ -30,20 +38,29 @@ async function loadAccount(accountId: string): Promise<{ config: BotConfig; api:
   if (!a?.project_id) return null;
   const parsed = parseBotSettings(a.booking_bot);
   if (!parsed.ok) return null;
-  const { data: src } = await db.from("project_booking_sources").select("kind, key_enc, site_url").eq("project_id", a.project_id).maybeSingle();
-  if (!src?.site_url || !hotelCanRunBot(src.kind as string, parsed.config.staffBooks === true)) return null;
-  const api = makeHotelApi({ url: `${String(src.site_url).replace(/\/$/, "")}/api/bot/booking`, key: decryptField(src.key_enc as string) });
-  if (!parsed.config.staffBooks) return { config: parsed.config, api };
+  const project = a.project_id;
   const draft = !!parsed.config.testNumbers;
-  const [doc, nap, form] = await Promise.all([kbDoc(a.project_id, KB_ANSWERS_DOC), kbDoc(a.project_id, KB_NAP_DOC), bookingForm(a.phone_number_id, draft)]);
+  const staffBooks = parsed.config.staffBooks === true;
+  const [src, doc, nap, form] = await Promise.all([
+    bookingSource(project, async () => (await db.from("project_booking_sources").select("kind, key_enc, site_url").eq("project_id", project).maybeSingle()).data),
+    staffBooks ? kbDoc(project, KB_ANSWERS_DOC) : undefined,
+    staffBooks ? kbDoc(project, KB_NAP_DOC) : undefined,
+    staffBooks ? bookingForm(a.phone_number_id, draft) : null,
+  ]);
+  if (!src?.site_url || !hotelCanRunBot(src.kind, staffBooks)) return null;
+  const live = makeHotelApi({ url: `${String(src.site_url).replace(/\/$/, "")}/api/bot/booking`, key: decryptField(src.key_enc) });
+  const api: HotelApi = { ...live, showRates: (i) => shownRates(`${project}:${JSON.stringify(i)}`, () => live.quote(i)) };
+  if (!staffBooks) return { config: parsed.config, api };
   const pin = pinFromNap(nap);
   return { config: { ...parsed.config, ...(pin ? { pin } : {}), info: topicsFromKb(doc, { draft }), ...photosFromKb(doc, { draft }), ...(form ? { form } : {}) }, api };
 }
 
-/** This hotel's approved answers (in a test the draft ones too), read fresh each time: a change in the knowledge base is what the next guest gets. */
+/** This hotel's approved answers (in a test the draft ones too), as the knowledge base says them now (a few minutes old at most). */
 export const kbTopics = async (projectId: string, opts: { draft?: boolean } = {}) => topicsFromKb(await kbDoc(projectId, KB_ANSWERS_DOC), opts);
 
-async function kbDoc(projectId: string, doc: { docType: string; slug: string }): Promise<string | undefined> {
+const kbDoc = (projectId: string, doc: { docType: string; slug: string }) => kbDocs(`${projectId}:${doc.docType}:${doc.slug}`, () => readKbDoc(projectId, doc));
+
+async function readKbDoc(projectId: string, doc: { docType: string; slug: string }): Promise<string | undefined> {
   const { data, error } = await db.from("project_knowledge_docs").select("content").eq("project_id", projectId).eq("doc_type", doc.docType).eq("slug", doc.slug).maybeSingle();
   if (error) log(`knowledge base: ${error.code ?? error.message}`);
   return data?.content as string | undefined;
@@ -118,13 +135,13 @@ async function saveSession(contactId: string, accountId: string, s: BotSession, 
  */
 async function personWroteSince(contactId: string, since: string): Promise<boolean> {
   const { data } = await db.from("wa_messages").select("body, via").eq("contact_id", contactId).eq("direction", "out").in("via", ["app", "api"]).neq("type", "reaction").gte("sent_at", since).order("sent_at", { ascending: false }).limit(10);
-  for (const msg of data ?? []) {
-    const body = (msg.body as string | null)?.trim();
-    if (!body) return true; // a photo or voice note from staff
-    const { data: same } = await db.from("wa_messages").select("contact_id").eq("direction", "out").eq("via", msg.via as string).eq("body", body).limit(8);
-    if (new Set((same ?? []).map((r) => r.contact_id)).size < 5) return true;
-  }
-  return false;
+  const typed = (data ?? []).map((msg) => ({ via: msg.via as string, body: (msg.body as string | null)?.trim() }));
+  if (typed.some((msg) => !msg.body)) return true; // a photo or voice note from staff
+  const byPerson = await Promise.all(typed.map(async (msg) => {
+    const { data: same } = await db.from("wa_messages").select("contact_id").eq("direction", "out").eq("via", msg.via).eq("body", msg.body!).limit(8);
+    return new Set((same ?? []).map((r) => r.contact_id)).size < 5;
+  }));
+  return byPerson.some(Boolean);
 }
 
 /** The alert email: the guest's answers, and a link that opens their chat on the reception phone. */
@@ -152,16 +169,16 @@ const realDeps = (): RunnerDeps => ({
   saveSession: (contactId, accountId, s, wamid) => saveSession(contactId, accountId, s, wamid),
   optInOpen: optInQuestionOpen,
   staffIsChatting: personWroteSince,
-  sendText: async (contactId, body) => {
-    const r = await sendText(contactId, body, "auto", { kind: "booking_bot" });
+  sendText: async (contactId, body, ms) => {
+    const r = await sendText(contactId, body, "auto", { kind: "booking_bot", ms });
     return "error" in r ? { error: r.error } : { ok: true };
   },
-  sendInteractive: async (contactId, interactive, summary) => {
-    const r = await sendInteractive(contactId, interactive, summary, { kind: "booking_bot" });
+  sendInteractive: async (contactId, interactive, summary, ms) => {
+    const r = await sendInteractive(contactId, interactive, summary, { kind: "booking_bot", ms });
     return "error" in r ? { error: r.error } : { ok: true };
   },
-  sendLocation: async (contactId, pin, summary) => {
-    const r = await sendLocation(contactId, pin, summary, { kind: "booking_bot" });
+  sendLocation: async (contactId, pin, summary, ms) => {
+    const r = await sendLocation(contactId, pin, summary, { kind: "booking_bot", ms });
     return "error" in r ? { error: r.error, ...("mayHaveSent" in r ? { mayHaveSent: r.mayHaveSent } : {}) } : { ok: true };
   },
   recordBooking: async (contactId, created) => {
@@ -179,6 +196,9 @@ const realDeps = (): RunnerDeps => ({
     await updateChat(contactId, { handoff: "intervene" });
   },
   alertStaff,
+  warmRates: async (api) => {
+    await tomorrowsRooms({ api, now: () => new Date() });
+  },
   tag: async (contactId, tags) => {
     const { data } = await db.from("wa_contacts").select("tags").eq("id", contactId).maybeSingle();
     const now = (data?.tags as string[] | null) ?? [];

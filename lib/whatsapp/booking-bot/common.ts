@@ -54,6 +54,8 @@ export const newSession = (): BotSession => ({ step: "menu", data: {}, strikes: 
 
 export type ApiFail = { ok: false; error: string; existing?: ActiveBooking[] };
 export type HotelApi = {
+  /** The same as quote, but it may be a few minutes old: only for showing prices, never for a booking. */
+  showRates?: HotelApi["quote"];
   lookup(phone: string, ref?: string): Promise<{ ok: true; bookings: ActiveBooking[] } | ApiFail>;
   quote(i: { checkIn: string; checkOut: string; adults: number; children: number }): Promise<
     { ok: true; nights: number; rooms: (RoomOption & { available: boolean; reason?: string })[] } | ApiFail
