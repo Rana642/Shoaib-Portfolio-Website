@@ -80,6 +80,7 @@ export async function runAutomation(now = new Date()) {
       )
       .eq("direction", "out")
       .neq("via", "broadcast")
+      .neq("type", "reaction") // an emoji from staff is not an answer
       .gte("sent_at", new Date(now.getTime() - 2 * WINDOW).toISOString())
       .order("sent_at", { ascending: false });
     const lastOut = new Map<string, number>();

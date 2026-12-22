@@ -13,7 +13,7 @@ context (decisions, gotchas, rules) is in the second-brain vault:
 - Silver Sand and Shiza Inn can run the bot too, in Staff mode only; their sites get a read-only bot endpoint (own branches).
 - Test mode: until "All guests" is chosen the bot answers only the listed test numbers (Elegant tests first, launch after the KB is complete). Typed questions like "location?" get the answer.
 - First real test on Elegant (Shoaib's own number): greeting, buttons and list work. Found: a staff emoji reaction from the phone silenced the bot, and staff messages from before Resolve still counted. Both fixed; a guest's reaction is ignored too.
-- 141 bot tests pass. SQL: the booking-bot block of 17 Nov, run by Shoaib on 22 Dec. Not tested on a real WhatsApp number.
+- 141 bot tests pass. SQL: the booking-bot block of 17 Nov, run by Shoaib on 22 Dec. A full booking chat on the real number is still to be tested.
 - **Pending:** the alert email for Elegant, the staff "make booking" button with confirmations, Roman Urdu, voice notes, photos, connecting the Silver Sand number.
 
 ## 2026-12-21 — Client portal: "Connect with Facebook", Reels from the client planner, no-account check
