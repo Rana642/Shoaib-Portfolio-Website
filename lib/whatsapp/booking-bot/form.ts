@@ -31,7 +31,7 @@ export function bookingFormJson() {
         layout: {
           type: "SingleColumnLayout",
           children: [
-            { type: "TextBody", text: "Next you will see our rooms with their prices." },
+            { type: "TextBody", text: "After this we help you choose a room." },
             {
               type: "CalendarPicker",
               name: "stay",
@@ -49,7 +49,7 @@ export function bookingFormJson() {
             { type: "TextInput", name: "email", label: "Email (optional)", "input-type": "email", required: false, "helper-text": "For your booking confirmation", "init-value": "${data.email}" },
             {
               type: "Footer",
-              label: "See rooms & prices",
+              label: "Continue",
               "on-click-action": {
                 name: "complete",
                 payload: { form: FORM_NAME, stay: "${form.stay}", adults: "${form.adults}", children: "${form.children}", name: "${form.name}", email: "${form.email}" },

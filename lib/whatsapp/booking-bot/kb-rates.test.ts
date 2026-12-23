@@ -99,6 +99,11 @@ describe("prices from the knowledge base", () => {
     assert.deepEqual(ratesFromKb({ rooms: ROOMS, rates: RATES, deals: DEALS.replace("31 Dec 2026", "31 Feb 2027") }, () => {})?.deals.map((d) => d.name), ["Early Booking", "Long Stay"]);
   });
 
+  it("an advance that is not required is not asked for", () => {
+    assert.equal(docs()?.dealsInAdvance, true);
+    assert.equal(docs({ deals: DEALS.replace(/- Deals need FULL advance.*/, "- Full advance payment is not required.") })?.dealsInAdvance, false);
+  });
+
   it("one rate column and 'no advance' (Shiza Inn, Silver Sand)", () => {
     const kb = docs({ rooms: ROOMS.replace("2 adults |", "2 |"), rates: RATES.replace(/ \| Offer.*/, " |").replace("Standard", "Rate").replace(/(\| [\d,]+) \| [\d,]+ \|/g, "$1 |"), deals: DEALS.replace(/- Deals need.*/, "- Pay at the hotel, no advance.") });
     assert.deepEqual([kb?.rooms[0], kb?.dealsInAdvance], [{ name: "Executive King", standard: 8125, offer: 8125, adults: 2, children: 0 }, false]);

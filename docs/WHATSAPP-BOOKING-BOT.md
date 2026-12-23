@@ -102,10 +102,11 @@ What staff mode adds:
 **Rooms, rates, tax and deals come from the knowledge base too (Shoaib, 23 Dec: "KB source of truth hai").** Staff mode reads the hotel's docs of type `facts`: `rooms`
 (the Guests column), `rates-tax` and `deals` (`kb-rates.ts`). The hotel's website is asked only whether this guest already has a booking
 (and to release a hold that the self-booking mode made before).
-- Keep the tables' layout: Room | Standard | Offer (or Room | Rate), Deal | Discount | Condition, and the line "- Tax: +26%". Deal conditions are read in the words used now
+- Keep the tables' layout: Room | Standard | Offer (or Room | Rate), Deal | Discount | Condition, and the tax line with that hotel's own confirmed percentage ("- Tax: +26%" is Elegant's, Silver Sand has 16%). Deal conditions are read in the words used now
   ("booked 7 or more days before check-in", "3 or more nights", "check-in today or tomorrow", "check-in day Thu/Fri/Sat", "booked 15:00 to 23:59 Pakistan time", "Ends 31 Dec 2026").
   A deal in other words is not offered, and that is logged.
-- No guessing: a row or tax line with TO CONFIRM is not used. When a doc is missing, or it says "the bot do not quote prices" (Shiza Inn now), the bot gives no price and staff answer.
+- No guessing: a row or tax line with TO CONFIRM is not used. When a doc is missing, or it says "the bot do not quote prices" (Shiza Inn now), the bot gives no price:
+  questions about rates and bookings go to staff, room photos are shown without a price.
 - One deal per booking, the biggest discount, only when it beats the offer. "FULL advance payment" in `deals` marks it as paid in advance (Elegant).
 - **Free rooms are not checked.** The inventory will be in the KB later (Shoaib, 23 Dec). Until then the guest reads that our team confirms the room, and the staff alert says to check it.
   When it is built, website bookings must lower the same count, or a room can be sold twice.

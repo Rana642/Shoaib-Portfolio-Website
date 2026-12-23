@@ -168,7 +168,7 @@ export const TAG_QUALIFIED = "qualified";
 export const TAG_NOT_GUEST = "not a guest";
 
 /** The tax on a stay, as the website shows it: price before tax, the tax, the total. Null when the hotel sent no pre-tax price. */
-export const taxOf = (r: { preTax?: number; total: number }) => (r.preTax && r.total > r.preTax ? { tax: Math.round(r.total - r.preTax), pct: Math.round(((r.total - r.preTax) / r.preTax) * 100) } : null);
+export const taxOf = (r: { preTax?: number; total: number }) => (r.preTax && r.total > r.preTax ? { tax: Math.round(r.total - r.preTax), pct: Math.round(((r.total - r.preTax) / r.preTax) * 1000) / 10 } : null);
 
 export const statusWord = (s: string) => ({ pending: "waiting for confirmation", confirmed: "confirmed", checked_in: "checked in" })[s] ?? s;
 

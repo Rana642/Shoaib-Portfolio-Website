@@ -84,7 +84,7 @@ export function ratesFromKb({ rooms: roomsDoc, rates: ratesDoc, deals: dealsDoc 
     if (!deal) log?.(`knowledge base: the deal "${r[0]}" has a discount or condition the bot can't read, so it is not offered`);
     return deal ?? [];
   });
-  const dealsInAdvance = dealsDoc.split("\n").some((l) => /\bfull advance\b/i.test(l) && !/\bno (full )?advance\b/i.test(l) && !OPEN.test(l));
+  const dealsInAdvance = dealsDoc.split("\n").some((l) => /\bfull advance\b/i.test(l) && !/\bno (full )?advance\b|\bnot (required|needed)\b/i.test(l) && !OPEN.test(l));
   return { rooms, taxPercent: Number(percent), deals, dealsInAdvance };
 }
 

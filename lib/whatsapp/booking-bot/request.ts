@@ -211,6 +211,8 @@ async function chooseRoom(s: BotSession, deps: BotDeps): Promise<BotOutput> {
   const wanted = d.wantRoom ? rooms.find((r) => sameRoom(r.name, d.wantRoom!)) : undefined;
   if (wanted) return proceed({ ...s, data: withRoom({ ...d, rooms }, wanted) }, deps);
   const next = { ...s, data: { ...d, rooms, wantRoom: undefined } };
+  // The hotel has the room, but its rate or guest limit is not confirmed in the knowledge base.
+  if (d.wantRoom && !q.rooms.some((r) => sameRoom(r.name, d.wantRoom!))) return toStaff(next, `Guest wants the ${d.wantRoom}. The bot has no confirmed price for it.`, `Our team will send you the price of the ${d.wantRoom} here shortly.`);
   const head = `*Choose your room*\n\n${stay}${d.wantRoom ? `\n\nThe ${d.wantRoom} does not fit these dates or this many guests. These rooms do:` : ""}`;
   const price = (r: RoomOption) => {
     const t = taxOf(r);

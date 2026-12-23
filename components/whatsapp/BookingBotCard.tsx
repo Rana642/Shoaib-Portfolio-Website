@@ -142,7 +142,7 @@ export function BookingBotCard({ initial, kbTopics, onSave }: { initial: Booking
             ))}
           </ul>
         ) : (
-          <p className="text-small text-ink-muted">{s.audience === "test" ? "No answers found." : "No approved answers yet."} The bot gives live rates and sends other questions to staff.</p>
+          <p className="text-small text-ink-muted">{s.audience === "test" ? "No answers found." : "No approved answers yet."} The bot can still give the rates in the knowledge base. Other questions go to staff.</p>
         )}
       </div>
       ) : (

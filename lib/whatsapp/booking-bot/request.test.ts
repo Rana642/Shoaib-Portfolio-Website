@@ -240,6 +240,14 @@ describe("photos", () => {
     assert.match(body(out), /Presidential Suite does not fit/);
   });
 
+  it("a wanted room without a confirmed price goes to staff, and the guest can go on with another", async () => {
+    const { deps } = world({ photos: [...PHOTOS, { room: "Garden Cottage", url: "https://hotel.test/g.jpg" }] });
+    const out = await run([text("garden cottage photos"), text("need the Garden Cottage 25 dec 2 nights 2 adults")], deps);
+    assert.equal(out.session.step, "handoff");
+    assert.match(out.staffAlert!, /Garden Cottage[\s\S]*no confirmed price/);
+    assert.equal((await run([text("garden cottage photos"), text("need the Garden Cottage 25 dec 2 nights 2 adults"), tap("resume")], deps)).session.step, "pick_room");
+  });
+
   it("one room's photos, a room with a single photo, and a hotel without photos", async () => {
     assert.equal(only(await run([text("triple room pics")], world().deps)).type, "cards");
     const one = only(await run([text("king room photo")], world({ photos: [PHOTOS[0], PHOTOS[2]] }).deps));
