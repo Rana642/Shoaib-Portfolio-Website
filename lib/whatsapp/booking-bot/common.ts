@@ -24,7 +24,7 @@ export type Step = "existing" | "menu" | "info" | "ask_details" | "ask_checkin" 
 
 export type RoomOption = {
   roomId: string; name: string; total: number; perNight: number; nights: number; refundable: boolean; requiresAdvance: boolean;
-  /** The stay's price before tax, as the hotel's website shows it. `total` is what the guest pays, tax included. */
+  /** The stay's price before tax. `total` is what the guest pays, tax included. */
   preTax?: number;
 };
 export type ActiveBooking = {
@@ -56,8 +56,6 @@ export const newSession = (): BotSession => ({ step: "menu", data: {}, strikes: 
 
 export type ApiFail = { ok: false; error: string; existing?: ActiveBooking[] };
 export type HotelApi = {
-  /** The same as quote, but it may be a few minutes old: only for showing prices, never for a booking. */
-  showRates?: HotelApi["quote"];
   lookup(phone: string, ref?: string): Promise<{ ok: true; bookings: ActiveBooking[] } | ApiFail>;
   quote(i: { checkIn: string; checkOut: string; adults: number; children: number }): Promise<
     { ok: true; nights: number; rooms: (RoomOption & { available: boolean; reason?: string })[] } | ApiFail

@@ -237,7 +237,7 @@ describe("photos", () => {
   it("a wanted room that is taken is said so, with the free ones", async () => {
     const out = await run([text("presidential suite photos"), text("need the Presidential Suite 25 dec 2 nights 2 adults")], world({ photos: [...PHOTOS, { room: "Presidential Suite", url: "https://hotel.test/p.jpg" }] }).deps);
     assert.equal(out.session.step, "pick_room");
-    assert.match(body(out), /Presidential Suite is not free/);
+    assert.match(body(out), /Presidential Suite does not fit/);
   });
 
   it("one room's photos, a room with a single photo, and a hotel without photos", async () => {
@@ -425,7 +425,7 @@ describe("how guests really write (each found by playing the guest on 22 Dec 202
 
   it("a request with a question for staff in it: staff read both", async () => {
     const out = await after([text("25 dec 2 nights 2 adults Ali Khan, last price?"), tap("r_0"), text("Ali Khan"), tap("send")]);
-    assert.match(out.staffAlert!, /^New booking request: Ali Khan\nThe guest wants a better price\. They wrote: "25 dec[\s\S]*King Room/);
+    assert.match(out.staffAlert!, /^New booking request: Ali Khan\nPlease check that the room is free[^\n]*\nThe guest wants a better price\. They wrote: "25 dec[\s\S]*King Room/);
   });
 
   it("many rooms or people in words and in Roman Urdu, but not the day of a date", async () => {

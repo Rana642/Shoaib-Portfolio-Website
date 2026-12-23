@@ -131,7 +131,7 @@ export function BookingBotCard({ initial, kbTopics, onSave }: { initial: Booking
         <p className="text-small font-medium">Hotel information (from the knowledge base)</p>
         <p className="text-tag text-ink-subtle">
           The bot reads its answers from this hotel&apos;s knowledge base: marketing_doc &ldquo;guest-faq-bot&rdquo;. Change them there, not here. The doc must say
-          &ldquo;Status: APPROVED&rdquo;. Rates and free rooms are always read live from the hotel&apos;s website.
+          &ldquo;Status: APPROVED&rdquo;. Rooms, rates, tax and deals come from the knowledge base too (type &ldquo;facts&rdquo;). Staff check that the room is free.
         </p>
         {kbTopics.length ? (
           <ul className="space-y-1 text-small text-ink-muted">

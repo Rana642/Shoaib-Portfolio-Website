@@ -97,9 +97,9 @@ function answer(s: BotSession, deps: BotDeps, i: number): BotOutput {
 }
 
 /** One night from tomorrow, for two: what "our rates" means before the guest has given any dates. */
-export function tomorrowsRooms(deps: Pick<BotDeps, "api" | "now">) {
+function tomorrowsRooms(deps: BotDeps) {
   const checkIn = addDays(todayKarachi(deps.now()), 1);
-  return (deps.api.showRates ?? deps.api.quote)({ checkIn, checkOut: addDays(checkIn, 1), adults: 2, children: 0 });
+  return deps.api.quote({ checkIn, checkOut: addDays(checkIn, 1), adults: 2, children: 0 });
 }
 const perNight = (r: RoomOption) => {
   const t = taxOf(r);
@@ -211,12 +211,12 @@ async function chooseRoom(s: BotSession, deps: BotDeps): Promise<BotOutput> {
   const wanted = d.wantRoom ? rooms.find((r) => sameRoom(r.name, d.wantRoom!)) : undefined;
   if (wanted) return proceed({ ...s, data: withRoom({ ...d, rooms }, wanted) }, deps);
   const next = { ...s, data: { ...d, rooms, wantRoom: undefined } };
-  const head = `*Choose your room*\n\n${stay}${d.wantRoom ? `\n\nThe ${d.wantRoom} is not free for these dates or this many guests. These rooms are:` : ""}`;
+  const head = `*Choose your room*\n\n${stay}${d.wantRoom ? `\n\nThe ${d.wantRoom} does not fit these dates or this many guests. These rooms do:` : ""}`;
   const price = (r: RoomOption) => {
     const t = taxOf(r);
     return t ? `${rs(r.preTax!)} + ${rs(t.tax)} tax = ${rs(r.total)}` : `${rs(r.total)} total, taxes included`;
   };
-  const change = "Write “change” to change your dates or guests.";
+  const change = "Our team confirms that the room is free before it is booked. Write “change” to change your dates or guests.";
   const pictures = rooms.map((r) => (deps.config.photos ?? []).find((p) => sameRoom(p.room, r.name))?.url);
   if (rooms.length >= 2 && pictures.every((url) => url !== undefined)) {
     return say(next, { type: "cards", body: `${head}\n\n${change}`, cards: rooms.map((r, i) => ({ image: pictures[i]!, body: `*${r.name}*\n${price(r)}`, buttons: [{ id: `r_${i}`, title: "Choose this room" }] })) }, "pick_room");
@@ -236,7 +236,7 @@ function send(s: BotSession): BotOutput {
     session: { ...s, step: "handoff", data: { ...d, sent: true }, strikes: 0 },
     messages: [buttons(`*Request sent*\n\nThank you, ${d.guestName}. Our booking team has your request:\n\n${requestLines(d).join("\n")}\n\nThey will reply here to confirm the room and complete your booking. Your room is not booked yet. If anything is wrong, just write it here.`, [["rooms", "Rooms & photos"], ["rates", "Hotel info"], ["menu", "Main menu"]])],
     handoff: true,
-    staffAlert: `New booking request: ${d.guestName}${d.requiresAdvance ? "\nThis room's offer is paid in full in advance." : ""}${d.extra || d.existing?.length ? "\nThe guest already has a booking and wants another room." : ""}`,
+    staffAlert: `New booking request: ${d.guestName}${d.requiresAdvance ? "\nThis room's offer is paid in full in advance." : ""}\nPlease check that the room is free: the bot does not check it. The guest was told the price below, from our knowledge base. The website may show another.${d.extra || d.existing?.length ? "\nThe guest already has a booking and wants another room." : ""}`,
     tags: { add: TAG_QUALIFIED, remove: TAG_NOT_GUEST },
   };
 }

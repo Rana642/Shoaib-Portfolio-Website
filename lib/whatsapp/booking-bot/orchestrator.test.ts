@@ -77,14 +77,6 @@ describe("the map pin", () => {
 });
 
 describe("speed", () => {
-  it("the shown rates are made ready with every message, and a failure there changes nothing", async () => {
-    const w = world({ config: { staffBooks: true } });
-    let warmed = 0;
-    w.deps.warmRates = async () => { warmed += 1; throw new Error("hotel is down"); };
-    assert.deepEqual(await processGuestMessage(msg(), w.deps), { ran: true, sent: 1 });
-    assert.equal(warmed, 1);
-  });
-
   it("each answer says where the time went", async () => {
     const w = world({ config: { staffBooks: true } });
     let t = NOW.getTime() + 4000;
