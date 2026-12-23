@@ -2,6 +2,7 @@ import "server-only";
 import { z } from "zod";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import type { MediaService } from "./media-apis/core";
+import { vidiqCallTool, vidiqListTools } from "./vidiq";
 import { mediaApiRequest, mediaApiStatus, pixabaySearch, saveMediaFromUrl, type MediaRequest, type PixabaySearch } from "./media-apis/server";
 
 /**
@@ -129,6 +130,54 @@ Args:
     async (args: PixabaySearch) => {
       try {
         return ok(await pixabaySearch(args));
+      } catch (error) {
+        return fail(error);
+      }
+    }
+  );
+
+  server.registerTool(
+    "vidiq_list_tools",
+    {
+      title: "vidIQ — List Its YouTube Research Tools",
+      description: `Lists the tools on vidIQ's own MCP server (keyword research, outliers, channel and video stats, transcripts, title and thumbnail ideas, trending videos…), with the arguments each one takes. Free. Call it before vidiq_call to get the exact tool name and arguments.
+
+Args:
+  - search (string, optional): only tools whose name or description contains this text.
+  - full (boolean, optional): include each tool's argument schema (default true when search is given, else false to keep the list short).`,
+      inputSchema: { search: z.string().trim().max(60).optional(), full: z.boolean().optional() },
+      annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true },
+    },
+    async ({ search, full }: { search?: string; full?: boolean }) => {
+      try {
+        const needle = search?.toLowerCase();
+        const tools = (await vidiqListTools()).filter((t) => !needle || `${t.name} ${t.description ?? ""}`.toLowerCase().includes(needle));
+        const withSchema = full ?? Boolean(needle);
+        return ok(tools.map((t) => (withSchema ? t : { name: t.name, description: t.description })), [`${tools.length} vidIQ tools`, ""]);
+      } catch (error) {
+        return fail(error);
+      }
+    }
+  );
+
+  server.registerTool(
+    "vidiq_call",
+    {
+      title: "vidIQ — Run One Of Its Tools",
+      description: `Runs one tool on vidIQ's MCP server with the key in the API Vault. The key is read-only: research and analytics work, but publishing, comment replies and changing YouTube videos don't.
+
+PAID IN vidIQ CREDITS (from the plan's monthly allowance): most research tools about 5 credits a call, Shorts/Reels analysis 10, long video watch 25, thumbnail generation 22, scripts 1 a minute, clips 9 a source minute. Balance and history checks are free. Say the expected credits before a costly call.
+
+Args:
+  - tool (string): the exact name from vidiq_list_tools.
+  - arguments (object): the tool's arguments, as its schema asks.`,
+      inputSchema: { tool: z.string().trim().min(1).max(100), arguments: z.record(z.string(), z.any()).optional() },
+      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true },
+    },
+    async ({ tool, arguments: args }: { tool: string; arguments?: Record<string, unknown> }) => {
+      try {
+        const res = await vidiqCallTool(tool, args ?? {});
+        return res.isError ? { ...ok(res.content, ["vidIQ answered with an error:", ""]), isError: true } : ok(res.content);
       } catch (error) {
         return fail(error);
       }

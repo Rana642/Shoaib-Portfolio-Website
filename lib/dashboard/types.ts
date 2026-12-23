@@ -750,6 +750,14 @@ export const API_SERVICE_PRESETS: ApiServicePreset[] = [
     paid: true,
     slotName: "Pixabay",
   },
+  {
+    // vidIQ has no plain REST API: the key is for its MCP server (mcp.vidiq.com). Read-only; calls spend vidIQ credits.
+    value: "vidiq",
+    label: "vidIQ API key (YouTube research, from app.vidiq.com → Account Settings → MCP)",
+    suggestedFields: ["api_key"],
+    paid: true,
+    slotName: "vidIQ",
+  },
   { value: "custom", label: "Custom / other", suggestedFields: ["api_key"] },
 ];
 

@@ -458,7 +458,7 @@ Args:
   // ── DataForSEO (login + password from the vault, paid per call) ──────
   registerDataForSeoTools(server);
 
-  // ── OpenAI, Gemini, BytePlus, ElevenLabs, Pixabay (keys from the vault) ──
+  // ── OpenAI, Gemini, BytePlus, ElevenLabs, Pixabay, vidIQ (keys from the vault) ──
   registerMediaTools(server);
 
   // ── Google Search Console ────────────────────────────────────────────
