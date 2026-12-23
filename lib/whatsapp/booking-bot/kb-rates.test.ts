@@ -75,6 +75,7 @@ describe("prices from the knowledge base", () => {
       return q.ok ? q.rooms.filter((r) => r.available).map((r) => r.name) : null;
     };
     assert.deepEqual(await fits(2, 1), ["Standard Triple Room", "Junior Suite", "Family Suite"]);
+    assert.deepEqual(await fits(1, 1), ["King Room", "Standard Triple Room", "Junior Suite", "Family Suite"]);
     assert.deepEqual(await fits(3, 0), ["Standard Triple Room", "Family Suite"]);
     assert.deepEqual(await fits(6, 0), []);
   });
@@ -95,6 +96,7 @@ describe("prices from the knowledge base", () => {
     const kb = ratesFromKb({ rooms: ROOMS, rates: RATES, deals: DEALS.replace("3 or more nights", "3 or more nights, not on Eid") }, (l) => lines.push(l));
     assert.deepEqual(kb?.deals.map((d) => d.name), ["Early Booking", "Last Minute"]);
     assert.match(lines.join(), /Long Stay/);
+    assert.deepEqual(ratesFromKb({ rooms: ROOMS, rates: RATES, deals: DEALS.replace("31 Dec 2026", "31 Feb 2027") }, () => {})?.deals.map((d) => d.name), ["Early Booking", "Long Stay"]);
   });
 
   it("one rate column and 'no advance' (Shiza Inn, Silver Sand)", () => {

@@ -100,7 +100,8 @@ What staff mode adds:
 `Status: APPROVED`. Rows with a [placeholder], a pointer to another doc or a "hand over" note are skipped. The first 9 usable rows show in the list. `WHATSAPP-BOT-HOTEL-INFO.md` is only for the self-booking mode.
 
 **Rooms, rates, tax and deals come from the knowledge base too (Shoaib, 23 Dec: "KB source of truth hai").** Staff mode reads the hotel's docs of type `facts`: `rooms`
-(the Guests column), `rates-tax` and `deals` (`kb-rates.ts`). The hotel's website is asked for one thing only: whether this guest already has a booking.
+(the Guests column), `rates-tax` and `deals` (`kb-rates.ts`). The hotel's website is asked only whether this guest already has a booking
+(and to release a hold that the self-booking mode made before).
 - Keep the tables' layout: Room | Standard | Offer (or Room | Rate), Deal | Discount | Condition, and the line "- Tax: +26%". Deal conditions are read in the words used now
   ("booked 7 or more days before check-in", "3 or more nights", "check-in today or tomorrow", "check-in day Thu/Fri/Sat", "booked 15:00 to 23:59 Pakistan time", "Ends 31 Dec 2026").
   A deal in other words is not offered, and that is logged.

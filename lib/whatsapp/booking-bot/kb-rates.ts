@@ -40,7 +40,12 @@ function readDeal([name, discount, condition]: string[]): Deal | null {
     else if (part === "check-in today or tomorrow") deal.maxDaysAhead = 1;
     else if ((m = part.match(/^check-in day ([a-z]{3}(?:\/[a-z]{3})*)$/)) && m[1].split("/").every((d) => DAYS.includes(d))) deal.weekdays = m[1].split("/").map((d) => DAYS.indexOf(d));
     else if ((m = part.match(/^booked (\d\d:\d\d) to (\d\d:\d\d) pakistan time$/))) [, deal.from, deal.to] = m;
-    else if ((m = part.match(/^ends (\d{1,2} [a-z]{3,9} \d{4})$/)) && !Number.isNaN(Date.parse(`${m[1]} UTC`))) deal.ends = new Date(`${m[1]} UTC`).toISOString().slice(0, 10);
+    else if ((m = part.match(/^ends (\d{1,2}) ([a-z]{3,9}) \d{4}$/))) {
+      const end = new Date(`${part.slice(5)} UTC`);
+      // 31 Feb would silently become 3 March.
+      if (Number.isNaN(end.getTime()) || end.getUTCDate() !== Number(m[1])) return null;
+      deal.ends = end.toISOString().slice(0, 10);
+    }
     else return null;
   }
   return deal;
@@ -122,6 +127,7 @@ function priceOf(kb: KbRates, room: RoomRate, stay: Parameters<Quote>[0], now: D
 export const quoteFromKb = (kb: KbRates | null, known: string[], now: () => Date): Quote => async (stay) => {
   if (!kb) return { ok: false, error: "The knowledge base has no confirmed room rates." };
   const rooms = kb.rooms.map((r) => {
+    // A child may take an adult's place in the room, but never the other way round.
     const fits = stay.adults <= r.adults && stay.adults + stay.children <= r.adults + r.children;
     return { roomId: r.name, name: sameRoomName(r.name, known) ?? r.name, refundable: true, ...priceOf(kb, r, stay, now()), available: fits, ...(fits ? {} : { reason: `Sleeps up to ${r.adults + r.children} guests.` }) };
   });

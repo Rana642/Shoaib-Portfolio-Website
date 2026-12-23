@@ -57,6 +57,7 @@ export const newSession = (): BotSession => ({ step: "menu", data: {}, strikes: 
 export type ApiFail = { ok: false; error: string; existing?: ActiveBooking[] };
 export type HotelApi = {
   lookup(phone: string, ref?: string): Promise<{ ok: true; bookings: ActiveBooking[] } | ApiFail>;
+  /** `available` in staff mode means only that the guests fit: nobody has checked that the room is free (kb-rates.ts). */
   quote(i: { checkIn: string; checkOut: string; adults: number; children: number }): Promise<
     { ok: true; nights: number; rooms: (RoomOption & { available: boolean; reason?: string })[] } | ApiFail
   >;
