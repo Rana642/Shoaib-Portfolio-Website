@@ -8,6 +8,7 @@ context (decisions, gotchas, rules) is in the second-brain vault:
 
 ## 2026-12-23 — WhatsApp booking bot: rooms, rates, tax and deals from the KB
 - Shoaib: the KB is the source of truth, so the bot must follow it, not the hotel's website. Staff mode now reads the KB docs `facts/rooms`, `facts/rates-tax` and `facts/deals`; facts marked TO CONFIRM are never quoted. Details in `docs/WHATSAPP-BOOKING-BOT.md`.
+- The booking form is now `hotel_booking_form_v2` (draft on Elegant's number): it no longer promises free rooms or prices. The old draft `hotel_booking_form_v1` broke during an edit and is unused: delete it in WhatsApp Manager.
 - Free rooms are not checked any more: staff confirm them. **Pending:** the room inventory in the KB (Shoaib will set it up later); website bookings must lower the same count.
 - Until the client answers the rates form, Elegant's website shows older rates than the bot. Shiza Inn: no prices from the bot until Shoaib says yes.
 

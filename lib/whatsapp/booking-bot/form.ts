@@ -8,7 +8,7 @@
 
 import { addDays, nightsBetween, parseEmail, parseName, todayKarachi, validDate } from "./parse";
 
-export const FORM_NAME = "hotel_booking_form_v1";
+export const FORM_NAME = "hotel_booking_form_v2";
 export const FORM_SCREEN = "BOOKING";
 export const MAX_NIGHTS = 30;
 

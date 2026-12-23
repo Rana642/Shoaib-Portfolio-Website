@@ -148,7 +148,7 @@ Any time: hotel info -> Continue booking | More info | Main menu
   couples, cancelling or changing a booking, and questions without an approved answer (card, lift, driver). Staff get the reason and the guest's words. If the guest then writes a date, the booking goes on.
   A question for staff in the same message as a date is added to the alert of the booking request.
 - **Roman Urdu is understood, the answers are English**: dates ("kal", "jumma"), counts ("do raat teen log"), names ("mera naam ... hai"), "theek hai bhej do". Voice messages and photos are not read; the bot says so.
-- **Booking form** (`form.ts`): a WhatsApp Flow without a server, found by its name `hotel_booking_form_v1` in each number's account. As a draft it is used only in test mode;
+- **Booking form** (`form.ts`): a WhatsApp Flow without a server, found by its name `hotel_booking_form_v2` in each number's account. As a draft it is used only in test mode;
   for launch it must be published. Create it with `npx tsx scripts/booking-form.ts` and `POST /v1/flows`. Elegant has it as a draft; Silver Sand and Shiza Inn don't yet.
   Without a form the bot asks for the same details in one message. Guests on WhatsApp Web may not be able to open it, so the message always says they can type.
 - **Photos** come from the KB doc `guest-faq-bot`, table "Room photos" (Room, Photo; https .jpg/.png; the row "Hotel" is the greeting photo), under the same approval as the answers.
