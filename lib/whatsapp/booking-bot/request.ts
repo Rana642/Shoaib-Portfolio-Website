@@ -203,7 +203,7 @@ async function chooseRoom(s: BotSession, deps: BotDeps): Promise<BotOutput> {
   if (!q.ok) return toStaff(s, "Guest wants to book, but the bot could not load the rooms.");
   const open = q.rooms.filter((r) => r.available).sort((a, b) => a.total - b.total).slice(0, 8);
   // Not sold out, but no single room fits the group (a family that needs two rooms): that is a guest for staff.
-  if (!open.length && q.rooms.some((r) => /^sleeps/i.test(r.reason ?? ""))) return toStaff(s, "Guest wants to book, but no free room fits the whole group. They may need more than one room.", "Your group needs more than one room. Our team will arrange this with you here shortly.");
+  if (!open.length && q.rooms.some((r) => /^sleeps/i.test(r.reason ?? ""))) return toStaff(s, "Guest wants to book, but no single room fits the whole group. They may need more than one room.", "Your group needs more than one room. Our team will arrange this with you here shortly.");
   const stay = `${day(d.checkIn!)} to ${day(checkOut)}\n${nightsWord(d.nights!)}, ${guestsWord(d)}`;
   if (!open.length) return say(s, buttons(`*No free room*\n\nSorry, we are full for these dates:\n${stay}\n\nWould you like other dates?`, [["dates", "Other dates"], ["staff", "Talk to staff"], ["menu", "Main menu"]]), "ask_checkin");
 
