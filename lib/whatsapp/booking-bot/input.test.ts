@@ -20,7 +20,7 @@ describe("botInputFrom", () => {
   });
 
   it("a filled-in form carries its answers, a photo card's button its id", () => {
-    const answers = JSON.stringify({ form: "hotel_booking_form_v1", stay: { "start-date": "2026-12-25", "end-date": "2026-12-27" }, adults: "2", children: "1", name: "Ali Raza", email: "" });
+    const answers = JSON.stringify({ form: "hotel_booking_form_v2", stay: { "start-date": "2026-12-25", "end-date": "2026-12-27" }, adults: "2", children: "1", name: "Ali Raza", email: "" });
     const f = botInputFrom(msg({ type: "interactive", body: "Booking form", raw: { interactive: { type: "nfm_reply", nfm_reply: { name: "flow", body: "Sent", response_json: answers } } } }), extra);
     assert.deepEqual([f.kind, f.form], ["form", answers]);
     const c = botInputFrom(msg({ type: "button", body: "Book this room", raw: { button: { text: "Book this room", payload: "w_King Room" } } }), extra);

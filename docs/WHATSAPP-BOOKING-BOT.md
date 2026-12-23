@@ -97,8 +97,20 @@ What staff mode adds:
 
 **Answers come from the knowledge base (Shoaib, 22 Dec: the KB is the single base, every change goes there first).** In staff mode the bot reads the hotel's own
 `marketing_doc` / `guest-faq-bot` live, so nothing is pasted into the card. It uses the English column of the "Ready answers" table, and only when the doc says
-`Status: APPROVED`. Rows with a [placeholder], a pointer to another doc or a "hand over" note are skipped. The first 9 usable rows show in the list. Rates and free
-rooms still come live from the hotel's website. `WHATSAPP-BOT-HOTEL-INFO.md` is only for the self-booking mode.
+`Status: APPROVED`. Rows with a [placeholder], a pointer to another doc or a "hand over" note are skipped. The first 9 usable rows show in the list. `WHATSAPP-BOT-HOTEL-INFO.md` is only for the self-booking mode.
+
+**Rooms, rates, tax and deals come from the knowledge base too (Shoaib, 23 Dec: "KB source of truth hai").** Staff mode reads the hotel's docs of type `facts`: `rooms`
+(the Guests column), `rates-tax` and `deals` (`kb-rates.ts`). The hotel's website is asked only whether this guest already has a booking
+(and to release a hold that the self-booking mode made before).
+- Keep the tables' layout: Room | Standard | Offer (or Room | Rate), Deal | Discount | Condition, and the tax line with that hotel's own confirmed percentage ("- Tax: +26%" is Elegant's, Silver Sand has 16%). Deal conditions are read in the words used now
+  ("booked 7 or more days before check-in", "3 or more nights", "check-in today or tomorrow", "check-in day Thu/Fri/Sat", "booked 15:00 to 23:59 Pakistan time", "Ends 31 Dec 2026").
+  A deal in other words is not offered, and that is logged.
+- No guessing: a row or tax line with TO CONFIRM is not used. When a doc is missing, or it says "the bot do not quote prices" (Shiza Inn now), the bot gives no price:
+  questions about rates and bookings go to staff, room photos are shown without a price.
+- One deal per booking, the biggest discount, only when it beats the offer. "FULL advance payment" in `deals` marks it as paid in advance (Elegant).
+- **Free rooms are not checked.** The inventory will be in the KB later (Shoaib, 23 Dec). Until then the guest reads that our team confirms the room, and the staff alert says to check it.
+  When it is built, website bookings must lower the same count, or a room can be sold twice.
+- While a website still shows older rates than the KB (Elegant, until the client answers the rates form), the bot and the website give different prices.
 
 **Test with chosen numbers first (Shoaib, 22 Dec: Elegant is a test until the KB is complete).** "Who the bot answers" starts at *Test*: only the phone numbers written there
 are answered (`testNumbers`, 20 at most). Every other guest gets nothing from the bot: no reply, label or alert. A test works only in Staff mode, so it can't block a room or
@@ -136,16 +148,15 @@ Any time: hotel info -> Continue booking | More info | Main menu
   couples, cancelling or changing a booking, and questions without an approved answer (card, lift, driver). Staff get the reason and the guest's words. If the guest then writes a date, the booking goes on.
   A question for staff in the same message as a date is added to the alert of the booking request.
 - **Roman Urdu is understood, the answers are English**: dates ("kal", "jumma"), counts ("do raat teen log"), names ("mera naam ... hai"), "theek hai bhej do". Voice messages and photos are not read; the bot says so.
-- **Booking form** (`form.ts`): a WhatsApp Flow without a server, found by its name `hotel_booking_form_v1` in each number's account. As a draft it is used only in test mode;
+- **Booking form** (`form.ts`): a WhatsApp Flow without a server, found by its name `hotel_booking_form_v2` in each number's account. As a draft it is used only in test mode;
   for launch it must be published. Create it with `npx tsx scripts/booking-form.ts` and `POST /v1/flows`. Elegant has it as a draft; Silver Sand and Shiza Inn don't yet.
   Without a form the bot asks for the same details in one message. Guests on WhatsApp Web may not be able to open it, so the message always says they can type.
 - **Photos** come from the KB doc `guest-faq-bot`, table "Room photos" (Room, Photo; https .jpg/.png; the row "Hotel" is the greeting photo), under the same approval as the answers.
 
 ### Speed (22 Dec 2026)
-In Shoaib's first test of the easy flow an answer took 8 to 16 seconds, and 22 when it needed prices. What is read from the database is now asked at the same time, not one after
+In Shoaib's first test of the easy flow an answer took 8 to 16 seconds, and 22 when it needed prices from the hotel's website (they now come from the KB). What is read from the database is now asked at the same time, not one after
 the other, and what changes rarely is remembered (`cache.ts`):
-- Prices that are only shown ("Rooms & photos", "Our rooms"): at most 10 minutes old, and made ready with every message, so before the guest asks. A booking always asks the hotel live.
-- The KB answers, photos and pin, and the hotel's connection: at most 5 minutes old. The settings on the Booking bot card (on/off, test numbers) are read every time.
+- The KB answers, rooms, rates, photos and pin, and the hotel's connection: at most 5 minutes old. The settings on the Booking bot card (on/off, test numbers) are read every time.
 - `wa_get_messages` shows `botMs` on each answer of the bot: `arrived` (guest's phone to us, through Meta and Socially Snap), `read`, `decided`. Sending comes on top.
 
 ### Silver Sand and Shiza Inn

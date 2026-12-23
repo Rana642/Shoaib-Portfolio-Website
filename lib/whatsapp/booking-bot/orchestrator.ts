@@ -35,8 +35,6 @@ export interface RunnerDeps {
   staffIsChatting(contactId: string, sinceIso: string): Promise<boolean>;
   sendText(contactId: string, body: string, ms?: AnswerTimes): Promise<SendResult>;
   sendInteractive(contactId: string, interactive: Record<string, unknown>, summary: string, ms?: AnswerTimes): Promise<SendResult>;
-  /** Have the shown prices ready before the guest asks for them. */
-  warmRates?(api: HotelApi): Promise<void>;
   sendLocation(contactId: string, pin: MapPin, summary: string, ms?: AnswerTimes): Promise<SendResult>;
   recordBooking(contactId: string, created: NonNullable<BotOutput["created"]>): Promise<void>;
   /** Mark the chat Intervened, so staff see it. */
@@ -84,7 +82,6 @@ export async function processGuestMessage(m: BotGuestMessage, deps: RunnerDeps):
   });
 
   const read = deps.now().getTime();
-  const warm = account.config.staffBooks ? deps.warmRates?.(account.api).catch(() => {}) : undefined;
   let out: BotOutput;
   try {
     out = await handle(session, input, { api: account.api, now: deps.now, config: account.config });
@@ -129,7 +126,6 @@ export async function processGuestMessage(m: BotGuestMessage, deps: RunnerDeps):
     const r = await deps.alertStaff(contact.id, account.config, out.staffAlert).catch((e) => ({ error: e instanceof Error ? e.message : String(e) }) as SendResult);
     if (r.error) deps.log?.(`staff alert failed: ${r.error}`);
   }
-  await warm; // the server may stop working for us once this returns
   return { ran: true, sent };
 }
 

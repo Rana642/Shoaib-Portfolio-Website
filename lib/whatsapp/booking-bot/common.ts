@@ -24,7 +24,7 @@ export type Step = "existing" | "menu" | "info" | "ask_details" | "ask_checkin" 
 
 export type RoomOption = {
   roomId: string; name: string; total: number; perNight: number; nights: number; refundable: boolean; requiresAdvance: boolean;
-  /** The stay's price before tax, as the hotel's website shows it. `total` is what the guest pays, tax included. */
+  /** The stay's price before tax. `total` is what the guest pays, tax included. */
   preTax?: number;
 };
 export type ActiveBooking = {
@@ -56,9 +56,8 @@ export const newSession = (): BotSession => ({ step: "menu", data: {}, strikes: 
 
 export type ApiFail = { ok: false; error: string; existing?: ActiveBooking[] };
 export type HotelApi = {
-  /** The same as quote, but it may be a few minutes old: only for showing prices, never for a booking. */
-  showRates?: HotelApi["quote"];
   lookup(phone: string, ref?: string): Promise<{ ok: true; bookings: ActiveBooking[] } | ApiFail>;
+  /** `available` in staff mode means only that the guests fit: nobody has checked that the room is free (kb-rates.ts). */
   quote(i: { checkIn: string; checkOut: string; adults: number; children: number }): Promise<
     { ok: true; nights: number; rooms: (RoomOption & { available: boolean; reason?: string })[] } | ApiFail
   >;
@@ -169,7 +168,7 @@ export const TAG_QUALIFIED = "qualified";
 export const TAG_NOT_GUEST = "not a guest";
 
 /** The tax on a stay, as the website shows it: price before tax, the tax, the total. Null when the hotel sent no pre-tax price. */
-export const taxOf = (r: { preTax?: number; total: number }) => (r.preTax && r.total > r.preTax ? { tax: Math.round(r.total - r.preTax), pct: Math.round(((r.total - r.preTax) / r.preTax) * 100) } : null);
+export const taxOf = (r: { preTax?: number; total: number }) => (r.preTax && r.total > r.preTax ? { tax: Math.round(r.total - r.preTax), pct: Math.round(((r.total - r.preTax) / r.preTax) * 1000) / 10 } : null);
 
 export const statusWord = (s: string) => ({ pending: "waiting for confirmation", confirmed: "confirmed", checked_in: "checked in" })[s] ?? s;
 

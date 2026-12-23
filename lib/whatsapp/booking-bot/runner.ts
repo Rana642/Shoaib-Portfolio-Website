@@ -9,7 +9,7 @@ import type { BotConfig, BotSession, HotelApi } from "./engine";
 import { findForm, type BookingForm } from "./form";
 import { makeHotelApi } from "./hotel-api";
 import { holdAction } from "./input";
-import { tomorrowsRooms } from "./request";
+import { KB_DEALS_DOC, KB_RATES_DOC, KB_ROOMS_DOC, quoteFromKb, ratesFromKb } from "./kb-rates";
 import { fromEmail, isResendConfigured, resend } from "../../resend";
 import { processGuestMessage, repeatStaffAlerts, type ContactRow, type RunnerDeps, type StoredSession } from "./orchestrator";
 
@@ -25,8 +25,6 @@ const log = (line: string) => console.error("[booking-bot]", line);
 
 type AccountRow = { id: string; phone_number_id: string; project_id: string | null; booking_bot: unknown };
 
-/** Prices that are only shown: at most 10 minutes old, and normally renewed before a guest asks (see warmRates). */
-const shownRates = remember<Awaited<ReturnType<HotelApi["quote"]>>>({ freshMs: 3 * 60_000, staleMs: 10 * 60_000, keep: (r) => r.ok });
 /** The hotel's connection and knowledge base docs: a change there reaches guests within minutes. The bot's own settings are read every time. */
 const bookingSource = remember<{ kind: string; key_enc: string; site_url: string | null } | null>({ freshMs: 60_000, staleMs: 5 * 60_000, keep: (s) => !!s });
 const kbDocs = remember<string | undefined>({ freshMs: 60_000, staleMs: 5 * 60_000, keep: (d) => !!d });
@@ -41,18 +39,25 @@ async function loadAccount(accountId: string): Promise<{ config: BotConfig; api:
   const project = a.project_id;
   const draft = !!parsed.config.testNumbers;
   const staffBooks = parsed.config.staffBooks === true;
-  const [src, doc, nap, form] = await Promise.all([
+  const [src, doc, nap, rooms, rates, deals, form] = await Promise.all([
     bookingSource(project, async () => (await db.from("project_booking_sources").select("kind, key_enc, site_url").eq("project_id", project).maybeSingle()).data),
     staffBooks ? kbDoc(project, KB_ANSWERS_DOC) : undefined,
     staffBooks ? kbDoc(project, KB_NAP_DOC) : undefined,
+    staffBooks ? kbDoc(project, KB_ROOMS_DOC) : undefined,
+    staffBooks ? kbDoc(project, KB_RATES_DOC) : undefined,
+    staffBooks ? kbDoc(project, KB_DEALS_DOC) : undefined,
     staffBooks ? bookingForm(a.phone_number_id, draft) : null,
   ]);
   if (!src?.site_url || !hotelCanRunBot(src.kind, staffBooks)) return null;
   const live = makeHotelApi({ url: `${String(src.site_url).replace(/\/$/, "")}/api/bot/booking`, key: decryptField(src.key_enc) });
-  const api: HotelApi = { ...live, showRates: (i) => shownRates(`${project}:${JSON.stringify(i)}`, () => live.quote(i)) };
-  if (!staffBooks) return { config: parsed.config, api };
+  if (!staffBooks) return { config: parsed.config, api: live };
   const pin = pinFromNap(nap);
-  return { config: { ...parsed.config, ...(pin ? { pin } : {}), info: topicsFromKb(doc, { draft }), ...photosFromKb(doc, { draft }), ...(form ? { form } : {}) }, api };
+  const photos = photosFromKb(doc, { draft });
+  const kb = ratesFromKb({ rooms, rates, deals }, log);
+  if (!kb) log("knowledge base: no room rates the bot may quote, so staff give the price");
+  // The website is only asked whether this guest already has a booking.
+  const api: HotelApi = { ...live, quote: quoteFromKb(kb, [...new Set(photos.photos.map((p) => p.room))], () => new Date()) };
+  return { config: { ...parsed.config, ...(pin ? { pin } : {}), info: topicsFromKb(doc, { draft }), ...photos, ...(form ? { form } : {}) }, api };
 }
 
 /** This hotel's approved answers (in a test the draft ones too), as the knowledge base says them now (a few minutes old at most). */
@@ -196,9 +201,6 @@ const realDeps = (): RunnerDeps => ({
     await updateChat(contactId, { handoff: "intervene" });
   },
   alertStaff,
-  warmRates: async (api) => {
-    await tomorrowsRooms({ api, now: () => new Date() });
-  },
   tag: async (contactId, tags) => {
     const { data } = await db.from("wa_contacts").select("tags").eq("id", contactId).maybeSingle();
     const now = (data?.tags as string[] | null) ?? [];

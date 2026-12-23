@@ -97,9 +97,9 @@ function answer(s: BotSession, deps: BotDeps, i: number): BotOutput {
 }
 
 /** One night from tomorrow, for two: what "our rates" means before the guest has given any dates. */
-export function tomorrowsRooms(deps: Pick<BotDeps, "api" | "now">) {
+function tomorrowsRooms(deps: BotDeps) {
   const checkIn = addDays(todayKarachi(deps.now()), 1);
-  return (deps.api.showRates ?? deps.api.quote)({ checkIn, checkOut: addDays(checkIn, 1), adults: 2, children: 0 });
+  return deps.api.quote({ checkIn, checkOut: addDays(checkIn, 1), adults: 2, children: 0 });
 }
 const perNight = (r: RoomOption) => {
   const t = taxOf(r);
@@ -203,7 +203,7 @@ async function chooseRoom(s: BotSession, deps: BotDeps): Promise<BotOutput> {
   if (!q.ok) return toStaff(s, "Guest wants to book, but the bot could not load the rooms.");
   const open = q.rooms.filter((r) => r.available).sort((a, b) => a.total - b.total).slice(0, 8);
   // Not sold out, but no single room fits the group (a family that needs two rooms): that is a guest for staff.
-  if (!open.length && q.rooms.some((r) => /^sleeps/i.test(r.reason ?? ""))) return toStaff(s, "Guest wants to book, but no free room fits the whole group. They may need more than one room.", "Your group needs more than one room. Our team will arrange this with you here shortly.");
+  if (!open.length && q.rooms.some((r) => /^sleeps/i.test(r.reason ?? ""))) return toStaff(s, "Guest wants to book, but no single room fits the whole group. They may need more than one room.", "Your group needs more than one room. Our team will arrange this with you here shortly.");
   const stay = `${day(d.checkIn!)} to ${day(checkOut)}\n${nightsWord(d.nights!)}, ${guestsWord(d)}`;
   if (!open.length) return say(s, buttons(`*No free room*\n\nSorry, we are full for these dates:\n${stay}\n\nWould you like other dates?`, [["dates", "Other dates"], ["staff", "Talk to staff"], ["menu", "Main menu"]]), "ask_checkin");
 
@@ -211,12 +211,14 @@ async function chooseRoom(s: BotSession, deps: BotDeps): Promise<BotOutput> {
   const wanted = d.wantRoom ? rooms.find((r) => sameRoom(r.name, d.wantRoom!)) : undefined;
   if (wanted) return proceed({ ...s, data: withRoom({ ...d, rooms }, wanted) }, deps);
   const next = { ...s, data: { ...d, rooms, wantRoom: undefined } };
-  const head = `*Choose your room*\n\n${stay}${d.wantRoom ? `\n\nThe ${d.wantRoom} is not free for these dates or this many guests. These rooms are:` : ""}`;
+  // The hotel has the room, but its rate or guest limit is not confirmed in the knowledge base.
+  if (d.wantRoom && !q.rooms.some((r) => sameRoom(r.name, d.wantRoom!))) return toStaff(next, `Guest wants the ${d.wantRoom}. The bot has no confirmed price for it.`, `Our team will send you the price of the ${d.wantRoom} here shortly.`);
+  const head = `*Choose your room*\n\n${stay}${d.wantRoom ? `\n\nThe ${d.wantRoom} does not fit these dates or this many guests. These rooms do:` : ""}`;
   const price = (r: RoomOption) => {
     const t = taxOf(r);
     return t ? `${rs(r.preTax!)} + ${rs(t.tax)} tax = ${rs(r.total)}` : `${rs(r.total)} total, taxes included`;
   };
-  const change = "Write “change” to change your dates or guests.";
+  const change = "Our team confirms that the room is free before it is booked. Write “change” to change your dates or guests.";
   const pictures = rooms.map((r) => (deps.config.photos ?? []).find((p) => sameRoom(p.room, r.name))?.url);
   if (rooms.length >= 2 && pictures.every((url) => url !== undefined)) {
     return say(next, { type: "cards", body: `${head}\n\n${change}`, cards: rooms.map((r, i) => ({ image: pictures[i]!, body: `*${r.name}*\n${price(r)}`, buttons: [{ id: `r_${i}`, title: "Choose this room" }] })) }, "pick_room");
@@ -236,7 +238,7 @@ function send(s: BotSession): BotOutput {
     session: { ...s, step: "handoff", data: { ...d, sent: true }, strikes: 0 },
     messages: [buttons(`*Request sent*\n\nThank you, ${d.guestName}. Our booking team has your request:\n\n${requestLines(d).join("\n")}\n\nThey will reply here to confirm the room and complete your booking. Your room is not booked yet. If anything is wrong, just write it here.`, [["rooms", "Rooms & photos"], ["rates", "Hotel info"], ["menu", "Main menu"]])],
     handoff: true,
-    staffAlert: `New booking request: ${d.guestName}${d.requiresAdvance ? "\nThis room's offer is paid in full in advance." : ""}${d.extra || d.existing?.length ? "\nThe guest already has a booking and wants another room." : ""}`,
+    staffAlert: `New booking request: ${d.guestName}${d.requiresAdvance ? "\nThis room's offer is paid in full in advance." : ""}\nPlease check that the room is free: the bot does not check it. The guest was told the price below, from our knowledge base. The website may show another.${d.extra || d.existing?.length ? "\nThe guest already has a booking and wants another room." : ""}`,
     tags: { add: TAG_QUALIFIED, remove: TAG_NOT_GUEST },
   };
 }

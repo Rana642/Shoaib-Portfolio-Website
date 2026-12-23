@@ -8,7 +8,7 @@ import { plainText, toInteractive } from "./messages";
 const NOW = new Date("2026-12-22T11:00:00Z"); // 22 Dec 2026, 16:00 in Pakistan
 const room = (roomId: string, name: string, preTax: number, over: object = {}) => ({ roomId, name, preTax, total: Math.round(preTax * 1.26), perNight: Math.round((preTax * 1.26) / 2), nights: 2, refundable: true, requiresAdvance: false, available: true, ...over });
 // Prices for 2 nights; the hotel in these tests charges by the night (see quote).
-const ROOMS = [room("king", "King Room", 13000), room("triple", "Standard Triple Room", 15200), room("family", "Family Suite", 24000), room("pres", "Presidential Suite", 22000, { available: false, reason: "Fully booked" })];
+const ROOMS = [room("king", "King Room", 13000), room("triple", "Standard Triple Room", 15200), room("family", "Family Suite", 24000), room("pres", "Presidential Suite", 22000, { available: false, reason: "Sleeps up to 1 guests." })];
 const INFO = [
   { title: "Room sizes", body: "King Room: 2 adults." }, { title: "Location & contact", body: "Gulgasht Colony" }, { title: "Payment & tax", body: "26%" },
   { title: "Check-in & check-out", body: "Check-in 24 hours. Check-out at 12:00 noon." }, { title: "Breakfast & facilities", body: "Breakfast, WiFi and parking are free." }, { title: "Hotel rules", body: "Pets are not allowed." },
@@ -142,7 +142,7 @@ describe("looking around in the middle of a booking", () => {
     assert.equal((await run([text("25 dec 2 adults"), tap("rates"), tap("resume"), text("3")], deps)).session.data.nights, 3); // back at the booking a number is an answer again
   });
 
-  it("free rooms are photo cards with the price, or numbered lines without photos", async () => {
+  it("rooms are photo cards with the price, or numbered lines without photos", async () => {
     const ask = text("25 Dec, 2 nights, 2 adults, Ali Khan");
     const cards = only(await run([ask], world().deps));
     assert.ok(cards.type === "cards" && /^\*King Room\*\nRs 13,000 \+ Rs 3,380 tax = Rs 16,380$/.test(cards.cards[0].body ?? ""));
@@ -234,10 +234,18 @@ describe("photos", () => {
     assert.deepEqual([out.session.step, out.session.data.roomName], ["confirm", "King Room"]);
   });
 
-  it("a wanted room that is taken is said so, with the free ones", async () => {
+  it("a wanted room that is too small is said so, with the ones that fit", async () => {
     const out = await run([text("presidential suite photos"), text("need the Presidential Suite 25 dec 2 nights 2 adults")], world({ photos: [...PHOTOS, { room: "Presidential Suite", url: "https://hotel.test/p.jpg" }] }).deps);
     assert.equal(out.session.step, "pick_room");
-    assert.match(body(out), /Presidential Suite is not free/);
+    assert.match(body(out), /Presidential Suite does not fit/);
+  });
+
+  it("a wanted room without a confirmed price goes to staff, and the guest can go on with another", async () => {
+    const { deps } = world({ photos: [...PHOTOS, { room: "Garden Cottage", url: "https://hotel.test/g.jpg" }] });
+    const out = await run([text("garden cottage photos"), text("need the Garden Cottage 25 dec 2 nights 2 adults")], deps);
+    assert.equal(out.session.step, "handoff");
+    assert.match(out.staffAlert!, /Garden Cottage[\s\S]*no confirmed price/);
+    assert.equal((await run([text("garden cottage photos"), text("need the Garden Cottage 25 dec 2 nights 2 adults"), tap("resume")], deps)).session.step, "pick_room");
   });
 
   it("one room's photos, a room with a single photo, and a hotel without photos", async () => {
@@ -425,7 +433,7 @@ describe("how guests really write (each found by playing the guest on 22 Dec 202
 
   it("a request with a question for staff in it: staff read both", async () => {
     const out = await after([text("25 dec 2 nights 2 adults Ali Khan, last price?"), tap("r_0"), text("Ali Khan"), tap("send")]);
-    assert.match(out.staffAlert!, /^New booking request: Ali Khan\nThe guest wants a better price\. They wrote: "25 dec[\s\S]*King Room/);
+    assert.match(out.staffAlert!, /^New booking request: Ali Khan\nPlease check that the room is free[^\n]*\nThe guest wants a better price\. They wrote: "25 dec[\s\S]*King Room/);
   });
 
   it("many rooms or people in words and in Roman Urdu, but not the day of a date", async () => {

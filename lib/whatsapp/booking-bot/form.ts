@@ -1,6 +1,6 @@
 // The booking form a guest fills in inside the chat (a WhatsApp Flow): dates, guests, name and email in one go.
 // The form has no server of its own. Everything it needs is sent with the message, and the answers come back as a normal
-// guest message (interactive.nfm_reply). Prices and free rooms are never in it: the bot asks the hotel after it is sent.
+// guest message (interactive.nfm_reply). Rooms and prices are never in it: the bot shows them after it is sent.
 //
 // Each hotel's WhatsApp account holds its own copy, found by its name (see runner.ts). To change the form: change it here,
 // give it a new name (a published form can't be edited), and create it in each account: `npx tsx scripts/booking-form.ts`
@@ -8,7 +8,7 @@
 
 import { addDays, nightsBetween, parseEmail, parseName, todayKarachi, validDate } from "./parse";
 
-export const FORM_NAME = "hotel_booking_form_v1";
+export const FORM_NAME = "hotel_booking_form_v2";
 export const FORM_SCREEN = "BOOKING";
 export const MAX_NIGHTS = 30;
 
@@ -31,7 +31,7 @@ export function bookingFormJson() {
         layout: {
           type: "SingleColumnLayout",
           children: [
-            { type: "TextBody", text: "Next you will see the free rooms with their prices." },
+            { type: "TextBody", text: "After this we help you choose a room." },
             {
               type: "CalendarPicker",
               name: "stay",
@@ -49,7 +49,7 @@ export function bookingFormJson() {
             { type: "TextInput", name: "email", label: "Email (optional)", "input-type": "email", required: false, "helper-text": "For your booking confirmation", "init-value": "${data.email}" },
             {
               type: "Footer",
-              label: "See free rooms",
+              label: "Continue",
               "on-click-action": {
                 name: "complete",
                 payload: { form: FORM_NAME, stay: "${form.stay}", adults: "${form.adults}", children: "${form.children}", name: "${form.name}", email: "${form.email}" },
