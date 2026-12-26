@@ -4,7 +4,7 @@ import { db } from "../dashboard/db";
 import { getVaultCredential } from "../marketing-vault";
 import { sociallySnapMode } from "../socially-snap/client";
 import type { MapPin } from "../socially-snap/client";
-import { sendInteractiveViaSociallySnap, sendLocationViaSociallySnap, sendTextViaSociallySnap, type ViaResult } from "../socially-snap/send";
+import { sendInteractiveViaSociallySnap, sendLocationViaSociallySnap, sendMediaViaSociallySnap, sendTextViaSociallySnap, type ViaResult } from "../socially-snap/send";
 import { replaceableStatuses } from "../socially-snap/inbound";
 import { formSummary } from "./booking-bot/form";
 import { isOptInPrompt, isOptInYes, isStartWord, isStopWord } from "./words";
@@ -418,6 +418,7 @@ export async function markReplied(contactId: string, at: string, strict = false)
     })
     .eq("id", contactId);
   if (strict && error) throw new Error(`database write failed: ${error.code ?? "unknown"}`);
+  await (await import("./n8n-bridge")).tellN8nStaff(contactId, "staff_replied", at);
 }
 
 /**
@@ -546,7 +547,11 @@ export const sendInteractive = (contactId: string, interactive: Record<string, u
 export const sendLocation = (contactId: string, pin: MapPin, summary: string, raw?: Record<string, unknown>) =>
   sendAuto(contactId, "location", (to, from) => sendLocationViaSociallySnap(to, pin, from), summary, raw);
 
-async function sendAuto(contactId: string, type: "interactive" | "location", post: (to: string, from: string) => Promise<ViaResult>, summary: string, raw?: Record<string, unknown>) {
+/** A photo or video, under the same rules as sendInteractive. */
+export const sendMedia = (contactId: string, kind: "image" | "video", file: Blob, name: string, caption: string, raw?: Record<string, unknown>) =>
+  sendAuto(contactId, kind, (to, from) => sendMediaViaSociallySnap(to, kind, file, name, caption, from), caption || name, raw);
+
+async function sendAuto(contactId: string, type: "interactive" | "location" | "image" | "video", post: (to: string, from: string) => Promise<ViaResult>, summary: string, raw?: Record<string, unknown>) {
   const { data: contact } = await db
     .from("wa_contacts")
     .select("id, wa_id, last_inbound_at, opted_out_at, wa_accounts(id, phone_number_id)")
@@ -598,5 +603,7 @@ export async function updateChat(contactId: string, patch: ChatPatch) {
   if (typeof patch.notes === "string") update.notes = patch.notes.slice(0, 4000) || null;
   if (!Object.keys(update).length) return { ok: true };
   const { error } = await db.from("wa_contacts").update(update).eq("id", contactId);
-  return error ? { error: error.message } : { ok: true };
+  if (error) return { error: error.message };
+  if (patch.handoff) await (await import("./n8n-bridge")).tellN8nStaff(contactId, patch.handoff === "resolve" ? "resolved" : "staff_replied");
+  return { ok: true };
 }

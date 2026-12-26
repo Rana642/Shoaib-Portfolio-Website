@@ -2,6 +2,7 @@ import { after } from "next/server";
 import { handleSociallySnapEvent } from "@/lib/socially-snap/inbound";
 import { ingestWebhook, type GuestMessage } from "@/lib/whatsapp";
 import { runBookingBot } from "@/lib/whatsapp/booking-bot/runner";
+import { forwardToN8n } from "@/lib/whatsapp/n8n-bridge";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -21,7 +22,7 @@ export async function POST(request: Request) {
     log: (line, data) => console.log("[sociallysnap-events]", line, JSON.stringify(data)),
   });
   // The booking bot answers after the event has been acknowledged, and only when the event was stored (off for every
-  // number until its settings are saved).
-  if (guest.length && result.status >= 200 && result.status < 300) after(() => runBookingBot(guest));
+  // number until its settings are saved). A number with an n8n bot is answered there instead.
+  if (guest.length && result.status >= 200 && result.status < 300) after(() => Promise.all([runBookingBot(guest), forwardToN8n(guest)]));
   return Response.json(result.body, { status: result.status });
 }

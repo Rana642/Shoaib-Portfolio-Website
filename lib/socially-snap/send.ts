@@ -5,7 +5,7 @@
 // A dry run is reported through the error channel on purpose: callers store a message and mark
 // the chat replied only on { wamid }, so nothing from a test can ever look like a real message.
 
-import { clientFromEnv, DRY_RUN_MESSAGE, interactiveMessage, locationMessage, sociallySnapMode, templateMessage, textMessage, type Env, type Failure, type MapPin } from "./client";
+import { clientFromEnv, DRY_RUN_MESSAGE, interactiveMessage, locationMessage, mediaMessage, sociallySnapMode, templateMessage, textMessage, type Env, type Failure, type MapPin } from "./client";
 
 /** `mayHaveSent`: not confirmed, but the guest may have the message. */
 export type ViaResult = { wamid: string } | { error: string; mayHaveSent?: true };
@@ -40,6 +40,14 @@ export const sendInteractiveViaSociallySnap = (to: string, interactive: Record<s
 
 export const sendLocationViaSociallySnap = (to: string, pin: MapPin, from: string, env: Env = process.env, fetchImpl?: typeof fetch) =>
   send(locationMessage(to, pin, from), env, fetchImpl);
+
+export async function sendMediaViaSociallySnap(to: string, kind: "image" | "video", file: Blob, name: string, caption: string, from: string, env: Env = process.env, fetchImpl?: typeof fetch): Promise<ViaResult> {
+  const client = clientFromEnv(env, fetchImpl);
+  if ("failure" in client) return { error: failureText(client.failure) };
+  const uploaded = await client.uploadMedia(file, name, from);
+  if (!uploaded.ok) return { error: failureText(uploaded.failure) };
+  return send(mediaMessage(to, kind, uploaded.id, caption, from), env, fetchImpl);
+}
 
 export const sendTemplateViaSociallySnap = (to: string, name: string, language: string, values: string[], from: string, env: Env = process.env, fetchImpl?: typeof fetch) =>
   send(templateMessage(to, name, language, values, from), env, fetchImpl);

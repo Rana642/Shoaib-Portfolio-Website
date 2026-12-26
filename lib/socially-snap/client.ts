@@ -246,6 +246,15 @@ export const locationMessage = (to: string, location: MapPin, from?: string) => 
   ...(from ? { from } : {}),
 });
 
+/** A photo or video already uploaded with uploadMedia. */
+export const mediaMessage = (to: string, kind: "image" | "video", id: string, caption: string, from?: string) => ({
+  messaging_product: "whatsapp",
+  to,
+  type: kind,
+  [kind]: { id, ...(caption ? { caption } : {}) },
+  ...(from ? { from } : {}),
+});
+
 /** Reply buttons or a list (the WhatsApp booking bot). `interactive` is Meta's own object, built in lib/whatsapp/booking-bot/messages.ts. */
 export const interactiveMessage = (to: string, interactive: Record<string, unknown>, from?: string) => ({
   messaging_product: "whatsapp",

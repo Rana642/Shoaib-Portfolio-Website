@@ -6,6 +6,11 @@ context (decisions, gotchas, rules) is in the second-brain vault:
 
 
 
+## 2026-12-26 — n8n WhatsApp bridge (live code, off until the vault entry)
+- For the salon bot that runs in n8n. Shoaib: use the Google API that ABS already has instead of a new service account. Details in `docs/N8N-WHATSAPP-BRIDGE.md`.
+- Off until the API Vault has an `n8n_bridge` entry; the hotels' numbers are not touched.
+- Tested against fake Google, Socially Snap and n8n only. Shoaib said yes to deploy (26 Dec). **Pending:** the vault entry, a test on his own numbers.
+
 ## 2026-12-23 — WhatsApp booking bot: rooms, rates, tax and deals from the KB
 - Shoaib: the KB is the source of truth, so the bot must follow it, not the hotel's website. Staff mode now reads the KB docs `facts/rooms`, `facts/rates-tax` and `facts/deals`; facts marked TO CONFIRM are never quoted. Details in `docs/WHATSAPP-BOOKING-BOT.md`.
 - The booking form is now `hotel_booking_form_v2` (draft on Elegant's number): it no longer promises free rooms or prices. The old draft `hotel_booking_form_v1` broke during an edit and is unused: delete it in WhatsApp Manager.

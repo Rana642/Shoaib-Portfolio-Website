@@ -758,6 +758,12 @@ export const API_SERVICE_PRESETS: ApiServicePreset[] = [
     paid: true,
     slotName: "vidIQ",
   },
+  {
+    // docs/N8N-WHATSAPP-BRIDGE.md. test_numbers: "all" answers every customer.
+    value: "n8n_bridge",
+    label: "n8n WhatsApp bot (bridge)",
+    suggestedFields: ["bridge_key", "n8n_webhook_url", "phone", "test_numbers", "alert_email", "drive_folder_id"],
+  },
   { value: "custom", label: "Custom / other", suggestedFields: ["api_key"] },
 ];
 
