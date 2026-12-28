@@ -130,13 +130,13 @@ export async function sendTemplate(contactId: string, name: string, language: st
 /**
  * Send one template message and store it in the chat. A broadcast send only
  * moves the chat's last-message time; a staff send also marks the chat
- * replied / Intervened.
+ * replied / Intervened. An automatic one (order confirmation) does neither.
  */
 export async function deliverTemplate(
   contactId: string,
   template: Pick<WaTemplate, "name" | "language" | "category" | "header" | "body" | "footer">,
   values: string[],
-  opts: { broadcast?: boolean } = {}
+  opts: { broadcast?: boolean; automatic?: boolean } = {}
 ): Promise<{ wamid: string } | { error: string }> {
   const { data: contact } = await db
     .from("wa_contacts")
@@ -163,14 +163,14 @@ export async function deliverTemplate(
     contact_id: contact.id,
     wamid,
     direction: "out",
-    via: opts.broadcast ? "broadcast" : "api",
+    via: opts.broadcast ? "broadcast" : opts.automatic ? "auto" : "api",
     type: "template",
     body,
     status: "sent",
     sent_at: at,
     raw: { template: template.name, language: template.language, category: template.category },
   });
-  if (opts.broadcast) await db.from("wa_contacts").update({ last_message_at: at }).eq("id", contact.id);
+  if (opts.broadcast || opts.automatic) await db.from("wa_contacts").update({ last_message_at: at }).eq("id", contact.id);
   else await markReplied(contact.id, at);
   return { wamid };
 }

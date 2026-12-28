@@ -113,7 +113,7 @@ async function accountFor(phoneNumberId: string, displayPhone?: string, createIf
   return created!.id as string;
 }
 
-async function contactFor(accountId: string, waId: string, name?: string, strict = false) {
+export async function contactFor(accountId: string, waId: string, name?: string, strict = false) {
   const check = (error: { code?: string } | null) => {
     if (strict && error) throw new Error(`database write failed: ${error.code ?? "unknown"}`);
   };

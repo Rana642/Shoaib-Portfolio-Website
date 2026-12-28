@@ -2065,3 +2065,28 @@ create table if not exists portal_facebook_logins (
   connected_at timestamptz not null default now()
 );
 alter table portal_facebook_logins enable row level security;
+
+-- Cash-on-delivery confirmation on WhatsApp (2026-12-28, docs/COD-CONFIRMATION.md).
+-- One row per Shopify order that got a message; the unique order_id stops a second one.
+create table if not exists wa_cod_orders (
+  id uuid primary key default gen_random_uuid(),
+  order_id text not null unique,
+  order_name text not null,
+  customer text not null,
+  total text not null,
+  phone text,
+  contact_id uuid references wa_contacts (id) on delete set null,
+  status text not null default 'pending' check (status in ('pending', 'confirmed', 'cancel_requested', 'no_answer', 'failed', 'closed')),
+  wamid text unique,
+  reminder_wamid text unique,
+  sent_at timestamptz,
+  reminded_at timestamptz,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+create index if not exists wa_cod_orders_pending_idx on wa_cod_orders (created_at) where status = 'pending';
+alter table wa_cod_orders enable row level security;
+insert into cron_tokens (name, token)
+  values ('cod_confirm', replace(gen_random_uuid()::text || gen_random_uuid()::text, '-', ''))
+  on conflict (name) do nothing;
+-- select cron.schedule('cod-confirm', '*/15 * * * *', $$ select net.http_get(url := 'https://adsbyshoaib.com/api/shopify/cod-orders/sweep', headers := jsonb_build_object('Authorization', 'Bearer ' || (select token from public.cron_tokens where name = 'cod_confirm')), timeout_milliseconds := 55000); $$);

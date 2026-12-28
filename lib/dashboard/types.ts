@@ -764,6 +764,12 @@ export const API_SERVICE_PRESETS: ApiServicePreset[] = [
     label: "n8n WhatsApp bot (bridge)",
     suggestedFields: ["bridge_key", "n8n_webhook_url", "phone", "test_numbers", "alert_email", "drive_folder_id"],
   },
+  {
+    // docs/COD-CONFIRMATION.md. test_numbers: "all" messages every customer.
+    value: "cod_confirm",
+    label: "Shopify COD confirmation (WhatsApp)",
+    suggestedFields: ["phone", "shop", "webhook_secret", "alert_email", "test_numbers", "app_client_id", "app_client_secret"],
+  },
   { value: "custom", label: "Custom / other", suggestedFields: ["api_key"] },
 ];
 
