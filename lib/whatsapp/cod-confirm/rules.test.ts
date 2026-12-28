@@ -14,8 +14,8 @@ test("a complete vault entry is read, with or without the tag app", () => {
 });
 
 test("a half-filled or wrong entry keeps it off", () => {
-  for (const bad of [{ phone: "" }, { shop: "example.com" }, { shop: "evil.com/x.myshopify.com" }, { webhook_secret: "" }, { alert_email: "a" }, { test_numbers: "" }, { test_numbers: "abc" }, { app_client_id: "i" }])
-    assert.equal(parseCodConfig({ ...FIELDS, ...(bad as Record<string, string>) }), null, JSON.stringify(bad));
+  for (const bad of [{ phone: "" }, { shop: "example.com" }, { shop: "evil.com/x.myshopify.com" }, { webhook_secret: "" }, { alert_email: "a" }, { test_numbers: "" }, { test_numbers: "abc" }, { app_client_id: "i" }] as Record<string, string>[])
+    assert.equal(parseCodConfig({ ...FIELDS, ...bad }), null, JSON.stringify(bad));
 });
 
 test("only a body signed with the store's secret is accepted", () => {
