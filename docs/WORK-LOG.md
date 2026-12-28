@@ -9,7 +9,7 @@ context (decisions, gotchas, rules) is in the second-brain vault:
 ## 2026-12-28 — Shopify COD confirmation on WhatsApp (branch, not merged, off)
 - A new COD order gets a WhatsApp message with Confirm and Cancel; the answer becomes an order tag. First store: A&H Store. Details in `docs/COD-CONFIRMATION.md`.
 - Both templates are with Meta for review. Tested with fakes only: no real order, message or Shopify call yet.
-- **Pending:** Shoaib's yes to deploy, the SQL block, the vault entry, the Shopify webhook and app, a test on his own number.
+- Shoaib said yes to deploy (28 Dec). **Pending:** the SQL block, the vault entry, the Shopify webhook and app, a payment card at Meta, a test on his own number.
 
 ## 2026-12-26 — n8n WhatsApp bridge (live code, off until the vault entry)
 - For the salon bot that runs in n8n. Shoaib: use the Google API that ABS already has instead of a new service account. Details in `docs/N8N-WHATSAPP-BRIDGE.md`.
