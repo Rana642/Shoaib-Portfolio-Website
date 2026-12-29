@@ -9,6 +9,7 @@ import type { BotConfig, BotSession, HotelApi } from "./engine";
 import { findForm, type BookingForm } from "./form";
 import { makeHotelApi } from "./hotel-api";
 import { holdAction } from "./input";
+import { isButtonPress } from "../words";
 import { KB_DEALS_DOC, KB_RATES_DOC, KB_ROOMS_DOC, quoteFromKb, ratesFromKb } from "./kb-rates";
 import { fromEmail, isResendConfigured, resend } from "../../resend";
 import { processGuestMessage, repeatStaffAlerts, type ContactRow, type RunnerDeps, type StoredSession } from "./orchestrator";
@@ -135,12 +136,12 @@ async function saveSession(contactId: string, accountId: string, s: BotSession, 
 }
 
 /**
- * Messages a person typed (an emoji reaction is not one): sent from the phone app or the inbox since then, and not a canned text. A text that went to 5 or
+ * Messages a person typed (an emoji reaction or a pressed button is not one): sent from the phone app or the inbox since then, and not a canned text. A text that went to 5 or
  * more different guests word for word is canned (the app's greeting, a saved quick reply).
  */
 export async function personWroteSince(contactId: string, since: string): Promise<boolean> {
-  const { data } = await db.from("wa_messages").select("body, via").eq("contact_id", contactId).eq("direction", "out").in("via", ["app", "api"]).neq("type", "reaction").gte("sent_at", since).order("sent_at", { ascending: false }).limit(10);
-  const typed = (data ?? []).map((msg) => ({ via: msg.via as string, body: (msg.body as string | null)?.trim() }));
+  const { data } = await db.from("wa_messages").select("body, via, type, pressed:raw->interactive->>type").eq("contact_id", contactId).eq("direction", "out").in("via", ["app", "api"]).neq("type", "reaction").gte("sent_at", since).order("sent_at", { ascending: false }).limit(10);
+  const typed = (data ?? []).filter((msg) => !isButtonPress(msg.type as string, msg.pressed as string | null)).map((msg) => ({ via: msg.via as string, body: (msg.body as string | null)?.trim() }));
   if (typed.some((msg) => !msg.body)) return true; // a photo or voice note from staff
   const byPerson = await Promise.all(typed.map(async (msg) => {
     const { data: same } = await db.from("wa_messages").select("contact_id").eq("direction", "out").eq("via", msg.via).eq("body", msg.body!).limit(8);

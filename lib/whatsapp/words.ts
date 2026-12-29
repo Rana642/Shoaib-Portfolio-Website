@@ -62,3 +62,9 @@ export function optInTextProblem(text: string): string | null {
 export function isOptInPrompt(raw: unknown): boolean {
   return typeof raw === "object" && raw !== null && (raw as { kind?: unknown }).kind === "optin_prompt";
 }
+
+/**
+ * A button or list row pressed in WhatsApp. On our side of a chat it means someone pressed the bot's own button on the business phone:
+ * a slip, not an answer to the customer.
+ */
+export const isButtonPress = (type: string, interactiveType?: string | null) => type === "button" || (type === "interactive" && (interactiveType === "button_reply" || interactiveType === "list_reply"));

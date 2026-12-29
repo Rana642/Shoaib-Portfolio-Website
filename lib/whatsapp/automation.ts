@@ -2,6 +2,7 @@ import "server-only";
 import { db } from "../dashboard/db";
 import { sociallySnapMode, unattendedSendingAllowed } from "../socially-snap/client";
 import { sendText } from "./index";
+import { isButtonPress } from "./words";
 
 /**
  * WhatsApp automation (phase 4) — run every minute by pg_cron
@@ -73,7 +74,7 @@ export async function runAutomation(now = new Date()) {
     // Latest message from our side (phone app, dashboard or automation) per chat.
     const { data: outs } = await db
       .from("wa_messages")
-      .select("contact_id, sent_at, via")
+      .select("contact_id, sent_at, via, type, pressed:raw->interactive->>type")
       .in(
         "contact_id",
         contacts.map((c) => c.id)
@@ -87,6 +88,7 @@ export async function runAutomation(now = new Date()) {
     // The last message from a person (phone app or dashboard), not an automatic one: the opt-in question waits for it.
     const lastPerson = new Map<string, number>();
     for (const o of outs ?? []) {
+      if (o.via === "app" && isButtonPress(o.type as string, o.pressed as string | null)) continue; // a slip on the business phone
       const t = new Date(o.sent_at).getTime();
       if (!lastOut.has(o.contact_id)) lastOut.set(o.contact_id, t);
       if (o.via !== "auto" && !lastPerson.has(o.contact_id)) lastPerson.set(o.contact_id, t);

@@ -6,6 +6,11 @@ context (decisions, gotchas, rules) is in the second-brain vault:
 
 
 
+## 2026-12-29 — A bot button pressed on the business phone is not a staff answer
+- Twice on Choppers' test chats someone pressed the bot's button on the salon phone. ABS told n8n `staff_replied`, and the bot stayed quiet for 24 hours.
+- `isButtonPress` in `lib/whatsapp/words.ts` is now used for messages from the phone app, the booking bot and the automations. Text, photos, voice notes and products from staff still count.
+- Shoaib said yes to deploy (29 Dec).
+
 ## 2026-12-28 — Shopify COD confirmation on WhatsApp (branch, not merged, off)
 - A new COD order gets a WhatsApp message with Confirm and Cancel; the answer becomes an order tag. First store: A&H Store. Details in `docs/COD-CONFIRMATION.md`.
 - Both templates are with Meta for review. Tested with fakes only: no real order, message or Shopify call yet.
