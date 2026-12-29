@@ -1,6 +1,20 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { isOptInYes, optInTextProblem } from "./words";
+import { isButtonPress, isOptInYes, optInTextProblem } from "./words";
+
+describe("isButtonPress", () => {
+  it("knows a pressed button or list row", () => {
+    assert.equal(isButtonPress("interactive", "button_reply"), true);
+    assert.equal(isButtonPress("interactive", "list_reply"), true);
+    assert.equal(isButtonPress("button"), true);
+  });
+
+  it("leaves everything staff really send as an answer", () => {
+    for (const type of ["text", "image", "audio", "video", "document", "location"]) assert.equal(isButtonPress(type), false, type);
+    assert.equal(isButtonPress("interactive", "nfm_reply"), false);
+    assert.equal(isButtonPress("interactive", null), false);
+  });
+});
 
 describe("isOptInYes", () => {
   it("takes the exact answers a guest would give, whatever the case or punctuation", () => {

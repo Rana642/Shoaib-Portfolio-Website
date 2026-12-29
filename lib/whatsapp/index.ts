@@ -7,7 +7,7 @@ import type { MapPin } from "../socially-snap/client";
 import { sendInteractiveViaSociallySnap, sendLocationViaSociallySnap, sendMediaViaSociallySnap, sendTextViaSociallySnap, type ViaResult } from "../socially-snap/send";
 import { replaceableStatuses } from "../socially-snap/inbound";
 import { formSummary } from "./booking-bot/form";
-import { isOptInPrompt, isOptInYes, isStartWord, isStopWord } from "./words";
+import { isButtonPress, isOptInPrompt, isOptInYes, isStartWord, isStopWord } from "./words";
 
 /**
  * Is our latest message to this guest, within the last 24 hours, the opt-in question? Only then is a YES taken as
@@ -78,7 +78,7 @@ type WaMessage = {
   video?: { caption?: string };
   document?: { caption?: string; filename?: string };
   button?: { text?: string };
-  interactive?: { button_reply?: { title?: string }; list_reply?: { title?: string }; nfm_reply?: { body?: string; response_json?: unknown } };
+  interactive?: { type?: string; button_reply?: { title?: string }; list_reply?: { title?: string }; nfm_reply?: { body?: string; response_json?: unknown } };
   location?: { latitude: number; longitude: number; name?: string };
   /** Click-to-WhatsApp ads: the ad the chat started from. */
   referral?: { source_type?: string; source_id?: string; headline?: string };
@@ -305,8 +305,8 @@ export async function ingestWebhook(payload: { entry?: { time?: number; changes?
           raw: m,
         });
         if (error) failed(error);
-        else if (m.type !== "reaction") {
-          // An emoji on a message is not an answer: the guest is still waiting and automation stays on.
+        else if (m.type !== "reaction" && !isButtonPress(m.type, m.interactive?.type)) {
+          // An emoji, or the bot's own button pressed on the business phone, is not an answer: the guest is still waiting and automation stays on.
           try {
             await markReplied(contact.id, at, strict);
           } catch (replyError) {

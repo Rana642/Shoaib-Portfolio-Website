@@ -6,6 +6,11 @@ context (decisions, gotchas, rules) is in the second-brain vault:
 
 
 
+## 2026-12-29 — A bot button pressed on the business phone is not a staff answer
+- Twice on Choppers' test chats someone pressed the bot's button on the salon phone. ABS told n8n `staff_replied`, and the bot stayed quiet for 24 hours.
+- `isButtonPress` in `lib/whatsapp/words.ts` is now used for messages from the phone app, the booking bot and the automations. Text, photos, voice notes and products from staff still count.
+- Shoaib said yes to deploy (29 Dec).
+
 ## 2026-12-26 — n8n WhatsApp bridge (live code, off until the vault entry)
 - For the salon bot that runs in n8n. Shoaib: use the Google API that ABS already has instead of a new service account. Details in `docs/N8N-WHATSAPP-BRIDGE.md`.
 - Off until the API Vault has an `n8n_bridge` entry; the hotels' numbers are not touched.

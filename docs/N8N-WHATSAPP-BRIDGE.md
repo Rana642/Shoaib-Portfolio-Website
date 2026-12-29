@@ -16,7 +16,7 @@ n8n holds only the bridge key. Off until the API Vault has a complete `n8n_bridg
 A missing or wrong field keeps the bridge off. Changes count within a minute. To stop the bot, switch the entry off.
 
 ## What it does
-- **ABS to n8n:** customer messages, `staff_replied` (from the phone app or an inbox; the app's automatic greeting doesn't count) and `resolved`. Three tries, then an alert email, at most one an hour.
+- **ABS to n8n:** customer messages, `staff_replied` (from the phone app or an inbox; the app's automatic greeting, an emoji and a bot button pressed on the business phone don't count) and `resolved`. Three tries, then an alert email, at most one an hour.
 - **n8n to ABS**, all under `/api/n8n/whatsapp/`:
   - `POST send` (`text`, `buttons`, `location`) and `POST media` (a photo or video by its file name). Each needs `contact_id` and `dedupe`; the same `dedupe` is sent once.
   - `POST label`, `POST email` (always to `alert_email`).
