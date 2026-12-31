@@ -5,7 +5,8 @@ import { addAed, answerOffer, offerMessage, offerPress, offersFor, orderAnswered
 
 const ALL = { numbers: null };
 const PHONE = "971501234567";
-const ONE_SET = [{ id: Q116, quantity: 1 }];
+const item = (id: string, quantity = 1, title = "") => ({ id, title, quantity });
+const ONE_SET = [item(Q116)];
 
 function store(over: Partial<OfferDeps> = {}) {
   let now = new Date("2026-12-28T06:00:00Z"); // 10 am in Dubai
@@ -57,10 +58,11 @@ test("a missing or unreadable list never means every customer", () => {
 });
 
 test("which orders get which offers", () => {
-  assert.deepEqual(offersFor([{ id: "8941893189769", quantity: 1 }]), [], "the Mat is on hold");
+  assert.deepEqual(offersFor([item("8941893189769")]), [], "the Mat is on hold");
   assert.deepEqual(offersFor(ONE_SET), ["add_on", "parcel"]);
-  assert.deepEqual(offersFor([...ONE_SET, { id: POWER_BANK, quantity: 1 }]), ["parcel"]);
-  assert.deepEqual(offersFor([{ id: Q116, quantity: 2 }]), ["add_on"]);
+  assert.deepEqual(offersFor([...ONE_SET, item(POWER_BANK)]), ["parcel"]);
+  assert.deepEqual(offersFor([...ONE_SET, item("", 1, "20W mini power bank")]), ["parcel"], "added by the order form");
+  assert.deepEqual(offersFor([item(Q116, 2)]), ["add_on"]);
 });
 
 test("messages fit WhatsApp's limits", () => {

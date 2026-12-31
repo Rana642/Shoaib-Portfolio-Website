@@ -2,7 +2,7 @@
 // whether the parcel arrived, and after "Received" a second set. Rules and steps only; index.ts brings the database.
 
 import { parseTestNumbers } from "../booking-bot/config";
-import { inHours, type CodStatus, type CodTemplate } from "./rules";
+import { inHours, type CodStatus, type CodTemplate, type OrderItem } from "./rules";
 
 /** null: every customer. Otherwise only these WhatsApp numbers, and for them without the waiting times. */
 export type OfferConfig = { numbers: string[] | null };
@@ -25,11 +25,11 @@ export const POWER_BANK = "8962718564489";
 const ADD_ON_PRICE = "79.99";
 const POWER_BANK_PHOTO = "https://cdn.shopify.com/s/files/1/0793/9896/1289/files/WhatsAppImage2026-11-03at1.23.37AM.jpg?v=1793870742&width=800";
 
-/** What an order can be offered. Someone who bought two sets isn't asked to buy another. */
-export function offersFor(products: { id: string; quantity: number }[]): OfferKind[] {
+/** What an order can be offered. Two sets: no second-set offer. The order form can add the power bank as a line without a product. */
+export function offersFor(products: OrderItem[]): OfferKind[] {
   const sets = products.filter((p) => p.id === Q116).reduce((n, p) => n + p.quantity, 0);
   if (!sets) return [];
-  return [...(products.some((p) => p.id === POWER_BANK) ? [] : ["add_on" as const]), ...(sets === 1 ? ["parcel" as const] : [])];
+  return [...(products.some((p) => p.id === POWER_BANK || /power ?bank/i.test(p.title)) ? [] : ["add_on" as const]), ...(sets === 1 ? ["parcel" as const] : [])];
 }
 
 const HOUR = 3_600_000;
@@ -122,7 +122,7 @@ export interface OfferDeps {
 const start = (kind: OfferKind, cfg: OfferConfig, now: Date) => ({ since: now.toISOString(), due: new Date(now.getTime() + (cfg.numbers ? 0 : WAIT[kind])).toISOString() });
 
 /** After the confirmation message went out. Nothing is sent before the customer confirms. */
-export async function planOffers(order: { id: string; contactId: string; phone: string | null; products: { id: string; quantity: number }[] }, cfg: OfferConfig, d: OfferDeps): Promise<void> {
+export async function planOffers(order: { id: string; contactId: string; phone: string | null; products: OrderItem[] }, cfg: OfferConfig, d: OfferDeps): Promise<void> {
   const kinds = offersFor(order.products);
   if (kinds.length && included(cfg, order.phone)) await d.add(order.id, order.contactId, kinds);
 }

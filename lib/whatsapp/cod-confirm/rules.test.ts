@@ -40,7 +40,7 @@ const ORDER = {
 
 test("a COD order becomes the message's values", () => {
   const o = codOrder(ORDER)!;
-  assert.deepEqual(o, { id: "8000000000001", name: "1008", customer: "Sara", phone: "971501234567", items: "Q116 earbuds x 2", total: "129.99", address: "601, Al Noor Building, Al Zahiya, Abu Dhabi", products: [{ id: "8962856648841", quantity: 2 }] });
+  assert.deepEqual(o, { id: "8000000000001", name: "1008", customer: "Sara", phone: "971501234567", items: "Q116 earbuds x 2", total: "129.99", address: "601, Al Noor Building, Al Zahiya, Abu Dhabi", products: [{ id: "8962856648841", title: "Q116 earbuds", quantity: 2 }] });
   const values = [o.customer, o.name, o.items, o.total, o.address];
   assert.equal(countVars(CONFIRM_TEMPLATE.body), values.length);
   assert.doesNotMatch(fillVars(CONFIRM_TEMPLATE.body, values), /\{\{/);

@@ -64,7 +64,9 @@ const line = (v: unknown, max: number) => {
   return s.length > max ? `${s.slice(0, max - 1).trimEnd()}…` : s;
 };
 
-export type CodOrder = { id: string; name: string; customer: string; phone: string | null; items: string; total: string; address: string; products: { id: string; quantity: number }[] };
+/** `id`: Shopify's product, empty for a line the order form added by itself. */
+export type OrderItem = { id: string; title: string; quantity: number };
+export type CodOrder = { id: string; name: string; customer: string; phone: string | null; items: string; total: string; address: string; products: OrderItem[] };
 
 /** The order in Shopify's orders/create call, or null when it isn't an open cash-on-delivery order in dirhams. */
 export function codOrder(payload: unknown): CodOrder | null {
@@ -87,7 +89,7 @@ export function codOrder(payload: unknown): CodOrder | null {
     items: line(list(o.line_items).map((i) => `${line(i.title, 70)} x ${Number(i.quantity) || 1}`).join(", "), 200) || "Your order",
     total,
     address: line([ship.address2, ship.address1, ship.city, ship.province].map((p) => line(p, 100)).filter(Boolean).join(", "), 200) || "Not given",
-    products: list(o.line_items).map((i) => ({ id: String(i.product_id ?? ""), quantity: Number(i.quantity) || 1 })),
+    products: list(o.line_items).map((i) => ({ id: String(i.product_id ?? ""), title: line(i.title, 100), quantity: Number(i.quantity) || 1 })),
   };
 }
 
