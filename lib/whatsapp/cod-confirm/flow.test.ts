@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { answerPress, startOrder, sweepOrders, type CodRow, type Deps } from "./flow";
 import type { CodOrder } from "./rules";
 
-const ORDER: CodOrder = { id: "80001", name: "1008", customer: "Sara", phone: "971501234567", items: "Q116 x 1", total: "129.99", address: "Dubai" };
+const ORDER: CodOrder = { id: "80001", name: "1008", customer: "Sara", phone: "971501234567", items: "Q116 x 1", total: "129.99", address: "Dubai", products: [] };
 const everyone = { testNumbers: null };
 
 function store(over: Partial<Deps> = {}) {

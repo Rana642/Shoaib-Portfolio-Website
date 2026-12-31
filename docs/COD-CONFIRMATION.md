@@ -9,6 +9,20 @@ A new COD order in Shopify gets a WhatsApp message with Confirm and Cancel butto
 4. **No answer after 24 hours:** the tag `no answer` and an email to call the customer. The same with `whatsapp failed` when the message could not be sent or delivered.
 5. An order that was cancelled or fulfilled in Shopify gets no reminder.
 
+## Offers
+For orders with one Q116 set, and off until the API Vault has a `cod_offers` entry with `numbers` (a list, or `all`).
+
+1. About an hour after **Confirm**: a 20W power bank for AED 79.99. Not sent when the customer has written meanwhile, or when the order already has one.
+2. Six days after Confirm: the template `ah_cod_parcel_received` asks if the parcel arrived. "Not yet" and "Problem" send an email. It is not asked when the order has two or more sets.
+3. After **Received**: a second set for AED 109.99, at the next run.
+
+- Sent from 9 am to 6 pm UAE time, each at most once. With a list of numbers there are no waiting times and no hours, for testing.
+- A yes sends an email. Staff change or create the order in Shopify; nothing changes there by itself.
+- **Stop offers** ends offers and the parcel question for that customer (`wa_contacts.offers_stopped_at`). Order messages go on.
+- Without the Shopify app, an order cancelled only in Shopify still gets its offers.
+- Products, prices and texts are in `offers.ts`. Change a price there when it changes in the store.
+- Setup: the `wa_cod_offers` block in `supabase/dashboard-schema.sql`, before the code goes live.
+
 ## Setup
 1. Run the `wa_cod_orders` block at the end of `supabase/dashboard-schema.sql`, with the `cod-confirm` cron line. It is a job of its own because `whatsapp-auto` can be paused from the dashboard.
 2. **Shopify webhook:** Settings > Notifications > Webhooks > Create webhook. Event "Order creation", JSON, URL `https://adsbyshoaib.com/api/shopify/cod-orders`. The signing secret is shown on that page.

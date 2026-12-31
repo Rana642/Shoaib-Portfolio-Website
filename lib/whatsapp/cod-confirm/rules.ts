@@ -64,7 +64,7 @@ const line = (v: unknown, max: number) => {
   return s.length > max ? `${s.slice(0, max - 1).trimEnd()}…` : s;
 };
 
-export type CodOrder = { id: string; name: string; customer: string; phone: string | null; items: string; total: string; address: string };
+export type CodOrder = { id: string; name: string; customer: string; phone: string | null; items: string; total: string; address: string; products: { id: string; quantity: number }[] };
 
 /** The order in Shopify's orders/create call, or null when it isn't an open cash-on-delivery order in dirhams. */
 export function codOrder(payload: unknown): CodOrder | null {
@@ -87,6 +87,7 @@ export function codOrder(payload: unknown): CodOrder | null {
     items: line(list(o.line_items).map((i) => `${line(i.title, 70)} x ${Number(i.quantity) || 1}`).join(", "), 200) || "Your order",
     total,
     address: line([ship.address2, ship.address1, ship.city, ship.province].map((p) => line(p, 100)).filter(Boolean).join(", "), 200) || "Not given",
+    products: list(o.line_items).map((i) => ({ id: String(i.product_id ?? ""), quantity: Number(i.quantity) || 1 })),
   };
 }
 
@@ -133,6 +134,7 @@ export const REMIND_AFTER = 4 * HOUR;
 export const GIVE_UP_AFTER = 24 * HOUR;
 
 const dubaiHour = (at: Date) => Number(new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Dubai", hour: "2-digit", hourCycle: "h23" }).format(at));
+export const inHours = (at: Date, from: number, to: number) => dubaiHour(at) >= from && dubaiHour(at) < to;
 
 type Waiting = { created_at: string; sent_at: string | null; reminded_at: string | null };
 /** What an order without an answer needs now. Reminders go out from 9 am to 9 pm in the UAE. */
@@ -144,6 +146,5 @@ export function nextStep(row: Waiting, seen: { delivery: string | null; wroteAt:
   if (age(row.sent_at) >= GIVE_UP_AFTER) return "give_up";
   if (row.reminded_at || age(row.sent_at) < REMIND_AFTER) return null;
   if (seen.wroteAt && new Date(seen.wroteAt) > new Date(row.sent_at)) return null; // the customer is talking to staff
-  const hour = dubaiHour(now);
-  return hour >= 9 && hour < 21 ? "remind" : null;
+  return inHours(now, 9, 21) ? "remind" : null;
 }

@@ -770,6 +770,12 @@ export const API_SERVICE_PRESETS: ApiServicePreset[] = [
     label: "Shopify COD confirmation (WhatsApp)",
     suggestedFields: ["phone", "shop", "webhook_secret", "alert_email", "test_numbers", "app_client_id", "app_client_secret"],
   },
+  {
+    // docs/COD-CONFIRMATION.md, "Offers". numbers: "all" offers to every customer.
+    value: "cod_offers",
+    label: "Offers after a COD order (WhatsApp)",
+    suggestedFields: ["numbers"],
+  },
   { value: "custom", label: "Custom / other", suggestedFields: ["api_key"] },
 ];
 

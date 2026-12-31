@@ -2092,3 +2092,21 @@ insert into cron_tokens (name, token)
   values ('cod_confirm', replace(gen_random_uuid()::text || gen_random_uuid()::text, '-', ''))
   on conflict (name) do nothing;
 -- select cron.schedule('cod-confirm', '*/15 * * * *', $$ select net.http_get(url := 'https://adsbyshoaib.com/api/shopify/cod-orders/sweep', headers := jsonb_build_object('Authorization', 'Bearer ' || (select token from public.cron_tokens where name = 'cod_confirm')), timeout_milliseconds := 55000); $$);
+
+-- Offers after a confirmed COD order (docs/COD-CONFIRMATION.md, "Offers"). Sent by the cod-confirm cron job above.
+create table if not exists wa_cod_offers (
+  id uuid primary key default gen_random_uuid(),
+  cod_order uuid not null references wa_cod_orders (id) on delete cascade,
+  contact_id uuid not null references wa_contacts (id) on delete cascade,
+  kind text not null check (kind in ('add_on', 'parcel', 'second')),
+  status text not null default 'waiting' check (status in ('waiting', 'scheduled', 'sent', 'accepted', 'declined', 'skipped', 'failed')),
+  since timestamptz,
+  due_at timestamptz,
+  wamid text unique,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  unique (cod_order, kind)
+);
+create index if not exists wa_cod_offers_due_idx on wa_cod_offers (due_at) where status = 'scheduled';
+alter table wa_cod_offers enable row level security;
+alter table wa_contacts add column if not exists offers_stopped_at timestamptz; -- "Stop offers": order messages still go out

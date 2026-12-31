@@ -6,6 +6,11 @@ context (decisions, gotchas, rules) is in the second-brain vault:
 
 
 
+## 2026-12-31 — Offers after a confirmed COD order (branch `claude/cod-offers`, off)
+- After Confirm: a power bank at AED 79.99 an hour later, a "did it arrive" question after 6 days, and after "Received" a second Q116 at AED 109.99. Details in `docs/COD-CONFIRMATION.md`, "Offers".
+- Shoaib approved the prices and a test on his own number. Offers for every customer need a new yes.
+- **Before the code goes live:** run the `wa_cod_offers` SQL block. **For the test:** the template `ah_cod_parcel_received` and a `cod_offers` vault entry with only his number.
+
 ## 2026-12-31 — Planner posts at their own time (live from 31 Dec)
 - **Why:** pg_cron called `/api/social/cron` every 15 minutes, so a 6:11 post went out at 6:15 and four posts due together were spread over half an hour.
 - **Cron route:** built to be called every minute. New posts and Reels still processing: every minute. Held posts, Google-only leftovers, Facebook check, upload report, morning report, watchdog and Drive stories: only on a quarter hour (`lib/social-cron.ts`). `STAGGER_MS`, `RUN_BUDGET_MS`, `maxDuration` and `claimPost` are unchanged.
