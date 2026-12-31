@@ -1,6 +1,6 @@
 import "server-only";
 import { db } from "./dashboard/db";
-import { copyObject, fetchObject, headObject, uploadObject } from "./storage";
+import { copyObject, deleteObject, fetchObject, headObject, uploadObject } from "./storage";
 import { storyFrame } from "./story-frame";
 import { listSocialAccountsForProject } from "./social-accounts";
 import type { ScheduledPost } from "./dashboard/types";
@@ -14,8 +14,12 @@ import type { ScheduledPost } from "./dashboard/types";
  * post that's held, flagged or still waiting for a caption never leaks out
  * as a Story. The media is copied inside R2 first (the cron deletes the
  * post's own file once it's live), and the story row is due at once, so the
- * next cron run (≤ 15 min) posts it through the normal Story path. One
- * story per post (unique story_of_post_id).
+ * next cron run (within a minute) posts it through the normal Story path.
+ * One story per post (unique story_of_post_id).
+ *
+ * Only when the project has no Story of its own that day (Shoaib,
+ * 2026-12-31): one we scheduled, or one from its Drive folder, means none is
+ * made here.
  */
 
 /**
@@ -37,6 +41,50 @@ const NO_AUTO_STORY_PROJECT_IDS = new Set([
  */
 const AUTO_STORY_COPY = false;
 
+const PKT_MS = 5 * 3600_000;
+const DAY_MS = 24 * 3600_000;
+
+/** The Pakistan-time day an instant falls in, as UTC instants [from, to). */
+export function pktDayRange(at: number): { from: string; to: string } {
+  const from = Math.floor((at + PKT_MS) / DAY_MS) * DAY_MS - PKT_MS;
+  return { from: new Date(from).toISOString(), to: new Date(from + DAY_MS).toISOString() };
+}
+
+/** Whether the project has a Story of its own, sent or still to go, that day. Null: the lookup failed. */
+async function hasOwnStory(projectId: string, at: number): Promise<boolean | null> {
+  const { from, to } = pktDayRange(at);
+  const { data, error } = await db
+    .from("scheduled_posts")
+    .select("id")
+    .eq("project_id", projectId)
+    .eq("post_type", "story")
+    .is("story_of_post_id", null)
+    .in("status", ["scheduled", "posted"])
+    .gte("scheduled_at", from)
+    .lt("scheduled_at", to)
+    .limit(1);
+  return error ? null : (data ?? []).length > 0;
+}
+
+/**
+ * Called just before a due post is published. True: don't publish it. A Story
+ * made here is removed when the project got its own Story for that day after it
+ * was queued; when the lookup fails it only waits for the next run.
+ */
+export async function ownStoryReplacesCopy(post: ScheduledPost): Promise<boolean> {
+  if (post.post_type !== "story" || !post.story_of_post_id) return false;
+  // Already out on one platform: let it finish.
+  const sent = (post.result ?? {}) as { live?: { ok: boolean }[]; pending?: unknown };
+  if (sent.pending || sent.live?.some((r) => r.ok)) return false;
+  const own = await hasOwnStory(post.project_id, new Date(post.scheduled_at ?? Date.now()).getTime());
+  if (own === false) return false;
+  if (own) {
+    const { error } = await db.from("scheduled_posts").delete().eq("id", post.id).eq("status", "scheduled");
+    if (!error) await deleteObject(post.media_key).catch(() => undefined);
+  }
+  return true;
+}
+
 export async function queueStoryCopy(post: ScheduledPost): Promise<"queued" | "skipped"> {
   if (!AUTO_STORY_COPY) return "skipped";
   if (NO_AUTO_STORY_PROJECT_IDS.has(post.project_id)) return "skipped";
@@ -49,6 +97,9 @@ export async function queueStoryCopy(post: ScheduledPost): Promise<"queued" | "s
 
   const { data: existing } = await db.from("scheduled_posts").select("id").eq("story_of_post_id", post.id).maybeSingle();
   if (existing) return "skipped";
+
+  // A failed lookup skips too: a missing Story is better than a double one.
+  if ((await hasOwnStory(post.project_id, Date.now())) !== false) return "skipped";
 
   const head = await headObject(post.media_key).catch(() => null);
   if (!head) return "skipped";

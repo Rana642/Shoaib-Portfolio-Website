@@ -7,17 +7,19 @@ import { watchDriveStories } from "@/lib/story-watchdog";
 import { sendUploadReports } from "@/lib/upload-digest";
 import { verifyFacebookPosts } from "@/lib/social-verify";
 import { sendMorningReport } from "@/lib/morning-report";
-import { alertHeldPosts, isWaitingToRetry } from "@/lib/social-connection-hold";
+import { alertHeldPosts, isWaitingToRetry, latestHeldPostId } from "@/lib/social-connection-hold";
+import { dueThisRun, isFullRun, pausePublishing, publishingPausedUntil } from "@/lib/social-cron";
+import { ownStoryReplacesCopy } from "@/lib/post-as-story";
 import { claimPost, newRunState, publishOne, skipHeldThisRun } from "@/lib/social-publish";
 
-// Cron runs every 15 min (vercel.json) but a batch of due posts still fires
+// Cron runs every minute, but a batch of posts due together still fires
 // within one invocation — space them out a few seconds apart rather than
 // blasting the Graph API all at once. Bot-like burst timing is exactly what
 // Meta's anti-spam systems watch for; a real person publishing several
 // things back-to-back doesn't hit "send" in the same second for each.
 const STAGGER_MS = 4000;
 // Back-off when Meta reports its rate window nearly used is decided in
-// lib/social-publish.ts; what's left waits for the next run.
+// lib/social-publish.ts; it pauses publishing for 15 minutes (lib/social-cron.ts).
 export const maxDuration = 60;
 /** Start no new post after this much of the run has passed. */
 const RUN_BUDGET_MS = 20_000;
@@ -26,10 +28,12 @@ const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 /**
  * Fires due scheduled_posts (status='scheduled', scheduled_at <= now).
- * Called every 15 minutes by Supabase pg_cron with its own token (SQL in
+ * Called every minute by Supabase pg_cron with its own token (SQL in
  * supabase/dashboard-schema.sql — GitHub's schedule fired only every 4–5
  * hours), or by hand from the GitHub Actions workflow with CRON_SECRET —
- * protected either way, since it publishes to real accounts.
+ * protected either way, since it publishes to real accounts. New posts and
+ * videos still processing are handled every minute; held posts, Google-only
+ * leftovers and all the checks and reports only on a quarter hour (fullRun).
  *
  * Facebook accounts scheduled 10 min-30 days out are usually already handed
  * to Meta's own scheduler as soon as they're captioned (see
@@ -42,7 +46,7 @@ const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
  * targets it) goes out here too, through the Google-friendly pace gate. When
  * the gate says "wait", only the Google part is held back: everything
  * already attempted is saved under result.live, the post stays 'scheduled',
- * and the next run (15 min later) sends just the Google post.
+ * and the next full run (on the quarter hour) sends just the Google post.
  *
  * When Meta blocks the login itself (a checkpoint, a revoked or expired
  * token), the post is held instead of failed — see lib/social-connection-
@@ -55,7 +59,9 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  const due = (await listDuePosts()).filter((post) => !isWaitingToRetry(post.result));
+  const fullRun = isFullRun(new Date());
+  const pausedUntil = await publishingPausedUntil();
+  const due = pausedUntil ? [] : (await listDuePosts()).filter((post) => !isWaitingToRetry(post.result) && dueThisRun(post, fullRun));
   const results = [];
   let backedOff = false;
   let deferred = 0;
@@ -76,16 +82,21 @@ export async function GET(request: Request) {
     }
     // "Publish now" may be sending this one at this moment.
     if (!(await claimPost(post.id))) continue;
+    if (await ownStoryReplacesCopy(post)) continue;
     if (i > 0) await sleep(STAGGER_MS);
     const { outcome, backedOff: tooBusy } = await publishOne(post, run);
     results.push(outcome);
     if (tooBusy) {
       backedOff = true;
+      await pausePublishing();
       break;
     }
   }
 
-  const lastHeldId = run.lastHeldId;
+  if (!fullRun) return NextResponse.json({ fullRun, pausedUntil, checked: due.length, processed: results.length, deferred, backedOff, results });
+
+  // A post held on an earlier minute run is reported here too.
+  const lastHeldId = run.lastHeldId ?? (await latestHeldPostId());
   // Tell Shoaib about held posts (at most one email every few hours).
   if (lastHeldId) {
     try {
@@ -150,5 +161,5 @@ export async function GET(request: Request) {
     console.error("[social-cron] morning report failed:", error);
   }
 
-  return NextResponse.json({ checked: due.length, processed: results.length, deferred, backedOff, results, instagramTokensRefreshed, storyFoldersSynced, storyAlerts, uploadReports, facebookChecked, morningReport });
+  return NextResponse.json({ fullRun, pausedUntil, checked: due.length, processed: results.length, deferred, backedOff, results, instagramTokensRefreshed, storyFoldersSynced, storyAlerts, uploadReports, facebookChecked, morningReport });
 }

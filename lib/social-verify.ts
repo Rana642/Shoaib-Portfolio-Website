@@ -7,6 +7,7 @@ import { GRAPH_BASE, deleteFacebookPostStrict, postFacebookPhoto, publishFaceboo
 import { mintFacebookMediaUrl } from "./social-facebook-media";
 import { restorePublishedMedia } from "./social-media-restore";
 import type { PlatformPostResult } from "./social-post";
+import { claimPost } from "./social-publish";
 import { wentOutEverywhere } from "./portal/post-view";
 import { deleteUploadsIfUnused } from "./scheduled-posts";
 import { headObject, presignDownload } from "./storage";
@@ -20,7 +21,7 @@ import { headObject, presignDownload } from "./storage";
  * never published — for up to 6 days, with the Planner showing them as
  * posted. Meta reports nothing when that happens.
  *
- * The social cron runs this every 15 minutes. From 20 minutes after a post's
+ * The social cron runs this on every quarter hour. From 20 minutes after a post's
  * time (for 3 days), each Facebook result is looked up once:
  * - live → marked verified_at; a posted row's upload is cleared only then
  *   (the cron keeps it while a native Facebook post is unconfirmed, so a
@@ -155,6 +156,14 @@ export async function verifyFacebookPosts(deadline: number): Promise<number> {
   let resent = 0;
   for (const row of rows) {
     if (Date.now() > deadline) break;
+    if (row.status === "scheduled") {
+      // The every-minute cron may be sending the rest of this post: take it and
+      // start from its result as it is now, so nothing already sent is lost.
+      if (!(await claimPost(row.id))) continue;
+      const { data: fresh } = await db.from("scheduled_posts").select("result").eq("id", row.id).maybeSingle();
+      if (!fresh) continue;
+      row.result = fresh.result as Row["result"];
+    }
     const accounts = await listSocialAccountsForProject(row.project_id);
     const updated = new Map<string, FbResult>();
     const name = row.project?.name ?? "A project";

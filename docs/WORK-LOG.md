@@ -6,6 +6,16 @@ context (decisions, gotchas, rules) is in the second-brain vault:
 
 
 
+## 2026-12-31 — Planner posts at their own time (branch `fix/planner-exact-time`)
+- **Why:** pg_cron called `/api/social/cron` every 15 minutes, so a 6:11 post went out at 6:15 and four posts due together were spread over half an hour.
+- **Cron route:** built to be called every minute. New posts and Reels still processing: every minute. Held posts, Google-only leftovers, Facebook check, upload report, morning report, watchdog and Drive stories: only on a quarter hour (`lib/social-cron.ts`). `STAGGER_MS`, `RUN_BUDGET_MS`, `maxDuration` and `claimPost` are unchanged.
+- **Meta limit:** the 15-minute pause is saved in `rate_limits` (key `social-cron:paused`), so no SQL is needed for it.
+- **Found on the way:** the Facebook check wrote back an old result and could drop what a minute run had just saved (a second Instagram post). It now claims a waiting post and rereads it first. The held-posts email also covers posts held between quarter hours.
+- **Lock is long enough:** 932 past posts, longest publish 39 seconds; the lock is 120.
+- **Automatic Stories:** still off (`AUTO_STORY_COPY = false`). The new rule is ready: none is made when the project has its own Story that Pakistan day, and a queued one is removed if we add our own. Meta Developer Policies 2.6(a) (page updated 1 Dec 2026, read 31 Dec) forbids logos, watermarks, calls to action and promotional content in Stories shared through an app. Shoaib decides.
+- **Tests:** `npm run test:planner` runs the real route against an in-memory database. No test post went to a client page.
+- **Pending:** the `social-cron` job must be on `* * * * *` (Shoaib runs the SQL; this PC's Supabase login has no access to the project), and the deploy to GitLab main without the COD commits.
+
 ## 2026-12-29 — A bot button pressed on the business phone is not a staff answer
 - Twice on Choppers' test chats someone pressed the bot's button on the salon phone. ABS told n8n `staff_replied`, and the bot stayed quiet for 24 hours.
 - `isButtonPress` in `lib/whatsapp/words.ts` is now used for messages from the phone app, the booking bot and the automations. Text, photos, voice notes and products from staff still count.
