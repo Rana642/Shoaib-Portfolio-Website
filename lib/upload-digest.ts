@@ -9,7 +9,7 @@ import { plannerDayLabel } from "./post-review";
  * one per upload (Shoaib, 2026-10-30: "1 aik post upload kerny ka alert nai
  * ana chaiye … ikathi report ajaye k kis kis project ki post upload ki hai").
  * Each upload or fixed re-upload marks its post with client_activity. The
- * social cron (every 15 min) sends the report once that person has been quiet
+ * social cron (on every quarter hour) sends the report once that person has been quiet
  * for QUIET_MS — or after MAX_SESSION_MS of non-stop uploading — and clears
  * the marks.
  */

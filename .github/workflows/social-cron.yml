@@ -18,7 +18,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Call social poster cron endpoint
-        # Supabase pg_cron runs the social poster every 15 minutes now
+        # Supabase pg_cron runs the social poster every minute now
         # (supabase/dashboard-schema.sql) — GitHub's schedule only fired every
         # 4–5 hours. This step runs only when started by hand, so two runs can
         # never publish the same Instagram post twice.

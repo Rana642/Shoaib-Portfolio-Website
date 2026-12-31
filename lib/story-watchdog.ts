@@ -6,7 +6,7 @@ import { siteUrl } from "./seo";
 /**
  * Stories fed from a Google Drive folder must not stop unnoticed (Shoaib,
  * 2026-10-30, for TONI&GUY: "Stories nai rukni chaiye … inform kerna hai k
- * stories ruk gai"). The social cron runs this every 15 minutes. When a
+ * stories ruk gai"). The social cron runs this on every quarter hour. When a
  * project's Stories stop — a story failed, one is stuck past its time, the
  * next 24 hours are empty, or the Drive sync errors or hasn't run — Shoaib
  * gets one email, a reminder if it's still stopped 12 hours later, and one

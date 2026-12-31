@@ -140,7 +140,7 @@ This preview is for your captioning work. To give the USER the file or a link (o
     "social_set_caption_and_schedule",
     {
       title: "Set Caption And Schedule",
-      description: `Finishes a pending-caption post: sets its caption and moves it to status='scheduled'. The cron that actually publishes runs every 15 minutes and fires anything whose scheduled time has passed.
+      description: `Finishes a pending-caption post: sets its caption and moves it to status='scheduled'. The cron that actually publishes runs every minute, so a post goes out within about a minute of its scheduled time (several due together go out one after another).
 
 Args:
   - postId (string, UUID)

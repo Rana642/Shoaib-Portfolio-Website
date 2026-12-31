@@ -1182,11 +1182,13 @@ insert into cron_tokens (name, token)
 --   );
 -- $$);
 
--- The social poster on the same clock (every 15 minutes), with its own token.
+-- The social poster, every minute, with its own token. The route does its
+-- checks and reports only on a quarter hour. A job that already exists:
+-- select cron.alter_job((select jobid from cron.job where jobname = 'social-cron'), schedule := '* * * * *');
 insert into cron_tokens (name, token)
   values ('social', replace(gen_random_uuid()::text || gen_random_uuid()::text, '-', ''))
   on conflict (name) do nothing;
--- select cron.schedule('social-cron', '*/15 * * * *', $$
+-- select cron.schedule('social-cron', '* * * * *', $$
 --   select net.http_get(
 --     url := 'https://adsbyshoaib.com/api/social/cron',
 --     headers := jsonb_build_object('Authorization', 'Bearer ' || (select token from public.cron_tokens where name = 'social')),

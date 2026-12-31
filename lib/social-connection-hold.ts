@@ -174,6 +174,17 @@ export function blockedAccountsLine(login: BlockedLogin): string {
 const pkt = (iso: string) =>
   new Date(iso).toLocaleString("en-GB", { timeZone: "Asia/Karachi", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 
+/** A post held by a blocked login (not only an API limit), if there is one. */
+export async function latestHeldPostId(): Promise<string | null> {
+  const { data } = await db
+    .from("scheduled_posts")
+    .select("id, result")
+    .eq("status", "scheduled")
+    .not("result->held", "is", null);
+  const held = ((data ?? []) as { id: string; result: { held: HoldInfo } }[]).filter((r) => r.result.held.kind !== "rate_limited");
+  return held.sort((a, b) => b.result.held.since.localeCompare(a.result.held.since))[0]?.id ?? null;
+}
+
 /**
  * Emails Shoaib about held posts, unless an email already went out in the
  * last ALERT_EVERY_MS. `postId` is the post that was just held; it carries
