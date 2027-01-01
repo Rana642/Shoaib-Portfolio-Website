@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { createHmac } from "node:crypto";
 import { test } from "node:test";
 import { fillVars, countVars } from "../template-shared";
-import { buttonPress, codOrder, CONFIRM_TEMPLATE, fromShopify, nextStep, parseCodConfig, REMINDER_TEMPLATE, whatsAppNumber } from "./rules";
+import { buttonPress, codOrder, CONFIRM_TEMPLATE, fromShopify, nextStep, orderId, parseCodConfig, REMINDER_TEMPLATE, whatsAppNumber } from "./rules";
 
 const FIELDS = { phone: "+971 50 000 0001", shop: "example.myshopify.com", webhook_secret: "s".repeat(32), alert_email: "a@example.com", test_numbers: "0300 1234567" };
 
@@ -83,4 +83,9 @@ test("what an unanswered order needs", () => {
   assert.equal(nextStep(row, { ...quiet, delivery: "failed" }, at(7)), "failed");
   assert.equal(nextStep({ ...row, sent_at: null }, quiet, new Date(at(6).getTime() + 60_000)), null);
   assert.equal(nextStep({ ...row, sent_at: null }, quiet, at(7)), "failed");
+});
+
+test("the order number of a cancellation, or nothing", () => {
+  assert.equal(orderId({ id: 8074277159049, cancelled_at: "2027-01-01T12:48:34Z" }), "8074277159049");
+  for (const bad of [null, [], {}, { id: "1 or 1" }, { id: 12 }, { id: { a: 1 } }]) assert.equal(orderId(bad), null);
 });

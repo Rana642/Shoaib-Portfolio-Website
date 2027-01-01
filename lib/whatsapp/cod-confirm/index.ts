@@ -165,6 +165,12 @@ export async function runNewOrder(cfg: CodConfig, order: CodOrder): Promise<void
   });
 }
 
+/** Cancelled in Shopify: no reminder, no offer, and a later press on Confirm changes nothing. Never throws. */
+export async function runCancelledOrder(orderId: string): Promise<void> {
+  const { error } = await db.from("wa_cod_orders").update({ status: "closed", updated_at: new Date().toISOString() }).eq("order_id", orderId);
+  if (error) log(`cancelled order: ${error.message}`);
+}
+
 /** Button presses among the messages a webhook just stored. Never throws. */
 export async function runCodAnswers(messages: GuestMessage[]): Promise<void> {
   const presses = messages.filter((m) => m.type === "button" || m.type === "interactive");

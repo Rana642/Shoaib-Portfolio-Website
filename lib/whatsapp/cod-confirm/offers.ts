@@ -232,7 +232,7 @@ export async function answerOffer(m: Press, cfg: OfferConfig, d: OfferDeps): Pro
     return;
   }
   if (o.status !== "confirmed") {
-    await d.email(`Order ${o.order_name}: offer par haan, lekin order confirm nahi`, `Customer ne power bank ke liye haan kaha, lekin order par Cancel daba hua hai. Chat mein pooch lein.\n\n${who(o)}`);
+    await d.email(`Order ${o.order_name}: offer par haan, lekin order confirm nahi`, `Customer ne power bank ke liye haan kaha, lekin order cancel hai (WhatsApp par Cancel dabaya ya Shopify mein cancel hua). Chat mein pooch lein.\n\n${who(o)}`);
     await d.sendText(m.contactId, REPLY.trouble);
     return;
   }

@@ -1,6 +1,6 @@
 import { after } from "next/server";
-import { codConfig, runNewOrder } from "@/lib/whatsapp/cod-confirm";
-import { codOrder, fromShopify } from "@/lib/whatsapp/cod-confirm/rules";
+import { codConfig, runCancelledOrder, runNewOrder } from "@/lib/whatsapp/cod-confirm";
+import { codOrder, fromShopify, orderId } from "@/lib/whatsapp/cod-confirm/rules";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -8,7 +8,7 @@ export const maxDuration = 60;
 
 const MAX_BODY = 1_000_000;
 
-/** Shopify's "Order creation" webhook (docs/COD-CONFIRMATION.md). Answers at once; the message goes out afterwards. */
+/** Shopify's "Order creation" and "Order cancellation" webhooks (docs/COD-CONFIRMATION.md). Answers at once; the message goes out afterwards. */
 export async function POST(request: Request) {
   const cfg = await codConfig();
   const raw = await request.text();
@@ -17,11 +17,15 @@ export async function POST(request: Request) {
     return Response.json({ error: "unauthorized" }, { status: 401 });
   }
   let order = null;
+  let cancelled = null;
   try {
-    if (request.headers.get("x-shopify-topic") === "orders/create") order = codOrder(JSON.parse(raw));
+    const topic = request.headers.get("x-shopify-topic");
+    if (topic === "orders/create") order = codOrder(JSON.parse(raw));
+    if (topic === "orders/cancelled") cancelled = orderId(JSON.parse(raw));
   } catch {
     return Response.json({ error: "invalid json" }, { status: 400 });
   }
   if (order) after(() => runNewOrder(cfg, order));
+  if (cancelled) after(() => runCancelledOrder(cancelled));
   return Response.json({ ok: true });
 }

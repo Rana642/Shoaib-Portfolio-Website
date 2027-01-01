@@ -7,7 +7,7 @@ A new COD order in Shopify gets a WhatsApp message with Confirm and Cancel butto
 2. **Confirm:** a thank-you message and the order tag `confirmed`. **Cancel:** a reply, the tag `cancel requested` and an email. The order itself is never cancelled. The last press counts.
 3. **No answer after 4 hours:** one reminder (`ah_cod_order_reminder`), from 9 am to 9 pm UAE time, unless the customer has written meanwhile.
 4. **No answer after 24 hours:** the tag `no answer` and an email to call the customer. The same with `whatsapp failed` when the message could not be sent or delivered.
-5. An order that was cancelled or fulfilled in Shopify gets no reminder.
+5. An order that was cancelled in Shopify gets no reminder. With the Shopify app, neither does a fulfilled one.
 
 ## Offers
 For orders with one Q116 set, and off until the API Vault has a `cod_offers` entry with `numbers` (a list, or `all`).
@@ -21,13 +21,13 @@ Until the end of 10 January 2027 (UAE) offers 1 and 3 open with a New Year greet
 - Sent from 9 am to 6 pm UAE time, each at most once. With a list of numbers there are no waiting times and no hours, for testing.
 - A yes sends an email. Staff change or create the order in Shopify; nothing changes there by itself.
 - **Stop offers** ends offers and the parcel question for that customer (`wa_contacts.offers_stopped_at`). Order messages go on.
-- Without the Shopify app, an order cancelled only in Shopify still gets its offers.
+- An order cancelled in Shopify gets no reminder and no offer. This comes from the "Order cancellation" webhook; an order only fulfilled there is seen by the Shopify app alone.
 - Products, prices and texts are in `offers.ts`. Change a price there when it changes in the store.
 - Setup: the `wa_cod_offers` block in `supabase/dashboard-schema.sql`, before the code goes live.
 
 ## Setup
 1. Run the `wa_cod_orders` block at the end of `supabase/dashboard-schema.sql`, with the `cod-confirm` cron line. It is a job of its own because `whatsapp-auto` can be paused from the dashboard.
-2. **Shopify webhook:** Settings > Notifications > Webhooks > Create webhook. Event "Order creation", JSON, URL `https://adsbyshoaib.com/api/shopify/cod-orders`. The signing secret is shown on that page.
+2. **Shopify webhook:** Settings > Notifications > Webhooks > Create webhook. Event "Order creation", JSON, URL `https://adsbyshoaib.com/api/shopify/cod-orders`. Then a second one with the event "Order cancellation" and the same URL. The signing secret is shown on that page.
 3. **Shopify app for the tags** (Dev Dashboard, in the store's own organization): scopes `read_orders` and `write_orders`, installed on the store. Without it only the tags are missing.
 4. **API Vault entry `cod_confirm`:**
 

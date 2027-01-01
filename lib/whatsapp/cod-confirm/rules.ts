@@ -68,11 +68,18 @@ const line = (v: unknown, max: number) => {
 export type OrderItem = { id: string; title: string; quantity: number };
 export type CodOrder = { id: string; name: string; customer: string; phone: string | null; items: string; total: string; address: string; products: OrderItem[] };
 
+/** The order number Shopify uses itself, from any order webhook. */
+export function orderId(payload: unknown): string | null {
+  const { id } = obj(payload);
+  const text = typeof id === "number" || typeof id === "string" ? String(id) : "";
+  return /^\d{5,25}$/.test(text) ? text : null;
+}
+
 /** The order in Shopify's orders/create call, or null when it isn't an open cash-on-delivery order in dirhams. */
 export function codOrder(payload: unknown): CodOrder | null {
   const o = obj(payload);
-  const id = typeof o.id === "number" || typeof o.id === "string" ? String(o.id) : "";
-  if (!/^\d{5,25}$/.test(id) || o.cancelled_at || o.currency !== "AED") return null;
+  const id = orderId(payload);
+  if (!id || o.cancelled_at || o.currency !== "AED") return null;
   const gateways = Array.isArray(o.payment_gateway_names) ? o.payment_gateway_names.join(" ") : "";
   if (!/cash on delivery|\bcod\b/i.test(gateways)) return null;
   const total = line(o.current_total_price ?? o.total_price, 12);

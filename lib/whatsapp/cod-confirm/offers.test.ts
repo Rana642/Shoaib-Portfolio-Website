@@ -122,7 +122,10 @@ test("no offer after Cancel, a chat message, Stop offers, or when Shopify has cl
   stopped.contact.stopped = true;
   const closed = store({ orderOpen: async () => false });
   await closed.confirmed();
-  for (const s of [cancelled, talking, stopped, closed]) {
+  const webhook = store();
+  await webhook.confirmed();
+  webhook.order.status = "closed";
+  for (const s of [cancelled, talking, stopped, closed, webhook]) {
     s.later(2);
     await sendDueOffers(ALL, s.d);
     assert.deepEqual(s.out.sent, []);
