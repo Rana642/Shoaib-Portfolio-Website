@@ -9,7 +9,7 @@ const item = (id: string, quantity = 1, title = "") => ({ id, title, quantity })
 const ONE_SET = [item(Q116)];
 
 function store(over: Partial<OfferDeps> = {}) {
-  let now = new Date("2026-12-28T06:00:00Z"); // 10 am in Dubai
+  let now = new Date("2027-01-28T06:00:00Z"); // 10 am in Dubai
   const order: OfferRow["order"] = { id: "o1", order_id: "80001", order_name: "1008", customer: "Sara", total: "129.99", phone: PHONE, status: "confirmed" };
   const rows: (OfferRow & { due: string | null; wamid?: string })[] = [];
   const contact = { wroteAt: null as string | null, stopped: false };
@@ -66,8 +66,12 @@ test("which orders get which offers", () => {
 });
 
 test("messages fit WhatsApp's limits", () => {
+  const row = "00000000-0000-4000-8000-000000000001";
   for (const kind of ["add_on", "second"] as const) {
-    const { interactive, text } = offerMessage(kind, "00000000-0000-4000-8000-000000000001", "x".repeat(20));
+    const after = offerMessage(kind, row, "1012", new Date("2027-01-10T20:00:00Z")).text;
+    assert.doesNotMatch(after, /New Year|رأس السنة/);
+    const { interactive, text } = offerMessage(kind, row, "x".repeat(20), new Date("2027-01-10T19:59:00Z"));
+    assert.match(text, /New Year discount[^]*رأس السنة/);
     const { buttons } = interactive.action as { buttons: { reply: { id: string; title: string } }[] };
     assert.ok(text.length <= 1024);
     assert.equal(buttons.length, 3);

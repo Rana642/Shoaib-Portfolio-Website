@@ -45,17 +45,30 @@ const buttons = (row: string, yes: string): Button[] => [
   { id: `offer:${row}:stop`, title: "Stop offers / إيقاف" },
 ];
 
+/** End of 10 January 2027 in the UAE. Until then the offers carry the New Year greeting and wording. */
+const NEW_YEAR_ENDS = new Date("2027-01-10T20:00:00Z");
+const NEW_YEAR_PHOTO = {
+  add_on: "https://cdn.shopify.com/s/files/1/0793/9896/1289/files/ny27-wa-powerbank.jpg?v=1798823834",
+  second: "https://cdn.shopify.com/s/files/1/0793/9896/1289/files/ny27-wa-second-q116.jpg?v=1798823834",
+};
+
 /** The WhatsApp message of an offer, and what staff read in the inbox. */
-export function offerMessage(kind: "add_on" | "second", row: string, orderName: string): { interactive: Record<string, unknown>; text: string } {
-  const text =
+export function offerMessage(kind: "add_on" | "second", row: string, orderName: string, now: Date): { interactive: Record<string, unknown>; text: string } {
+  const newYear = now < NEW_YEAR_ENDS;
+  const offer =
     kind === "add_on"
       ? `Before we pack order ${orderName}: would you like a 20W mini power bank too? It is AED ${ADD_ON_PRICE} with this order, instead of AED 99.99. You pay for it in cash with the rest.\n\nقبل تجهيز طلبك رقم ${orderName}: هل تريد إضافة باور بانك صغير بقوة 20 واط؟ سعره مع هذا الطلب ${ADD_ON_PRICE} درهم بدلاً من 99.99 درهم، وتدفعه نقداً مع باقي الطلب.`
       : "If you want a second Q116 set for family or as a gift, it is AED 109.99 instead of AED 129.99. Delivery is free and you pay in cash.\n\nإذا أردت طقم سماعات Q116 ثانياً للعائلة أو كهدية، فسعره 109.99 درهم بدلاً من 129.99 درهم. التوصيل مجاني والدفع نقداً.";
+  const [en, ar] = offer.split("\n\n");
+  const text = newYear
+    ? `🎉 Happy New Year from A&H Store! This is a New Year discount for you.\n\n${en}\n\n🎉 سنة جديدة سعيدة من A&H Store! هذا خصم رأس السنة لك.\n\n${ar}`
+    : offer;
+  const photo = newYear ? NEW_YEAR_PHOTO[kind] : kind === "add_on" ? POWER_BANK_PHOTO : null;
   return {
     text,
     interactive: {
       type: "button",
-      ...(kind === "add_on" ? { header: { type: "image", image: { link: POWER_BANK_PHOTO } } } : {}),
+      ...(photo ? { header: { type: "image", image: { link: photo } } } : {}),
       body: { text },
       action: { buttons: buttons(row, kind === "add_on" ? "Add it / أضفه" : "Order one / اطلب").map((reply) => ({ type: "reply", reply })) },
     },
@@ -154,7 +167,7 @@ export async function sendDueOffers(cfg: OfferConfig, d: OfferDeps): Promise<Rec
         sent = await d.sendTemplate(row.contact_id, PARCEL_TEMPLATE, [row.order.customer, row.order.order_name]);
         if ("wamid" in sent) await d.setWamid(row.id, sent.wamid);
       } else {
-        const message = offerMessage(row.kind, row.id, row.order.order_name);
+        const message = offerMessage(row.kind, row.id, row.order.order_name, d.now());
         sent = await d.sendOffer(row.contact_id, message.interactive, message.text);
       }
       if ("error" in sent) {

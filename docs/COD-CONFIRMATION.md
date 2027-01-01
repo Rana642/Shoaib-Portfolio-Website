@@ -16,6 +16,8 @@ For orders with one Q116 set, and off until the API Vault has a `cod_offers` ent
 2. Six days after Confirm: the template `ah_cod_parcel_received` asks if the parcel arrived. "Not yet" and "Problem" send an email. It is not asked when the order has two or more sets.
 3. After **Received**: a second set for AED 109.99, at the next run.
 
+Until the end of 10 January 2027 (UAE) offers 1 and 3 open with a New Year greeting, call the price a New Year discount and carry a 2027 picture with the price on it. The order confirmation, the reminder and the parcel question stay neutral: they are utility templates, where Meta allows no promotion.
+
 - Sent from 9 am to 6 pm UAE time, each at most once. With a list of numbers there are no waiting times and no hours, for testing.
 - A yes sends an email. Staff change or create the order in Shopify; nothing changes there by itself.
 - **Stop offers** ends offers and the parcel question for that customer (`wa_contacts.offers_stopped_at`). Order messages go on.

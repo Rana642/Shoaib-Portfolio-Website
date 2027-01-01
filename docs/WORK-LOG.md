@@ -9,6 +9,7 @@ context (decisions, gotchas, rules) is in the second-brain vault:
 ## 2026-12-31 — Offers after a confirmed COD order (branch `claude/cod-offers`, off)
 - After Confirm: a power bank at AED 79.99 an hour later, a "did it arrive" question after 6 days, and after "Received" a second Q116 at AED 109.99. Details in `docs/COD-CONFIRMATION.md`, "Offers".
 - Shoaib approved the prices and a test on his own number. Offers for every customer need a new yes.
+- 1 Jan: both offers carry New Year wording and a 2027 picture until the end of 10 January (UAE), then go back to the plain text by themselves.
 - **Before the code goes live:** run the `wa_cod_offers` SQL block. **For the test:** the template `ah_cod_parcel_received` and a `cod_offers` vault entry with only his number.
 
 ## 2026-12-31 — Planner posts at their own time (live from 31 Dec)
