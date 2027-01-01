@@ -114,7 +114,7 @@ export type CodTemplate = typeof CONFIRM_TEMPLATE;
 
 export const replyText = (status: "confirmed" | "cancel_requested", o: { name: string; total: string }) =>
   status === "confirmed"
-    ? `Thank you. Order ${o.name} is confirmed. Please keep AED ${o.total} ready in cash.\n\nشكراً لك، تم تأكيد طلبك. يرجى تجهيز المبلغ نقداً.`
+    ? `Thank you. Order ${o.name} is confirmed. Please keep AED ${o.total} ready in cash. Our delivery team may also message you for your location.\n\nشكراً لك، تم تأكيد طلبك. يرجى تجهيز المبلغ نقداً. قد يتواصل معك فريق التوصيل أيضاً لمعرفة موقعك.`
     : `We have received your request to cancel order ${o.name}. If you pressed this by mistake, reply here.\n\nوصلنا طلب إلغاء طلبك. إذا ضغطت على الزر بالخطأ، اكتب لنا هنا.`;
 
 /** Which of our messages was answered, and with which button. Null for anything that is not a press on a template button. */
