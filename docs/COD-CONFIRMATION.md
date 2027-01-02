@@ -14,7 +14,7 @@ For orders with one Q116 set, and off until the API Vault has a `cod_offers` ent
 
 1. About an hour after **Confirm**: a 20W power bank for AED 79.99. Not sent when the customer has written meanwhile, or when the order already has one.
 2. Six days after Confirm: the template `ah_cod_parcel_received` asks if the parcel arrived. "Not yet" and "Problem" send an email. It is not asked when the order has two or more sets.
-3. After **Received**: a second set for AED 109.99, at the next run.
+3. After **Received**: a thank-you with the link to the reviews of the Q116 page (Judge.me), and a second set for AED 109.99 at the next run. The second set is not offered when the customer has written in the chat meanwhile.
 
 Until the end of 10 January 2027 (UAE) offers 1 and 3 open with a New Year greeting, call the price a New Year discount and carry a 2027 picture with the price on it. The order confirmation, the reminder and the parcel question stay neutral: they are utility templates, where Meta allows no promotion.
 

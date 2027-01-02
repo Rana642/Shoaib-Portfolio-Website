@@ -205,6 +205,7 @@ test("the second set comes only after Received", async () => {
     s.later(0.3);
     await sendDueOffers(ALL, s.d);
     assert.deepEqual([s.out.mails.length, s.out.sent.length, s.out.texts.length], [mails, sent, 1], text);
+    assert.equal(/#judgeme_product_reviews\n/.test(s.out.texts[0]), mails === 0, "only a customer who has the parcel is asked for a review");
   }
 });
 

@@ -85,6 +85,9 @@ export const PARCEL_TEMPLATE: CodTemplate = {
   footer: "A&H Store",
 };
 
+/** The reviews part of the Q116 page (Judge.me). Only Q116 orders get the parcel question. */
+const REVIEW_PAGE = "https://ahstoreae.com/products/cyxg-q116-3-in-1-wireless-earbuds-upgraded-bluetooth-3-pair-ear-clips-with-digital-case#judgeme_product_reviews";
+
 const REPLY = {
   added: (order: string, total: string) =>
     `We have noted the power bank for order ${order}. Your new total is AED ${total}, cash on delivery. If your parcel is already packed, we will write to you here.\n\nسجلنا إضافة الباور بانك إلى طلبك رقم ${order}. المبلغ الجديد ${total} درهم نقداً عند الاستلام. إذا كان طردك قد جُهّز بالفعل، سنكتب لك هنا.`,
@@ -92,7 +95,7 @@ const REPLY = {
   notAdded: (order: string) => `No problem. Order ${order} stays as it is.\n\nلا مشكلة، يبقى طلبك رقم ${order} كما هو.`,
   notSecond: "No problem. Thank you for your order.\n\nلا مشكلة، شكراً لطلبك.",
   stopped: "You will not get offers from us. We will only write to you about your orders.\n\nلن نرسل لك عروضاً. سنكتب لك بخصوص طلباتك فقط.",
-  received: "Thank you for telling us.\n\nشكراً لإخبارنا.",
+  received: `Thank you for telling us. If you have a minute, please write an honest review in our store:\n${REVIEW_PAGE}\n\nشكراً لإخبارنا. إذا كان لديك دقيقة، اكتب لنا تقييماً صادقاً في متجرنا من الرابط أعلاه.`,
   trouble: "Sorry about that. Our team will check and write to you here.\n\nنعتذر عن ذلك. سيتابع فريقنا الأمر ويكتب لك هنا.",
 };
 

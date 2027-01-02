@@ -11,6 +11,7 @@ context (decisions, gotchas, rules) is in the second-brain vault:
 - Shoaib approved the prices and a test on his own number. Offers for every customer need a new yes.
 - 1 Jan: both offers carry New Year wording and a 2027 picture until the end of 10 January (UAE), then go back to the plain text by themselves.
 - 1 Jan: test order 1011 was cancelled in Shopify and still got its offer. The route now takes Shopify's "Order cancellation" webhook as well; it has to be added in Shopify > Settings > Notifications > Webhooks after the code is live.
+- 2 Jan: the client asked for a review request. The reply to "Received" now links to the Judge.me reviews on the Q116 page.
 - **Before the code goes live:** run the `wa_cod_offers` SQL block. **For the test:** the template `ah_cod_parcel_received` and a `cod_offers` vault entry with only his number.
 
 ## 2026-12-31 — Planner posts at their own time (live from 31 Dec)
